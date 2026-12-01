@@ -1,5 +1,10 @@
 // Issue #59 / ADR 0015 S1, S2, S3, X1: hàm thuần cho việc Quản trị sửa từng dòng danh sách tham gia.
-import { GiaiDoanThamGia, TY_LE_SUAT, TyLeSuat } from './quy-tac-hop-dong';
+import {
+  GiaiDoanThamGia,
+  TY_LE_SUAT,
+  TyLeSuat,
+  suatTheoChuongTrinh,
+} from './quy-tac-hop-dong';
 
 /** Giá trị nghiệp vụ của 1 dòng (ngày dạng 'YYYY-MM-DD', suất là số) — dùng để so sánh và ghi nhật ký. */
 export interface DongDanhSachGoc {
@@ -36,8 +41,13 @@ const TRUONG_SO_SANH = [...TRUONG_SUA, 'y_kien_truong'] as const;
  * Gộp phần sửa vào dòng hiện có. Đổi giai đoạn mà không gửi suất → suất theo giai đoạn (S1);
  * gửi suất tường minh → giữ suất đó dù khác giai đoạn (S2/S3, vd. thay giữa chừng mỗi người 0,5).
  * Có bất kỳ thay đổi nào → dòng mất ý kiến của trường (X1).
+ * NLS: suất luôn 1 (suatTheoChuongTrinh) — đổi giai đoạn không đổi suất.
  */
-export function apDungSua(cu: DongDanhSachGoc, sua: SuaDong): DongDanhSachGoc {
+export function apDungSua(
+  cu: DongDanhSachGoc,
+  sua: SuaDong,
+  chuongTrinh: 'nls' | 'hsg' = 'hsg',
+): DongDanhSachGoc {
   const daGui = Object.fromEntries(
     TRUONG_SUA.filter((k) => sua[k] !== undefined).map((k) => [k, sua[k]]),
   );
@@ -48,6 +58,9 @@ export function apDungSua(cu: DongDanhSachGoc, sua: SuaDong): DongDanhSachGoc {
     sua.ty_le_suat === undefined
   ) {
     moi.ty_le_suat = TY_LE_SUAT[sua.giai_doan];
+  }
+  if (chuongTrinh === 'nls') {
+    moi.ty_le_suat = suatTheoChuongTrinh('nls', moi.giai_doan);
   }
   if (TRUONG_SUA.some((k) => moi[k] !== cu[k])) moi.y_kien_truong = null;
   return moi;

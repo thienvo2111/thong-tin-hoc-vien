@@ -11,6 +11,7 @@ import {
   giaTriTamTinh,
   khopTruong,
   kiemTraXacNhan,
+  suatTheoChuongTrinh,
   suatTuGiaiDoan,
   tongSuat,
   trangThaiSauQuanTriSua,
@@ -635,5 +636,19 @@ describe('kiemTraGiaTriDeNghi', () => {
         lyDo: 'Đề nghị bớt người không kèm giá trị',
       });
     });
+  });
+});
+
+describe('suatTheoChuongTrinh (2026-12-01)', () => {
+  it('NLS: mọi giai đoạn → 1 suất', () => {
+    expect(suatTheoChuongTrinh('nls', 'ca_hai')).toBe(1);
+    expect(suatTheoChuongTrinh('nls', 'chi_gd1')).toBe(1);
+    expect(suatTheoChuongTrinh('nls', 'chi_gd2')).toBe(1);
+  });
+
+  it('HSG: Cả 2 = 1, một giai đoạn = 0,5', () => {
+    expect(suatTheoChuongTrinh('hsg', 'ca_hai')).toBe(1);
+    expect(suatTheoChuongTrinh('hsg', 'chi_gd1')).toBe(0.5);
+    expect(suatTheoChuongTrinh('hsg', 'chi_gd2')).toBe(0.5);
   });
 });

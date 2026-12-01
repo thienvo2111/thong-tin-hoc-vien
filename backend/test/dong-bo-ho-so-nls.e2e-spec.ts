@@ -468,7 +468,7 @@ describe('Đồng bộ ngược hồ sơ học viên NLS - Cổng đơn vị (e2
         id: dong.d1,
         don_vi_id: ids.tB,
         giai_doan: 'chi_gd1',
-        ty_le_suat: 0.5,
+        ty_le_suat: 1,
         dong_bo: { hoc_vien_id: hv.h1, truong: ['don_vi_id'], so_truong: 1 },
       });
       const h = await hvDb(hv.h1);

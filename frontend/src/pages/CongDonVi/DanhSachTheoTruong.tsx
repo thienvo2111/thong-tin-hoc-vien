@@ -24,10 +24,13 @@ type MoForm = { dong: DongDanhSach | null; donViMacDinh: string | null } | null;
 export function DanhSachTheoTruong({
   dotId,
   choThem,
+  motSuatMoiNguoi = false,
   donViIdBanDau = null,
 }: {
   dotId: string;
   choThem: boolean;
+  /** Đợt NLS: mỗi người 1 suất — form sửa dòng không cho chọn suất. */
+  motSuatMoiNguoi?: boolean;
   /** Issue #65: trường chọn sẵn (từ ?don_vi_id= của bảng Tiến độ đợt) cho tới khi bấm "Xem" trường khác. */
   donViIdBanDau?: string | null;
 }) {
@@ -276,6 +279,7 @@ export function DanhSachTheoTruong({
         dong={moForm?.dong ?? null}
         donViMacDinh={moForm?.donViMacDinh ?? null}
         tenDonViHienTai={truong?.ten_don_vi}
+        motSuatMoiNguoi={motSuatMoiNguoi}
       />
       <ModalXoaDong dotId={dotId} dong={dongXoa} onClose={() => setDongXoa(null)} />
     </Paper>

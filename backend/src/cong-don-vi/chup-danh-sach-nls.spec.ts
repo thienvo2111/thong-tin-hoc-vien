@@ -172,7 +172,7 @@ describe('khoaQuaNhieuGiaiDoan', () => {
 });
 
 describe('lapBanChup', () => {
-  it('đủ / chỉ GĐ1 / chỉ GĐ2 → suất 1 / 0,5 / 0,5, giữ thông tin cá nhân và mã lớp', () => {
+  it('NLS: đủ / chỉ GĐ1 / chỉ GĐ2 → vẫn 1 suất mỗi người, giữ giai đoạn, thông tin cá nhân và mã lớp', () => {
     const { dong, bo_qua } = lapBanChup(
       [K1],
       [
@@ -206,14 +206,14 @@ describe('lapBanChup', () => {
       expect.objectContaining({
         hoc_vien_id: 'hv2',
         giai_doan: 'chi_gd1',
-        ty_le_suat: 0.5,
+        ty_le_suat: 1,
         lop: 'Lớp g1',
       }),
       expect.objectContaining({
         hoc_vien_id: 'hv3',
         don_vi_id: 'tB',
         giai_doan: 'chi_gd2',
-        ty_le_suat: 0.5,
+        ty_le_suat: 1,
         lop: 'Lớp g2',
       }),
     ]);
@@ -562,7 +562,7 @@ describe('lapBanChup', () => {
       expect(dong).toEqual([
         expect.objectContaining({
           giai_doan: 'chi_gd1',
-          ty_le_suat: 0.5,
+          ty_le_suat: 1,
           lop: 'Lớp g1',
           ghi_chu: null,
         }),
@@ -608,7 +608,7 @@ describe('lapBanChup', () => {
     expect(Date.now() - bd).toBeLessThan(2000);
     expect(tongHopTheoTruong(dong).get('tA')).toEqual({
       so_dong: 9000,
-      tong_suat: 7500,
+      tong_suat: 9000,
     });
   });
 });

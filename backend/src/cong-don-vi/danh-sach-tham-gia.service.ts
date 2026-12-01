@@ -139,6 +139,8 @@ function lietKe(soDong: number[]): string {
 }
 
 // Issue #58 / ADR 0015 M3, M6, S1, S3, T7: nạp Excel danh sách HSG theo đợt.
+export const LOI_SUAT_NLS = 'Đợt NLS: mỗi người 1 suất, không đặt 0,5';
+
 @Injectable()
 export class DanhSachThamGiaService {
   constructor(
@@ -392,8 +394,14 @@ export class DanhSachThamGiaService {
   ): Promise<DongDanhSach & { dong_bo: KetQuaDongBo | null }> {
     const cu = await this.layDong(dongId);
     const { ly_do, dong_bo_ho_so_hoc_vien, ...sua } = dto;
+    const dotCuaDong = await this.layDot(cu.dot_trien_khai_id);
+    if (dotCuaDong.chuong_trinh === 'nls' && sua.ty_le_suat === 0.5) {
+      throw new ValidationException(LOI_SUAT_NLS, [
+        { field: 'ty_le_suat', message: LOI_SUAT_NLS },
+      ]);
+    }
     const truoc = giaTriGoc(cu);
-    const sau = apDungSua(truoc, sua);
+    const sau = apDungSua(truoc, sua, dotCuaDong.chuong_trinh);
     const doi = khacBiet(truoc, sau);
     const giaTriCaNhan = giaTriCaNhanDaDoi(doi?.sau ?? null);
     // Cờ bật mà dòng HSG / không đổi trường cá nhân nào → 400 (kiểm trước khi ghi gì).
@@ -402,8 +410,7 @@ export class DanhSachThamGiaService {
     }
     if (!doi) return { ...toDongDanhSach(cu), dong_bo: null };
     if (sau.don_vi_id !== truoc.don_vi_id) {
-      const dot = await this.layDot(cu.dot_trien_khai_id);
-      await this.kiemTraTruong(dot.so_gddt_id, sau.don_vi_id);
+      await this.kiemTraTruong(dotCuaDong.so_gddt_id, sau.don_vi_id);
     }
 
     // Chuyển trường → cả trường cũ (mất 1 dòng) lẫn trường mới đều tính lại trạng thái.

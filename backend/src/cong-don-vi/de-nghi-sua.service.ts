@@ -9,7 +9,7 @@ import {
 import {
   GiaTriDeNghi,
   LoaiDeNghi,
-  TY_LE_SUAT,
+  suatTheoChuongTrinh,
   TrangThaiDeNghi,
   YKienTruong,
   trangThaiSauXuLyDeNghi,
@@ -171,14 +171,18 @@ export class DeNghiSuaService {
       );
       let ketQua: KetQuaApDung;
       let dongBo: KetQuaDongBo | null = null;
+      const { chuong_trinh } = await tx.dot_trien_khai.findUniqueOrThrow({
+        where: { id: dn.dot_trien_khai_id },
+        select: { chuong_trinh: true },
+      });
       if (dn.loai === 'them') {
-        ketQua = await this.themTuDeNghi(tx, dn, adminId);
+        ketQua = await this.themTuDeNghi(tx, dn, adminId, chuong_trinh);
         await this.danhDauDaXuLy(tx, dn.id, adminId, 'da_ap_dung');
       } else {
         const dong = await this.dongCuaDeNghi(tx, dn);
         if (dn.loai === 'sua') {
           if (!dong) throw new ConflictAppException(DONG_DA_XOA);
-          ketQua = await this.suaTuDeNghi(tx, dn, dong);
+          ketQua = await this.suaTuDeNghi(tx, dn, dong, chuong_trinh);
           if (dongBoHoSo) {
             dongBo = await this.dongBoHoSo.dongBo(
               tx,
@@ -310,10 +314,11 @@ export class DeNghiSuaService {
     tx: Tx,
     dn: de_nghi_sua_danh_sach,
     dong: Parameters<typeof giaTriGoc>[0],
+    chuongTrinh: 'nls' | 'hsg',
   ): Promise<KetQuaApDung> {
     const goc = giaTriGoc(dong);
     const sau = {
-      ...apDungSua(goc, dn.gia_tri as SuaDong),
+      ...apDungSua(goc, dn.gia_tri as SuaDong, chuongTrinh),
       y_kien_truong: 'dong_y',
     };
     await tx.danh_sach_tham_gia.update({
@@ -342,6 +347,7 @@ export class DeNghiSuaService {
     tx: Tx,
     dn: de_nghi_sua_danh_sach,
     adminId: string,
+    chuongTrinh: 'nls' | 'hsg',
   ): Promise<KetQuaApDung> {
     const gt = dn.gia_tri as GiaTriDeNghi;
     const giai_doan = gt.giai_doan ?? 'ca_hai';
@@ -354,7 +360,7 @@ export class DeNghiSuaService {
         gioi_tinh: gt.gioi_tinh ?? null,
         lop: gt.lop ?? null,
         giai_doan,
-        ty_le_suat: TY_LE_SUAT[giai_doan],
+        ty_le_suat: suatTheoChuongTrinh(chuongTrinh, giai_doan),
         y_kien_truong: 'dong_y',
         created_by: adminId,
       },

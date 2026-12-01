@@ -43,6 +43,17 @@ export const TY_LE_SUAT: Record<GiaiDoanThamGia, TyLeSuat> = {
   chi_gd2: 0.5,
 };
 
+/**
+ * Suất của 1 dòng theo chương trình. NLS (2026-12-01): mỗi người 1 suất bất kể học mấy giai đoạn — giai đoạn chỉ
+ * để xem. HSG: theo giai đoạn (S3, Cả 2 = 1, một giai đoạn = 0,5).
+ */
+export function suatTheoChuongTrinh(
+  chuongTrinh: 'nls' | 'hsg',
+  giaiDoan: GiaiDoanThamGia,
+): TyLeSuat {
+  return chuongTrinh === 'nls' ? 1 : TY_LE_SUAT[giaiDoan];
+}
+
 /** Số nửa suất (0,5 → 1; 1 → 2) — tính bằng số nguyên để cộng dồn không lệch số thực. */
 function soNuaSuat(suat: number): number {
   return Math.round(suat * 2);

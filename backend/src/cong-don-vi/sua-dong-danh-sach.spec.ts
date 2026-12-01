@@ -75,6 +75,31 @@ describe('apDungSua (issue #59, ADR 0015 S1/S2/S3/X1)', () => {
   });
 });
 
+// 2026-12-01: NLS mỗi người 1 suất bất kể giai đoạn.
+describe('apDungSua — đợt NLS', () => {
+  it('đổi giai đoạn → giữ giai đoạn mới, suất vẫn 1', () => {
+    expect(apDungSua(DONG, { giai_doan: 'chi_gd1' }, 'nls')).toMatchObject({
+      giai_doan: 'chi_gd1',
+      ty_le_suat: 1,
+    });
+  });
+
+  it('dòng cũ đang 0,5 (dữ liệu trước quy tắc) → sửa bất kỳ đưa về 1', () => {
+    const nua = {
+      ...DONG,
+      giai_doan: 'chi_gd2' as const,
+      ty_le_suat: 0.5 as const,
+    };
+    expect(apDungSua(nua, { ho_ten: 'GV Bịa Sửa' }, 'nls').ty_le_suat).toBe(1);
+  });
+
+  it('HSG giữ nguyên quy tắc theo giai đoạn', () => {
+    expect(apDungSua(DONG, { giai_doan: 'chi_gd1' }, 'hsg').ty_le_suat).toBe(
+      0.5,
+    );
+  });
+});
+
 describe('khacBiet', () => {
   it('chỉ trả các trường đã đổi, cả trước lẫn sau', () => {
     const sau = apDungSua(DONG, { giai_doan: 'chi_gd1' });

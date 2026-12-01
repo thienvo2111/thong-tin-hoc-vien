@@ -47,6 +47,7 @@ export default function QuanTriDanhSachThamGia() {
             key={dot.id}
             dotId={dot.id}
             choThem={dot.chuong_trinh === 'hsg'}
+            motSuatMoiNguoi={dot.chuong_trinh === 'nls'}
             donViIdBanDau={dot.id === params.get('dot') ? params.get('don_vi_id') : null}
           />
         )}

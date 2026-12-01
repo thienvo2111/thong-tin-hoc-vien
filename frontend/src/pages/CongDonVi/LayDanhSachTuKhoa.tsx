@@ -21,8 +21,8 @@ import type { DotTrienKhai } from '@/api/dotTrienKhai';
 import { thongDiepLoiXungDot } from '@/lib/loiApi';
 import { dinhDangSuat } from './danhSachThamGiaNhan';
 
-/** Đợt NLS (issue #68, ADR 0015 M3/S3): chụp danh sách từ ghi danh các khóa của đợt — đủ giai đoạn = 1 suất, thiếu =
- * 0,5 (theo phân lớp, không theo điểm danh). Chụp lại chỉ thay trường chưa nộp hợp đồng (X5). */
+/** Đợt NLS (issue #68, ADR 0015 M3): chụp danh sách từ ghi danh các khóa của đợt — mỗi người 1 suất bất kể giai đoạn
+ * (2026-12-01). Chụp lại chỉ thay trường chưa nộp hợp đồng (X5). */
 export function LayDanhSachTuKhoa({ dot }: { dot: DotTrienKhai }) {
   const xemTruocMut = useXemTruocLayTuKhoa();
   const chupMut = useLayTuKhoa();
@@ -58,9 +58,9 @@ export function LayDanhSachTuKhoa({ dot }: { dot: DotTrienKhai }) {
           Lấy danh sách từ khóa
         </Title>
         <Text fz="sm" c="dimmed">
-          Chụp từ ghi danh các khóa NLS của đợt, chỉ lấy người đã truy cập (đã đăng nhập ít nhất 1 lần): học đủ giai
-          đoạn = 1 suất, học 1 giai đoạn = 0,5 suất (theo phân lớp, không theo điểm danh). Sửa ghi danh sau khi chụp
-          không tự đổi danh sách — chụp lại nếu cần. Trường đã nộp hợp đồng giữ nguyên.
+          Chụp từ ghi danh các khóa NLS của đợt, chỉ lấy người đã truy cập (đã đăng nhập ít nhất 1 lần). Mỗi người 1
+          suất, không phụ thuộc số giai đoạn đã học. Sửa ghi danh sau khi chụp không tự đổi danh sách — chụp lại nếu
+          cần. Trường đã nộp hợp đồng giữ nguyên.
         </Text>
         {coKhoa ? (
           <Text fz="sm">

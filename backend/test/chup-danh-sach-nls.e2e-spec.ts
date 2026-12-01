@@ -569,7 +569,7 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
         so_khoa: 2,
         so_dong: 4,
         so_truong: 2,
-        tong_suat: 3,
+        tong_suat: 4,
         truong: [
           {
             don_vi_id: ids.tA,
@@ -577,7 +577,7 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
             ma: expect.any(String),
             so_dong_moi: 3,
             so_dong_cu: 0,
-            tong_suat_moi: 2.5,
+            tong_suat_moi: 3,
             da_nop: false,
             co_de_nghi_cho: false,
           },
@@ -585,7 +585,7 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
             don_vi_id: ids.tB,
             so_dong_moi: 1,
             so_dong_cu: 0,
-            tong_suat_moi: 0.5,
+            tong_suat_moi: 1,
           }),
         ],
         bo_qua: {
@@ -629,7 +629,7 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
         expect(res.body).toEqual(
           expect.objectContaining({
             so_dong: 5,
-            tong_suat: 4,
+            tong_suat: 5,
             nhan_vien_chua_phan_lop: 1,
           }),
         );
@@ -639,7 +639,7 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
             (t: { don_vi_id: string }) => t.don_vi_id === ids.tA,
           ),
         ).toEqual(
-          expect.objectContaining({ so_dong_moi: 4, tong_suat_moi: 3.5 }),
+          expect.objectContaining({ so_dong_moi: 4, tong_suat_moi: 4 }),
         );
       } finally {
         await prisma.hoc_vien.update({
@@ -693,7 +693,7 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
           hoc_vien_id: hv.hv2,
           lop: 'Lớp L1',
           giai_doan: 'chi_gd1',
-          ty_le_suat: 0.5,
+          ty_le_suat: 1,
         }),
         expect.objectContaining({
           hoc_vien_id: hv.hv7,
@@ -713,7 +713,7 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
           ma_goc: `CDSNhv3${suf}`,
         }),
       );
-      expect(Number(dongB[0].ty_le_suat)).toBe(0.5);
+      expect(Number(dongB[0].ty_le_suat)).toBe(1);
       expect(
         await prisma.danh_sach_tham_gia.count({
           where: { dot_trien_khai_id: dot.nls, hoc_vien_id: hv.hv6 },
@@ -734,8 +734,8 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
           (t) => [t.don_vi_id, t.tong_suat],
         ),
       );
-      expect(tongHop.get(ids.tA)).toBe(2.5);
-      expect(tongHop.get(ids.tB)).toBe(0.5);
+      expect(tongHop.get(ids.tA)).toBe(3);
+      expect(tongHop.get(ids.tB)).toBe(1);
 
       const nk = await nhatKy('lay_danh_sach_tu_khoa', dot.nls);
       expect(nk).toHaveLength(1);
@@ -856,7 +856,7 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
         expect.objectContaining({
           so_dong_moi: 3,
           so_dong_cu: 3,
-          tong_suat_moi: 2,
+          tong_suat_moi: 3,
           da_nop: true,
           co_de_nghi_cho: false,
         }),
@@ -865,7 +865,7 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
         expect.objectContaining({
           so_dong_moi: 2,
           so_dong_cu: 1,
-          tong_suat_moi: 1.5,
+          tong_suat_moi: 2,
           da_nop: false,
           co_de_nghi_cho: true,
         }),
@@ -982,7 +982,7 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
       }));
       dangKyIds.push(...dkLon.map((d) => d.id));
       await prisma.dang_ky_hoc.createMany({ data: dkLon });
-      // Mọi người học GĐ1; 2/3 học thêm GĐ2 → 6.000 × 1 + 3.000 × 0,5 = 7.500 suất.
+      // Mọi người học GĐ1; 2/3 học thêm GĐ2 → NLS vẫn 1 suất/người = 9.000 suất.
       await prisma.phan_lop_giai_doan.createMany({
         data: [
           ...dkLon.map((d) => ({
@@ -1003,7 +1003,7 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
 
       const xt = await xemTruoc(dotLon).expect(200);
       expect(xt.body).toEqual(
-        expect.objectContaining({ so_dong: SO_GHI_DANH, tong_suat: 7500 }),
+        expect.objectContaining({ so_dong: SO_GHI_DANH, tong_suat: 9000 }),
       );
       const batDau = Date.now();
       const res = await chup(dotLon).expect(200);

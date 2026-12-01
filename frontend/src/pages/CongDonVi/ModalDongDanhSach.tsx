@@ -34,7 +34,7 @@ const propsNgay = {
   popoverProps: { withinPortal: true },
 };
 
-function formTuDong(d: DongDanhSach | null, donViMacDinh: string | null): DongDanhSachForm {
+function formTuDong(d: DongDanhSach | null, donViMacDinh: string | null, motSuat = false): DongDanhSachForm {
   return {
     don_vi_id: d?.don_vi_id ?? donViMacDinh,
     ho_ten: d?.ho_ten ?? '',
@@ -43,7 +43,7 @@ function formTuDong(d: DongDanhSach | null, donViMacDinh: string | null): DongDa
     ma_goc: d?.ma_goc ?? '',
     lop: d?.lop ?? '',
     giai_doan: d?.giai_doan ?? 'ca_hai',
-    ty_le_suat: d?.ty_le_suat === 0.5 ? '0.5' : '1',
+    ty_le_suat: !motSuat && d?.ty_le_suat === 0.5 ? '0.5' : '1',
     ghi_chu: d?.ghi_chu ?? '',
     ly_do: '',
   };
@@ -86,10 +86,20 @@ interface Props {
   donViMacDinh?: string | null;
   /** Tên trường hiện tại của dòng — dùng khi trường không còn trong phạm vi (đã ngưng). */
   tenDonViHienTai?: string;
+  /** Đợt NLS: mỗi người 1 suất bất kể giai đoạn — ẩn ô suất, luôn gửi 1. */
+  motSuatMoiNguoi?: boolean;
 }
 
 /** Quản trị sửa/thêm 1 dòng danh sách tham gia, bắt buộc lý do (issue #59, ADR 0015 S2/S3/X3). */
-export function ModalDongDanhSach({ opened, onClose, dotId, dong, donViMacDinh = null, tenDonViHienTai }: Props) {
+export function ModalDongDanhSach({
+  opened,
+  onClose,
+  dotId,
+  dong,
+  donViMacDinh = null,
+  tenDonViHienTai,
+  motSuatMoiNguoi = false,
+}: Props) {
   const sua = useSuaDongDanhSach(dotId);
   const them = useThemDongDanhSach(dotId);
   const { data: dsTruong } = useTruongTrongPhamVi(opened ? dotId : null);
@@ -121,12 +131,12 @@ export function ModalDongDanhSach({ opened, onClose, dotId, dong, donViMacDinh =
     formState: { errors },
   } = useForm<DongDanhSachForm>({
     resolver: zodResolver(dongDanhSachSchema),
-    defaultValues: formTuDong(dong, donViMacDinh),
+    defaultValues: formTuDong(dong, donViMacDinh, motSuatMoiNguoi),
   });
 
   useEffect(() => {
     if (!opened) return;
-    reset(formTuDong(dong, donViMacDinh));
+    reset(formTuDong(dong, donViMacDinh, motSuatMoiNguoi));
     setLoiChung(null);
     setChoDongBo(null);
   }, [opened, dong, donViMacDinh, reset]);
@@ -266,32 +276,34 @@ export function ModalDongDanhSach({ opened, onClose, dotId, dong, donViMacDinh =
                     if (!v) return;
                     const gd = v as GiaiDoanThamGia;
                     field.onChange(gd);
-                    setValue('ty_le_suat', SUAT_THEO_GIAI_DOAN[gd]);
+                    if (!motSuatMoiNguoi) setValue('ty_le_suat', SUAT_THEO_GIAI_DOAN[gd]);
                   }}
                   comboboxProps={{ withinPortal: true }}
                 />
               )}
             />
-            <Controller
-              control={control}
-              name="ty_le_suat"
-              render={({ field }) => (
-                <Select
-                  label="Tỷ lệ suất"
-                  required
-                  allowDeselect={false}
-                  miw={140}
-                  description="Thay giữa chừng: mỗi người 0,5"
-                  data={[
-                    { value: '1', label: '1' },
-                    { value: '0.5', label: '0,5' },
-                  ]}
-                  value={field.value}
-                  onChange={(v) => v && field.onChange(v)}
-                  comboboxProps={{ withinPortal: true }}
-                />
-              )}
-            />
+            {!motSuatMoiNguoi && (
+              <Controller
+                control={control}
+                name="ty_le_suat"
+                render={({ field }) => (
+                  <Select
+                    label="Tỷ lệ suất"
+                    required
+                    allowDeselect={false}
+                    miw={140}
+                    description="Thay giữa chừng: mỗi người 0,5"
+                    data={[
+                      { value: '1', label: '1' },
+                      { value: '0.5', label: '0,5' },
+                    ]}
+                    value={field.value}
+                    onChange={(v) => v && field.onChange(v)}
+                    comboboxProps={{ withinPortal: true }}
+                  />
+                )}
+              />
+            )}
           </Group>
           <TextInput label="Ghi chú" {...register('ghi_chu')} error={errors.ghi_chu?.message} />
           <Textarea label="Lý do" required autosize minRows={2} {...register('ly_do')} error={errors.ly_do?.message} />

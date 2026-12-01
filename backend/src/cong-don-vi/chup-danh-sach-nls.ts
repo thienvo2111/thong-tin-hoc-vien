@@ -1,10 +1,11 @@
 // Issue #68 / ADR 0015 M3, M6, S1, S3: quy tắc thuần (không DB) chụp danh sách NLS từ ghi danh các khóa của đợt.
 // "Giai đoạn học" của khóa = giai đoạn có lớp (có buổi lịch học hoặc phân lớp), không phải hình thức đánh giá,
-// theo thu_tu. Suất theo phân lớp giai đoạn (S3) — KHÔNG theo điểm danh.
+// theo thu_tu, chỉ để ghi giai đoạn tham gia. Suất NLS: mỗi người 1 suất (2026-12-01) — KHÔNG theo giai đoạn/điểm danh.
 import {
   GiaiDoanThamGia,
+  TY_LE_SUAT,
   TyLeSuat,
-  suatTuGiaiDoan,
+  suatTheoChuongTrinh,
   tongSuat,
 } from './quy-tac-hop-dong';
 import { phaiXepLop } from '../common/utils/doi-tuong-khao-sat.util';
@@ -26,7 +27,7 @@ export class QuaNhieuGiaiDoanHocError extends Error {
 /**
  * ADR 0015 S1 cho NLS: `cacGiaiDoanDaHoc` = chỉ số (0 = giai đoạn học đầu tiên theo thu_tu) các giai đoạn học
  * học viên được phân lớp. Không học giai đoạn nào → null (không thành dòng). Khóa 1 giai đoạn học: học → Cả 2.
- * Khóa 2 giai đoạn học: cả hai → Cả 2; chỉ GĐ1 / chỉ GĐ2 → 0,5 suất. > 2 giai đoạn học → QuaNhieuGiaiDoanHocError.
+ * Khóa 2 giai đoạn học: cả hai → Cả 2; chỉ GĐ1 / chỉ GĐ2. > 2 giai đoạn học → QuaNhieuGiaiDoanHocError.
  */
 export function giaiDoanThamGia(
   soGiaiDoanHoc: number,
@@ -182,13 +183,15 @@ interface UngVien {
   dang_ky: DangKyChup;
   giai_doan: GiaiDoanThamGia;
   ty_le_suat: TyLeSuat;
+  /** Mức phủ giai đoạn (Cả 2 > một giai đoạn) — chỉ để chọn khi trùng khóa; suất NLS luôn 1. */
+  uu_tien: number;
   lop: string | null;
 }
 
-/** Thứ tự chọn khi trùng khóa: suất cao hơn → khóa bắt đầu sớm hơn → mã khóa. */
+/** Thứ tự chọn khi trùng khóa: phủ nhiều giai đoạn hơn → khóa bắt đầu sớm hơn → mã khóa. */
 function soSanhUngVien(a: UngVien, b: UngVien): number {
   return (
-    b.ty_le_suat - a.ty_le_suat ||
+    b.uu_tien - a.uu_tien ||
     a.khoa.thoi_gian_bat_dau.localeCompare(b.khoa.thoi_gian_bat_dau) ||
     a.khoa.ma_khoa.localeCompare(b.khoa.ma_khoa)
   );
@@ -208,7 +211,8 @@ function ungVienCua(
   if (giai_doan === null) return null;
   return {
     giai_doan,
-    ty_le_suat: suatTuGiaiDoan(giai_doan).ty_le_suat,
+    ty_le_suat: suatTheoChuongTrinh('nls', giai_doan),
+    uu_tien: TY_LE_SUAT[giai_doan],
     lop: noiTenLop(
       khoa.giai_doan_hoc
         .filter((id) => lopTheoGiaiDoan.has(id))
@@ -220,7 +224,7 @@ function ungVienCua(
 /**
  * Chụp danh sách NLS: mỗi học viên tối đa 1 dòng. Bỏ người chưa truy cập (chưa từng đăng nhập), bỏ ghi danh tu_choi (kể cả còn phân lớp cũ), bỏ người chưa
  * phân lớp giai đoạn học nào — trừ nhân viên (không xếp lớp): vẫn 1 dòng Cả 2, ghi chú GHI_CHU_NHAN_VIEN —, bỏ
- * người ngoài phạm vi (M6). Trùng khóa → giữ ghi danh suất cao hơn (bằng nhau →
+ * người ngoài phạm vi (M6). Trùng khóa → giữ ghi danh phủ nhiều giai đoạn hơn (bằng nhau →
  * khóa bắt đầu sớm hơn), ghi chú "Cũng ghi danh khóa …". Khóa > 2 giai đoạn học phải chặn TRƯỚC (khoaQuaNhieuGiaiDoan).
  */
 export function lapBanChup(
@@ -289,7 +293,7 @@ export function lapBanChup(
         ...thongTinCaNhan(hv),
         lop: null,
         giai_doan: 'ca_hai',
-        ty_le_suat: suatTuGiaiDoan('ca_hai').ty_le_suat,
+        ty_le_suat: suatTheoChuongTrinh('nls', 'ca_hai'),
         ghi_chu: GHI_CHU_NHAN_VIEN,
         y_kien_truong: null,
       });

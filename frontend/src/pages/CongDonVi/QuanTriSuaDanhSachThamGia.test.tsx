@@ -164,6 +164,39 @@ describe('Sửa dòng', () => {
     expect(ghi.body).toEqual({ ty_le_suat: 0.5, ghi_chu: 'Đã được thay', ly_do: 'Thay giữa chừng' });
   }, 20000);
 
+  // 2026-12-01: NLS mỗi người 1 suất bất kể giai đoạn.
+  it('đợt NLS: không có ô suất; đổi giai đoạn không gửi suất', async () => {
+    const ghi = batBody('patch', URL_DONG);
+    const user = userEvent.setup();
+    renderTrang();
+    await chonDot(user, 'NLS – NLS đợt 1');
+    await user.click(await screen.findByRole('button', { name: 'Xem danh sách Trường THCS Mẫu Một' }));
+    await screen.findByRole('table', { name: 'Danh sách Trường THCS Mẫu Một' });
+    await user.click(screen.getByRole('button', { name: 'Sửa GV Bịa Một' }));
+    const hop = await screen.findByRole('dialog', { name: 'Sửa thông tin' });
+    expect(within(hop).queryByRole('textbox', { name: /^Tỷ lệ suất/ })).not.toBeInTheDocument();
+    await chonTrongHop(user, hop, /^Giai đoạn tham gia/, 'Chỉ GĐ2');
+    await user.type(within(hop).getByLabelText(/^Lý do/), 'Chỉ học GĐ2');
+    await user.click(within(hop).getByRole('button', { name: 'Lưu thay đổi' }));
+    await waitFor(() => expect(ghi.body).toBeTruthy());
+    expect(ghi.body).toEqual({ giai_doan: 'chi_gd2', ly_do: 'Chỉ học GĐ2' });
+  }, 20000);
+
+  it('đợt NLS: dòng cũ đang 0,5 → lưu đưa suất về 1', async () => {
+    const ghi = batBody('patch', URL_DONG);
+    const user = userEvent.setup();
+    renderTrang();
+    await chonDot(user, 'NLS – NLS đợt 1');
+    await user.click(await screen.findByRole('button', { name: 'Xem danh sách Trường THCS Mẫu Một' }));
+    await screen.findByRole('table', { name: 'Danh sách Trường THCS Mẫu Một' });
+    await user.click(screen.getByRole('button', { name: 'Sửa GV Bịa Hai' }));
+    const hop = await screen.findByRole('dialog', { name: 'Sửa thông tin' });
+    await user.type(within(hop).getByLabelText(/^Lý do/), 'Quy tắc 1 suất');
+    await user.click(within(hop).getByRole('button', { name: 'Lưu thay đổi' }));
+    await waitFor(() => expect(ghi.body).toBeTruthy());
+    expect(ghi.body).toEqual({ ty_le_suat: 1, ly_do: 'Quy tắc 1 suất' });
+  }, 20000);
+
   it('thiếu lý do → chặn ở client, không gọi API', async () => {
     const ghi = batBody('patch', URL_DONG);
     const user = userEvent.setup();
