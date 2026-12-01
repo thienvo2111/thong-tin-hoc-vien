@@ -92,7 +92,9 @@ describe('Form Hồ sơ đơn vị của trường (/ho-so-don-vi)', () => {
     expect(o(/^Lưu trú gần trường \(kèm SĐT\)$/)).toBeInTheDocument();
     expect(o(/^Mã QHNS/)).toHaveAttribute('inputmode', 'numeric');
     expect(o(/^SĐT Kế toán/)).toHaveAttribute('inputmode', 'numeric');
-    expect(o(/^STK Hiệu trưởng/)).toHaveAttribute('inputmode', 'numeric');
+    // STK dùng bàn phím thường để gõ được dấu chấm (STK Kho bạc) trên iPhone.
+    for (const nhan of [/^Số tài khoản/, /^STK Hiệu trưởng/, /^STK Kế toán/])
+      expect(o(nhan)).not.toHaveAttribute('inputmode');
     const tinhTrang = screen.getByRole('status', { name: 'Tình trạng hồ sơ' });
     expect(within(tinhTrang).getByText('Chưa khai')).toBeInTheDocument();
   });

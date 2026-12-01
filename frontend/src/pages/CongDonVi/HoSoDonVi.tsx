@@ -41,14 +41,8 @@ import { BadgeHoSo, MucConThieu, ThongTinChuyenKhoan } from './HoSoDonViChung';
 import { ChonNganHang, NganHangChiNhanh } from './ONganHang';
 
 // Ô chỉ có chữ số → bàn phím số trên điện thoại. MST để bàn phím thường vì dạng 13 số có dấu gạch nối.
-const NHAP_SO = new Set<TruongHoSo>([
-  'ma_qhns',
-  'sdt_dai_dien',
-  'kt_sdt',
-  'so_tai_khoan',
-  'ht_so_tai_khoan',
-  'kt_so_tai_khoan',
-]);
+// STK không nằm đây: bàn phím số iPhone không có dấu chấm (STK Kho bạc có thể có dấu chấm).
+const NHAP_SO = new Set<TruongHoSo>(['ma_qhns', 'sdt_dai_dien', 'kt_sdt']);
 
 // Task 4A: ô ngân hàng dạng chọn (cột vẫn là text). HT/KT: ngân hàng + chi nhánh ghép vào 1 cột.
 const NGAN_HANG_CHI_NHANH: Partial<Record<TruongHoSo, string>> = { ht_ngan_hang: 'HT', kt_ngan_hang: 'KT' };
