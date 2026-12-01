@@ -145,6 +145,7 @@ export function xemTruocChupMau(): XemTruocChup {
       ],
       trung_khoa: 1,
     },
+    nhan_vien_chua_phan_lop: 2,
     truong_bi_xoa: [tr3],
   };
 }
@@ -229,6 +230,7 @@ export const danhSachThamGiaHandlers = [
       so_dong: xt.so_dong,
       so_truong: xt.so_truong,
       bo_qua: xt.bo_qua,
+      nhan_vien_chua_phan_lop: xt.nhan_vien_chua_phan_lop,
       so_dong_da_ghi: thay.reduce((t, x) => t + x.so_dong_moi, 0),
       so_truong_da_thay: thay.length,
       so_de_nghi_tu_choi: 1,

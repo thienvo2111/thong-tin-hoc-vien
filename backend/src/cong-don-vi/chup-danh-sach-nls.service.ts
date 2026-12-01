@@ -54,6 +54,8 @@ export interface XemTruocChup {
   /** Mọi trường bị ảnh hưởng: có dòng trong bản chụp mới hoặc đang có dòng trong đợt. */
   truong: TruongXemTruoc[];
   bo_qua: BoQua;
+  /** Nhân viên chưa phân lớp đã vào danh sách (đã tính trong so_dong). */
+  nhan_vien_chua_phan_lop: number;
   /** Trường chưa nộp đang có dòng nhưng bản chụp mới không có ai → danh sách thành rỗng. */
   truong_bi_xoa: TruongXemTruoc[];
 }
@@ -63,6 +65,7 @@ export interface KetQuaLayTuKhoa {
   so_dong: number;
   so_truong: number;
   bo_qua: BoQua;
+  nhan_vien_chua_phan_lop: number;
   so_dong_da_ghi: number;
   so_truong_da_thay: number;
   so_de_nghi_tu_choi: number;
@@ -140,6 +143,7 @@ export class ChupDanhSachNlsService {
       tong_suat: tongSuat(chup.dong),
       truong,
       bo_qua: chup.bo_qua,
+      nhan_vien_chua_phan_lop: chup.nhan_vien_chua_phan_lop,
       truong_bi_xoa: truong.filter(
         (t) => t.so_dong_moi === 0 && t.so_dong_cu > 0 && !t.da_nop,
       ),
@@ -189,6 +193,7 @@ export class ChupDanhSachNlsService {
         so_truong: kq.thay.length,
         so_dong: kq.soDongGhi,
         so_bo_qua,
+        nhan_vien_chua_phan_lop: chup.nhan_vien_chua_phan_lop,
         giu_nguyen_da_nop: kq.daNop,
       },
     });
@@ -197,6 +202,7 @@ export class ChupDanhSachNlsService {
       so_dong: chup.dong.length,
       so_truong: truongMoi.length,
       bo_qua: chup.bo_qua,
+      nhan_vien_chua_phan_lop: chup.nhan_vien_chua_phan_lop,
       so_dong_da_ghi: kq.soDongGhi,
       so_truong_da_thay: kq.thay.length,
       so_de_nghi_tu_choi: kq.tuChoi.length,
@@ -311,6 +317,7 @@ export class ChupDanhSachNlsService {
             nam_sinh: true,
             gioi_tinh: true,
             ma_dinh_danh_moet: true,
+            doi_tuong: true,
             don_vi_cong_tac: {
               select: {
                 id: true,
@@ -337,6 +344,7 @@ export class ChupDanhSachNlsService {
         gioi_tinh: hv.gioi_tinh,
         ma_dinh_danh_moet: hv.ma_dinh_danh_moet,
         don_vi: hv.don_vi_cong_tac,
+        doi_tuong: hv.doi_tuong,
       },
       phan_lop: dk.phan_lop_giai_doan.map((p) => ({
         giai_doan_id: p.giai_doan_id,

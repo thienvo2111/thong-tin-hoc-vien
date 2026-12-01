@@ -578,6 +578,7 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
           ],
           trung_khoa: 1,
         },
+        nhan_vien_chua_phan_lop: 0,
         truong_bi_xoa: [],
       });
       expect(
@@ -590,6 +591,36 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
           where: { dot_trien_khai_id: dot.nls },
         }),
       ).toBe(0);
+    });
+
+    it('nhân viên chưa phân lớp → vào danh sách (Cả 2, 1 suất), không còn bị bỏ qua', async () => {
+      await prisma.hoc_vien.update({
+        where: { id: hv.hv4 },
+        data: { doi_tuong: 'nhan_vien' },
+      });
+      try {
+        const res = await xemTruoc(dot.nls).expect(200);
+        expect(res.body).toEqual(
+          expect.objectContaining({
+            so_dong: 5,
+            tong_suat: 4,
+            nhan_vien_chua_phan_lop: 1,
+          }),
+        );
+        expect(res.body.bo_qua.chua_phan_lop).toBe(0);
+        expect(
+          res.body.truong.find(
+            (t: { don_vi_id: string }) => t.don_vi_id === ids.tA,
+          ),
+        ).toEqual(
+          expect.objectContaining({ so_dong_moi: 4, tong_suat_moi: 3.5 }),
+        );
+      } finally {
+        await prisma.hoc_vien.update({
+          where: { id: hv.hv4 },
+          data: { doi_tuong: null },
+        });
+      }
     });
 
     it('chụp: dòng đúng giai đoạn/suất/lớp/mã gốc/hoc_vien_id, có hợp đồng A, B; tổng suất chính xác; nhật ký', async () => {
@@ -689,6 +720,7 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
         so_truong: 2,
         so_dong: 4,
         so_bo_qua: 2,
+        nhan_vien_chua_phan_lop: 0,
         giu_nguyen_da_nop: [],
       });
       expect(JSON.stringify(ct)).not.toContain('GV Bịa');

@@ -1,6 +1,6 @@
 // src/content/congDonVi.ts
-// Nội dung tĩnh của Cổng đơn vị – Bồi dưỡng giáo viên HCMUE (issue #55, ADR 0015 P4/T6).
-// NỘI DUNG TẠM (tam: true): HCMUE sẽ thay lời văn, số điện thoại hỗ trợ và bổ sung ảnh chụp màn hình sau.
+// Nội dung tĩnh của Cổng đơn vị (issue #55, ADR 0015 P4/T6).
+// NỘI DUNG TẠM (tam: true): Trường sẽ thay lời văn, số điện thoại hỗ trợ và bổ sung ảnh chụp màn hình sau.
 // Chỉ sửa file này để đổi nội dung; không sửa component.
 // tenCong/moTa còn được vite.config.ts đọc bằng regex để điền meta cong-don-vi.html — giữ dạng chuỗi 1 dòng nháy đơn.
 
@@ -20,7 +20,7 @@ export interface NoiDungCongDonVi {
 
 export const congDonVi: NoiDungCongDonVi = {
   tam: true,
-  tenCong: 'Cổng đơn vị – Bồi dưỡng giáo viên HCMUE',
+  tenCong: 'Cổng đơn vị – Bồi dưỡng giáo viên Trường Đại học Sư phạm Thành phố Hồ Chí Minh',
   moTa: 'Cổng dành cho trường, Sở và Phòng phối hợp với Trường Đại học Sư phạm Thành phố Hồ Chí Minh trong các chương trình bồi dưỡng giáo viên.',
   thongDiep: 'Đơn vị xác nhận danh sách giáo viên tham gia và khai hồ sơ đơn vị trực tuyến.',
   soDienThoaiHoTro: '(chưa cập nhật)',

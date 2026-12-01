@@ -262,6 +262,8 @@ export interface XemTruocChup {
   tong_suat: number;
   truong: TruongXemTruocChup[];
   bo_qua: BoQuaChup;
+  /** Nhân viên chưa phân lớp đã vào bản chụp (1 suất/người, đã tính trong so_dong). */
+  nhan_vien_chua_phan_lop: number;
   /** Trường chưa nộp đang có dòng nhưng bản chụp mới không có ai. */
   truong_bi_xoa: TruongXemTruocChup[];
 }
@@ -271,6 +273,7 @@ export interface KetQuaLayTuKhoa {
   so_dong: number;
   so_truong: number;
   bo_qua: BoQuaChup;
+  nhan_vien_chua_phan_lop: number;
   so_dong_da_ghi: number;
   so_truong_da_thay: number;
   so_de_nghi_tu_choi: number;

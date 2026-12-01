@@ -7,6 +7,7 @@ import {
   suatTuGiaiDoan,
   tongSuat,
 } from './quy-tac-hop-dong';
+import { phaiXepLop } from '../common/utils/doi-tuong-khao-sat.util';
 
 /** Enum giai_doan_tham_gia chỉ biểu diễn được tối đa 2 giai đoạn học. */
 export const SO_GIAI_DOAN_HOC_TOI_DA = 2;
@@ -90,6 +91,8 @@ export interface HocVienChup {
   gioi_tinh: string | null;
   ma_dinh_danh_moet: string | null;
   don_vi: DonViHocVien;
+  /** doi_tuong_hoc_vien; nhân viên không xếp lớp (DOI_TUONG_KHONG_XEP_LOP). */
+  doi_tuong?: string | null;
 }
 
 export interface DangKyChup {
@@ -132,7 +135,12 @@ export interface BoQua {
 export interface KetQuaChup {
   dong: DongChup[];
   bo_qua: BoQua;
+  /** Số dòng nhân viên chưa phân lớp đã đưa vào danh sách (1 suất/người) — đã nằm trong `dong`. */
+  nhan_vien_chua_phan_lop: number;
 }
+
+/** Ghi chú dòng nhân viên: không xếp lớp đợt này nhưng vẫn vào danh sách để trường xác nhận + làm hợp đồng. */
+export const GHI_CHU_NHAN_VIEN = 'Nhân viên – chưa phân lớp';
 
 /** Mã các khóa có > 2 giai đoạn học — cả thao tác bị từ chối, không đoán. */
 export function khoaQuaNhieuGiaiDoan(khoa: readonly KhoaChup[]): string[] {
@@ -199,7 +207,8 @@ function ungVienCua(
 
 /**
  * Chụp danh sách NLS: mỗi học viên tối đa 1 dòng. Bỏ ghi danh tu_choi (kể cả còn phân lớp cũ), bỏ người chưa
- * phân lớp giai đoạn học nào, bỏ người ngoài phạm vi (M6). Trùng khóa → giữ ghi danh suất cao hơn (bằng nhau →
+ * phân lớp giai đoạn học nào — trừ nhân viên (không xếp lớp): vẫn 1 dòng Cả 2, ghi chú GHI_CHU_NHAN_VIEN —, bỏ
+ * người ngoài phạm vi (M6). Trùng khóa → giữ ghi danh suất cao hơn (bằng nhau →
  * khóa bắt đầu sớm hơn), ghi chú "Cũng ghi danh khóa …". Khóa > 2 giai đoạn học phải chặn TRƯỚC (khoaQuaNhieuGiaiDoan).
  */
 export function lapBanChup(
@@ -226,8 +235,11 @@ export function lapBanChup(
 
   const bo_qua: BoQua = { chua_phan_lop: 0, ngoai_pham_vi: [], trung_khoa: 0 };
   const dong: DongChup[] = [];
+  let nhan_vien_chua_phan_lop = 0;
   for (const { hoc_vien: hv, ung_vien } of theoHocVien.values()) {
-    if (ung_vien.length === 0) {
+    // Nhân viên không được xếp lớp → vẫn thành dòng (Cả 2, 1 suất); người khác chưa phân lớp → bỏ qua.
+    const laNhanVien = ung_vien.length === 0 && !phaiXepLop(hv.doi_tuong);
+    if (ung_vien.length === 0 && !laNhanVien) {
       bo_qua.chua_phan_lop++;
       continue;
     }
@@ -241,6 +253,18 @@ export function lapBanChup(
       });
       continue;
     }
+    if (laNhanVien) {
+      nhan_vien_chua_phan_lop++;
+      dong.push({
+        ...thongTinCaNhan(hv),
+        lop: null,
+        giai_doan: 'ca_hai',
+        ty_le_suat: suatTuGiaiDoan('ca_hai').ty_le_suat,
+        ghi_chu: GHI_CHU_NHAN_VIEN,
+        y_kien_truong: null,
+      });
+      continue;
+    }
     const [chon, ...khac] = [...ung_vien].sort(soSanhUngVien);
     if (khac.length > 0) bo_qua.trung_khoa++;
     const maKhac = khac
@@ -251,12 +275,7 @@ export function lapBanChup(
       )
       .map((u) => u.khoa.ma_khoa);
     dong.push({
-      hoc_vien_id: hv.id,
-      don_vi_id: hv.don_vi.id,
-      ho_ten: hv.ho_ten,
-      ngay_sinh: hv.ngay_sinh,
-      gioi_tinh: hv.gioi_tinh,
-      ma_goc: hv.ma_dinh_danh_moet,
+      ...thongTinCaNhan(hv),
       lop: chon.lop,
       giai_doan: chon.giai_doan,
       ty_le_suat: chon.ty_le_suat,
@@ -270,7 +289,18 @@ export function lapBanChup(
       a.don_vi_ten.localeCompare(b.don_vi_ten, 'vi') ||
       a.ho_ten.localeCompare(b.ho_ten, 'vi'),
   );
-  return { dong, bo_qua };
+  return { dong, bo_qua, nhan_vien_chua_phan_lop };
+}
+
+function thongTinCaNhan(hv: HocVienChup) {
+  return {
+    hoc_vien_id: hv.id,
+    don_vi_id: hv.don_vi.id,
+    ho_ten: hv.ho_ten,
+    ngay_sinh: hv.ngay_sinh,
+    gioi_tinh: hv.gioi_tinh,
+    ma_goc: hv.ma_dinh_danh_moet,
+  };
 }
 
 /** Số dòng + tổng suất (chính xác tuyệt đối) theo trường. */

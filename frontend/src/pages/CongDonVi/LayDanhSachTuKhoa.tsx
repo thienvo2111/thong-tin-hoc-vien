@@ -165,6 +165,12 @@ function KetQuaXemTruoc({ xt }: { xt: XemTruocChup }) {
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
+      {xt.nhan_vien_chua_phan_lop > 0 && (
+        <Text fz="sm">
+          Gồm {xt.nhan_vien_chua_phan_lop} nhân viên chưa phân lớp (không xếp lớp đợt này): mỗi người 1 suất, ghi chú
+          “Nhân viên – chưa phân lớp” để trường xác nhận và làm hợp đồng.
+        </Text>
+      )}
       <Text fz="sm">
         Bỏ qua: {bo_qua.chua_phan_lop} người chưa phân lớp, {bo_qua.ngoai_pham_vi.length} người ngoài phạm vi,{' '}
         {bo_qua.trung_khoa} người ghi danh nhiều khóa (gộp 1 dòng).

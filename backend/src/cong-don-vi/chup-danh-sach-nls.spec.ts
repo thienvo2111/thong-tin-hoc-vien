@@ -1,6 +1,7 @@
 import {
   DangKyChup,
   DonViHocVien,
+  GHI_CHU_NHAN_VIEN,
   KhoaChup,
   LY_DO_KHONG_PHAI_TRUONG,
   LY_DO_NGOAI_SO,
@@ -379,6 +380,121 @@ describe('lapBanChup', () => {
     expect(lapBanChup([], [], PHAM_VI)).toEqual({
       dong: [],
       bo_qua: { chua_phan_lop: 0, ngoai_pham_vi: [], trung_khoa: 0 },
+      nhan_vien_chua_phan_lop: 0,
+    });
+  });
+
+  // 2026-12-01: nhân viên không xếp lớp đợt này nhưng trường vẫn xác nhận + làm hợp đồng cho họ.
+  describe('nhân viên chưa phân lớp', () => {
+    const nv = (
+      hvId: string,
+      khoa: KhoaChup,
+      giaiDoan: string[] = [],
+      p: Partial<DangKyChup> & { don_vi?: DonViHocVien } = {},
+    ) => {
+      const d = dk(hvId, khoa, giaiDoan, p);
+      return { ...d, hoc_vien: { ...d.hoc_vien, doi_tuong: 'nhan_vien' } };
+    };
+
+    it('thành 1 dòng Cả 2, 1 suất, không lớp, có ghi chú; không tính vào bỏ qua', () => {
+      const { dong, bo_qua, nhan_vien_chua_phan_lop } = lapBanChup(
+        [K1],
+        [nv('nv1', K1), dk('gv1', K1, [])],
+        PHAM_VI,
+      );
+      expect(dong).toEqual([
+        {
+          hoc_vien_id: 'nv1',
+          don_vi_id: 'tA',
+          ho_ten: 'GV Bịa nv1',
+          ngay_sinh: '1990-01-02',
+          gioi_tinh: 'Nữ',
+          ma_goc: 'MOET-nv1',
+          lop: null,
+          giai_doan: 'ca_hai',
+          ty_le_suat: 1,
+          ghi_chu: GHI_CHU_NHAN_VIEN,
+          y_kien_truong: null,
+        },
+      ]);
+      expect(nhan_vien_chua_phan_lop).toBe(1);
+      expect(bo_qua.chua_phan_lop).toBe(1);
+      expect(tongHopTheoTruong(dong).get('tA')).toEqual({
+        so_dong: 1,
+        tong_suat: 1,
+      });
+    });
+
+    it('ghi danh nhiều khóa → vẫn 1 dòng', () => {
+      const { dong, bo_qua, nhan_vien_chua_phan_lop } = lapBanChup(
+        [K1, K2],
+        [nv('nv1', K1), nv('nv1', K2)],
+        PHAM_VI,
+      );
+      expect(dong).toHaveLength(1);
+      expect(nhan_vien_chua_phan_lop).toBe(1);
+      expect(bo_qua.trung_khoa).toBe(0);
+    });
+
+    it('ngoài phạm vi → vào ngoài phạm vi, không thành dòng', () => {
+      const { dong, bo_qua, nhan_vien_chua_phan_lop } = lapBanChup(
+        [K1],
+        [nv('nv1', K1, [], { don_vi: PHONG })],
+        PHAM_VI,
+      );
+      expect(dong).toEqual([]);
+      expect(nhan_vien_chua_phan_lop).toBe(0);
+      expect(bo_qua.chua_phan_lop).toBe(0);
+      expect(bo_qua.ngoai_pham_vi).toEqual([
+        expect.objectContaining({
+          hoc_vien_id: 'nv1',
+          ly_do: LY_DO_KHONG_PHAI_TRUONG,
+        }),
+      ]);
+    });
+
+    it('nhân viên đã có phân lớp → dòng theo lớp như mọi người', () => {
+      const { dong, nhan_vien_chua_phan_lop } = lapBanChup(
+        [K1],
+        [nv('nv1', K1, ['g1'])],
+        PHAM_VI,
+      );
+      expect(dong).toEqual([
+        expect.objectContaining({
+          giai_doan: 'chi_gd1',
+          ty_le_suat: 0.5,
+          lop: 'Lớp g1',
+          ghi_chu: null,
+        }),
+      ]);
+      expect(nhan_vien_chua_phan_lop).toBe(0);
+    });
+
+    it('ghi danh tu_choi → bỏ', () => {
+      const { dong, nhan_vien_chua_phan_lop } = lapBanChup(
+        [K1],
+        [nv('nv1', K1, [], { trang_thai: 'tu_choi' })],
+        PHAM_VI,
+      );
+      expect(dong).toEqual([]);
+      expect(nhan_vien_chua_phan_lop).toBe(0);
+    });
+
+    it('chưa khai đối tượng / giáo viên chưa phân lớp → vẫn bỏ qua', () => {
+      const gv = dk('gv1', K1, []);
+      const { dong, bo_qua } = lapBanChup(
+        [K1],
+        [
+          { ...gv, hoc_vien: { ...gv.hoc_vien, doi_tuong: null } },
+          {
+            ...dk('gv2', K1, []),
+            hoc_vien: { ...dk('gv2', K1, []).hoc_vien, doi_tuong: 'giao_vien' },
+          },
+        ],
+        PHAM_VI,
+      );
+      expect(dong).toEqual([]);
+      expect(bo_qua.chua_phan_lop).toBe(2);
     });
   });
 

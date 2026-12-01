@@ -7,6 +7,7 @@ import { datToken } from '@/auth/tokenStore';
 import { db } from '@/test/mocks/db';
 import { server } from '@/test/mocks/server';
 import { dbDotTrienKhai, dotMau } from '@/test/mocks/dotTrienKhai';
+import { dbDanhSachThamGia, xemTruocChupMau } from '@/test/mocks/danhSachThamGia';
 import QuanTriDanhSachThamGia from './QuanTriDanhSachThamGia';
 
 // Issue #68 / ADR 0015 M3, S3, X5: đợt NLS — "Lấy danh sách từ khóa" ở màn Danh sách tham gia. Dữ liệu đều bịa.
@@ -98,12 +99,23 @@ describe('Lấy danh sách từ khóa (đợt NLS)', () => {
         'Bỏ qua: 4 người chưa phân lớp, 1 người ngoài phạm vi, 1 người ghi danh nhiều khóa (gộp 1 dòng).',
       ),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(/^Gồm 2 nhân viên chưa phân lớp \(không xếp lớp đợt này\): mỗi người 1 suất/),
+    ).toBeInTheDocument();
     const nutNgoai = screen.getByRole('button', { name: 'Xem 1 người ngoài phạm vi' });
     expect(nutNgoai).toHaveAttribute('aria-expanded', 'false');
     await user.click(nutNgoai);
     expect(screen.getByRole('button', { name: 'Ẩn 1 người ngoài phạm vi' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('GV Bịa Ngoài — Phòng Bịa: Đơn vị công tác không phải trường')).toBeInTheDocument();
     expect(screen.getByText(/Trường TH Mẫu Ba đang có danh sách nhưng bản chụp mới không có ai/)).toBeInTheDocument();
+  }, 20000);
+
+  it('xem trước không có nhân viên chưa phân lớp → không hiện dòng nhân viên', async () => {
+    dbDanhSachThamGia.xemTruocChup = { ...xemTruocChupMau(), nhan_vien_chua_phan_lop: 0 };
+    const user = userEvent.setup();
+    renderTrang();
+    await xemTruoc(user);
+    expect(screen.queryByText(/nhân viên chưa phân lớp/)).not.toBeInTheDocument();
   }, 20000);
 
   it('Chụp danh sách: hộp xác nhận nêu số trường chưa nộp, gửi POST, báo kết quả, tải lại danh sách', async () => {

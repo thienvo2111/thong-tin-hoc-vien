@@ -1,6 +1,6 @@
 /** Cùng 1 bản build phục vụ 2 cổng, chọn lúc chạy (ADR 0015 P3/T7, issue #55):
  * - 'nls': trang Bồi dưỡng năng lực số (mặc định — hostname lạ/localhost/chưa cấu hình đều vào đây).
- * - 'don_vi': Cổng đơn vị – Bồi dưỡng giáo viên HCMUE (trường, Sở, Phòng, quản trị).
+ * - 'don_vi': Cổng đơn vị – Bồi dưỡng giáo viên (trường, Sở, Phòng, quản trị).
  * 2 cách nhận diện Cổng đơn vị: theo hostname (VITE_CONG_DON_VI_HOSTNAME — tên miền riêng) hoặc, tạm khi chưa có
  * tên miền, theo tiền tố đường dẫn trên cùng origin NLS (VITE_CONG_DON_VI_DUONG_DAN, vd. /cdv — ADR 0015 T7). */
 export type Cong = 'nls' | 'don_vi';
