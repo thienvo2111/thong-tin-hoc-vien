@@ -37,6 +37,17 @@ function tienToNginx(): string[] {
   return m[1].split('|');
 }
 
+/** Mọi server block (NLS + tên miền Cổng đơn vị) proxy cùng danh sách tiền tố. */
+function moiDanhSachTienToNginx(): string[] {
+  const conf = fs.readFileSync(
+    path.join(GOC, 'scripts/vps/05-install-nginx.sh'),
+    'utf8',
+  );
+  return [...conf.matchAll(/^\s*location ~ \^\/\(([^)]+)\) \{/gm)].map(
+    (m) => m[1],
+  );
+}
+
 // Cổng đơn vị tạm ở tiền tố đường dẫn (ADR 0015 T7): `location /cdv/ { try_files $uri /cong-don-vi.html; }`.
 function tienToCongDonViNginx(): string[] {
   const conf = fs.readFileSync(
@@ -62,6 +73,12 @@ describe('Nginx proxy đủ tiền tố controller backend', () => {
   it('mọi tiền tố @Controller đều có trong location proxy của 05-install-nginx.sh', () => {
     const nginx = new Set(tienToNginx());
     expect(tienToController().filter((p) => !nginx.has(p))).toEqual([]);
+  });
+
+  it('block tên miền Cổng đơn vị proxy đúng cùng danh sách tiền tố như block NLS', () => {
+    const ds = moiDanhSachTienToNginx();
+    expect(ds).toHaveLength(2);
+    expect(new Set(ds).size).toBe(1);
   });
 
   it('không tiền tố API nào trùng route trang frontend (vd. /ho-tro)', () => {

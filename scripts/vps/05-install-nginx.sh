@@ -5,6 +5,8 @@
 # (ben ngoai vao qua port 2464, NAT forward vao 80), TLS terminate ben ngoai
 # (xem giai thich day du trong 00-config.sh).
 # Chay: sudo bash 05-install-nginx.sh
+# Ghi DE file site: sinh lai CA block NLS (default_server) LAN block Cong don vi (DOMAIN_CONG_DON_VI) tu 00-config.sh.
+# KHONG sua tay file site tren VPS - sua o day roi chay lai. File cu duoc sao luu; nginx -t loi thi tu khoi phuc.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 source ./00-config.sh
@@ -27,12 +29,28 @@ apt-get install -y nginx
 # (home dir mac dinh 750, www-data khong traverse vao duoc -> loi 500).
 FRONTEND_DIST="${WEB_ROOT}"
 SITE_CONF="/etc/nginx/sites-available/${DOMAIN}"
+DOMAIN_CONG_DON_VI="${DOMAIN_CONG_DON_VI:-}"
+
+# Sao luu ngoai sites-enabled (chi symlink trong sites-enabled duoc nap) de khoi phuc khi nginx -t loi.
+SAO_LUU=""
+if [ -f "$SITE_CONF" ]; then
+  if [ -z "$DOMAIN_CONG_DON_VI" ] && [ "$(grep -c 'server_name' "$SITE_CONF")" -gt 1 ]; then
+    echo "LOI: file site dang co nhieu server block nhung DOMAIN_CONG_DON_VI trong 00-config.sh trong -" >&2
+    echo "     chay tiep se XOA block ten mien thu hai. Dat DOMAIN_CONG_DON_VI roi chay lai." >&2
+    exit 1
+  fi
+  SAO_LUU="${SITE_CONF}.bak-05-$(date +%F-%H%M%S)"
+  cp "$SITE_CONF" "$SAO_LUU"
+  echo "==> Sao luu cau hinh cu: ${SAO_LUU}"
+fi
 
 echo "==> Ghi cau hinh site ${SITE_CONF} (nghe port ${HTTP_PORT})"
 cat > "$SITE_CONF" <<EOF
+# SINH BOI scripts/vps/05-install-nginx.sh - KHONG sua tay (chay lai script se ghi de).
 server {
-    listen ${HTTP_PORT};
-    listen [::]:${HTTP_PORT};
+    # default_server: Host la (IP, ten mien chua khai) van vao trang NLS nhu truoc.
+    listen ${HTTP_PORT} default_server;
+    listen [::]:${HTTP_PORT} default_server;
     server_name ${DOMAIN};
 
     root ${FRONTEND_DIST};
@@ -98,6 +116,50 @@ server {
 }
 EOF
 
+# Ten mien rieng cua Cong don vi (ADR 0015 T7, runbook docs/deploy/2026-12-01-ten-mien-hopdongboiduong.md).
+# Frontend chon cong theo hostname (VITE_CONG_DON_VI_HOSTNAME) -> phai khop DOMAIN_CONG_DON_VI.
+# Danh sach prefix API PHAI giong het block NLS (backend/src/nginx-prefix.spec.ts kiem).
+if [ -n "$DOMAIN_CONG_DON_VI" ]; then
+  echo "==> Them server block Cong don vi: ${DOMAIN_CONG_DON_VI}"
+  cat >> "$SITE_CONF" <<EOF
+
+server {
+    listen ${HTTP_PORT};
+    listen [::]:${HTTP_PORT};
+    server_name ${DOMAIN_CONG_DON_VI};
+
+    root ${FRONTEND_DIST};
+    index cong-don-vi.html;
+    add_header Strict-Transport-Security "max-age=${HSTS_MAX_AGE}" always;
+
+    location ~ ^/(api|auth|hoc-vien|khoa-boi-duong|dot-xac-nhan|thong-bao|danh-muc|nguoi-dung|bao-cao|import|validate|lop|dang-ky-hoc|yeu-cau-ho-tro|cau-hinh-khao-sat|sso|ho-tro-hoc-vien|diem-hoc|giang-vien|ho-tro-giang-vien|bang-kiem|cong-giang-vien|van-hanh|thong-ke|lich-hoc|doi-buoi-hoc|cong-don-vi) {
+        proxy_pass http://127.0.0.1:${BACKEND_PORT};
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$http_x_forwarded_proto;
+    }
+
+    # SPA: route khong khop file tinh -> entry Cong don vi (khong co \$uri/ de / khong roi vao index.html cua NLS).
+    location / {
+        try_files \$uri /cong-don-vi.html;
+    }
+
+    location = /cong-don-vi.html {
+        add_header Cache-Control "no-cache" always;
+        add_header Strict-Transport-Security "max-age=${HSTS_MAX_AGE}" always;
+    }
+
+    location ~* \.(js|css|svg|png|jpg|jpeg|gif|ico|woff2?)$ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+        add_header Strict-Transport-Security "max-age=${HSTS_MAX_AGE}" always;
+    }
+}
+EOF
+fi
+
 ln -sf "$SITE_CONF" "/etc/nginx/sites-enabled/${DOMAIN}"
 rm -f /etc/nginx/sites-enabled/default
 
@@ -111,8 +173,17 @@ fi
 chown -R "${APP_USER}:${APP_USER}" "${WEB_ROOT}"
 chown -R "${APP_USER}:${APP_USER}" "${APP_DIR}" 2>/dev/null || true
 
-nginx -t
+if ! nginx -t; then
+  if [ -n "$SAO_LUU" ]; then
+    echo "LOI: nginx -t that bai - khoi phuc ${SAO_LUU}, KHONG reload." >&2
+    cp "$SAO_LUU" "$SITE_CONF"
+  fi
+  exit 1
+fi
 systemctl reload nginx
 systemctl enable nginx
 
 echo "==> Xong buoc 05. Site noi bo: http://127.0.0.1:${HTTP_PORT} (public qua reverse proxy: https://${DOMAIN})"
+if [ -n "$DOMAIN_CONG_DON_VI" ]; then
+  echo "    Cong don vi: https://${DOMAIN_CONG_DON_VI} (kiem: curl -s -H 'Host: ${DOMAIN_CONG_DON_VI}' http://127.0.0.1/ | grep -o '<title>[^<]*')"
+fi

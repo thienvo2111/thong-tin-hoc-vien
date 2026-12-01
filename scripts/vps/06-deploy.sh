@@ -89,6 +89,11 @@ if [ -r "${NGINX_CONF}" ]; then
   else
     echo "    OK"
   fi
+  # Ten mien Cong don vi (ADR 0015 T7): thieu server block -> ten mien do rơi vao trang NLS (default_server).
+  if [ -n "${DOMAIN_CONG_DON_VI:-}" ] && ! grep -qE "server_name[[:space:]]+${DOMAIN_CONG_DON_VI};" "${NGINX_CONF}"; then
+    echo "    !! CANH BAO: Nginx CHUA co server block cho ${DOMAIN_CONG_DON_VI}"
+    echo "    !! Chay lai: sudo bash ${SCRIPT_DIR}/05-install-nginx.sh"
+  fi
 fi
 
 echo "==> Backend: sao luu Postgres truoc khi migrate (phong migration loi/sai)"
@@ -127,10 +132,19 @@ npm ci
 if [ ! -f .env ]; then
   echo "==> Tao frontend/.env lan dau tu .env.example"
   cp .env.example .env
-  sed -i "s#^VITE_API_BASE_URL=.*#VITE_API_BASE_URL=https://${DOMAIN}#" .env
+  # API cung origin (rong): moi ten mien (NLS, Cong don vi) goi API o chinh no, khong can CORS cheo.
+  sed -i "s#^VITE_API_BASE_URL=.*#VITE_API_BASE_URL=#" .env
   sed -i "s#^VITE_SITE_URL=.*#VITE_SITE_URL=https://${DOMAIN}#" .env
+  if [ -n "${DOMAIN_CONG_DON_VI:-}" ]; then
+    printf '%s
+' "VITE_CONG_DON_VI_HOSTNAME=${DOMAIN_CONG_DON_VI}" "VITE_CONG_DON_VI_URL=https://${DOMAIN_CONG_DON_VI}" >> .env
+  fi
 else
   echo "==> frontend/.env da ton tai, giu nguyen"
+fi
+# Hostname Cong don vi trong .env phai khop ten mien Nginx, neu khong ten mien moi hien trang NLS.
+if [ -n "${DOMAIN_CONG_DON_VI:-}" ] && ! grep -qE "^VITE_CONG_DON_VI_HOSTNAME=${DOMAIN_CONG_DON_VI}[[:space:]]*$" .env; then
+  echo "    !! CANH BAO: frontend/.env chua co VITE_CONG_DON_VI_HOSTNAME=${DOMAIN_CONG_DON_VI}"
 fi
 
 echo "==> Frontend: build"

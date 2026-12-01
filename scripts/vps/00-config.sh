@@ -8,6 +8,9 @@ set -euo pipefail
 
 # --- Bat buoc sua ---
 export DOMAIN="boiduongnls.hcmue.edu.vn"                                   # domain cong khai (TLS terminate o reverse proxy trung tam, khong phai tren VPS nay)
+# Ten mien rieng cua Cong don vi (ADR 0015 T7) - 05-install-nginx.sh sinh server block thu hai cho ten mien nay.
+# Phai khop VITE_CONG_DON_VI_HOSTNAME trong frontend/.env. Trong = khong co block thu hai.
+export DOMAIN_CONG_DON_VI="hopdongboiduong.hcmue.edu.vn"
 export GIT_REPO="github-hocvien:thienvo2111/thong-tin-hoc-vien.git"  # SSH URL cua repo private (ten repo GitHub that su, xem `git remote -v`)
 export GIT_BRANCH="main"
 

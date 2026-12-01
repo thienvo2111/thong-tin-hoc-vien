@@ -15,7 +15,7 @@ sang tên miền mới ở bước cuối, khi đã chạy ổn.
 
 ## Hiện trạng 2026-12-01
 
-`https://hopdongboiduong.hcmue.edu.vn` trả **503 "No server is available to handle this request"** — đó là trang của
+Cuối ngày: IT đã nối proxy — `https://hopdongboiduong.hcmue.edu.vn` vào được Cổng đơn vị. Trước đó trả **503 "No server is available to handle this request"** — đó là trang của
 proxy HCMUE (HAProxy), không phải Nginx của VPS: tên miền + TLS đã ở proxy nhưng **chưa gắn máy chủ phía sau**.
 
 ## 0. Gửi IT HCMUE (đường găng)
@@ -149,5 +149,10 @@ Không có dữ liệu để khôi phục. Khôi phục `frontend/.env.bak-hdbd-
 
 ## Ghi chú
 
-- Chạy lại `05-install-nginx.sh` sẽ **ghi đè** file site và mất block này (script chưa sinh block thứ hai).
-- Tên cổng trên tab vẫn là "Cổng đơn vị – Bồi dưỡng giáo viên HCMUE" (chưa đổi).
+- Từ main sau 8637942: `05-install-nginx.sh` **tự sinh** block này từ `DOMAIN_CONG_DON_VI` trong `00-config.sh`
+  (NLS là `default_server`), sao lưu file cũ `*.bak-05-*`, `nginx -t` lỗi thì tự khôi phục; nếu file đang có 2 block
+  mà `DOMAIN_CONG_DON_VI` trống thì script dừng, không xóa block. Chạy lại an toàn — đừng sửa tay file site nữa.
+- `06-deploy.sh` cảnh báo khi Nginx thiếu block tên miền Cổng đơn vị hoặc `frontend/.env` thiếu
+  `VITE_CONG_DON_VI_HOSTNAME` khớp tên miền.
+- Từ main sau 8637942: tên cổng là "Cổng đơn vị – Bồi dưỡng giáo viên Trường Đại học Sư phạm Thành phố Hồ Chí Minh"
+  (bỏ "HCMUE"); tiền tố email `[HCMUE-BDNLS]` và cột Excel KHTC giữ nguyên.
