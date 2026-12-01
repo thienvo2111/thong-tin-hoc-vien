@@ -22,16 +22,19 @@ import {
   chuanHoaNhapHopDong,
   docDauVaoHopDong,
   giaTriTamTinh,
-  kiemTraPhan3,
+  kiemTraNhapHopDong,
   lyDoChanNop,
+  thongTinNhanTuHoSo,
   tongSuat,
   truongHopDongThayDoi,
+  type ThongTinNhan,
 } from './quy-tac-hop-dong';
 import {
   DON_VI_TIEP_NHAN,
   HoSoDonViDuLieu,
   NGAN_HANG_TIEP_NHAN,
   stkChuyenKhoan,
+  tinhTrangBanChup,
   tinhTrangHoSo,
 } from './ho-so-don-vi.quy-tac';
 import { layDuLieu } from './ho-so-don-vi.service';
@@ -81,11 +84,9 @@ export interface HopDongPhanHoi extends ThongTinHan {
   };
   trang_thai_danh_sach: trang_thai_danh_sach_truong;
   trang_thai_hop_dong: trang_thai_hop_dong;
-  phan_3: Pick<
-    NhapHopDong,
-    'nguoi_nhan' | 'sdt_nguoi_nhan' | 'dia_chi_nhan' | 'ghi_chu'
-  >;
-  phan_4: Pick<NhapHopDong, 'so_qd' | 'ngay_qd'>;
+  /** Chưa nộp: từ Hồ sơ đơn vị hiện tại. Đã nộp: giá trị lúc nộp (cột hop_dong). */
+  phan_3: Omit<ThongTinNhan, 'diem_hoc_truc_tiep'>;
+  phan_4: NhapHopDong;
   diem_hoc_truc_tiep: boolean;
   /** Chưa nộp: tính trực tiếp từ danh sách + đơn giá đợt. Đã nộp: số liệu lúc nộp (không tính lại). */
   so_nguoi: number;
@@ -145,15 +146,25 @@ const theoTruong = (dotId: string, donViId: string) => ({
 });
 
 function nhapCua(h: HopDongDayDu): NhapHopDong {
+  return { so_qd: h.so_qd, ngay_qd: ngaySangChuoi(h.ngay_qd) };
+}
+
+/** Giá trị Phần 3 + cờ điểm học lưu ở hop_dong (chép từ hồ sơ lúc Nộp). */
+function thongTinNhanDaNop(h: HopDongDayDu): ThongTinNhan {
   return {
     nguoi_nhan: h.nguoi_nhan,
     sdt_nguoi_nhan: h.sdt_nguoi_nhan,
     dia_chi_nhan: h.dia_chi_nhan,
     ghi_chu: h.ghi_chu,
-    so_qd: h.so_qd,
-    ngay_qd: ngaySangChuoi(h.ngay_qd),
     diem_hoc_truc_tiep: h.diem_hoc_truc_tiep,
   };
+}
+
+/** Chưa nộp: theo Hồ sơ đơn vị hiện tại; đã nộp: giá trị lúc nộp. */
+function thongTinNhan(nc: NguCanh): ThongTinNhan {
+  return nc.hopDong.trang_thai_hop_dong === 'da_nop'
+    ? thongTinNhanDaNop(nc.hopDong)
+    : thongTinNhanTuHoSo(nc.hoSo);
 }
 
 function chuyenKhoanTu(maQhns: string | null): ChuyenKhoan | null {
@@ -209,6 +220,16 @@ export function soLieuHopDong(h: CotSoLieuHopDong, trucTiep: SoLieuTrucTiep) {
   };
 }
 
+/** Tình trạng hồ sơ của hợp đồng: đã nộp → bản chụp (M5, chỉ các trường có lúc chụp); chưa nộp → hồ sơ hiện tại. */
+export function tinhTrangHoSoHopDong(
+  trangThai: trang_thai_hop_dong,
+  hoSo: HoSoDonViDuLieu | null,
+) {
+  return trangThai === 'da_nop' && hoSo
+    ? tinhTrangBanChup(hoSo)
+    : tinhTrangHoSo(hoSo);
+}
+
 /** Số liệu + hồ sơ dùng để hiển thị: trực tiếp khi chưa nộp, bản chụp khi đã nộp (M5). */
 function soLieu(nc: NguCanh) {
   const h = nc.hopDong;
@@ -243,8 +264,6 @@ function lyDoCua(nc: NguCanh, giaTri: number | null, now: Date): LyDoChanNop[] {
     donGia: h.dot_trien_khai.don_gia,
     giaTri,
     hoSo: nc.hoSo,
-    diemHocTrucTiep: nhap.diem_hoc_truc_tiep,
-    phan3: nhap,
     phan4: nhap,
     qdTu: ngaySangChuoi(h.dot_trien_khai.ngay_qd_tu),
     qdDen: ngaySangChuoi(h.dot_trien_khai.ngay_qd_den),
@@ -259,8 +278,9 @@ function phanHoi(nc: NguCanh, now: Date = new Date()): HopDongPhanHoi {
   const nhap = nhapCua(h);
   const sl = soLieu(nc);
   const ly_do_chan = lyDoCua(nc, sl.gia_tri, now);
-  const tinhTrang = tinhTrangHoSo(sl.hoSo);
+  const tinhTrang = tinhTrangHoSoHopDong(h.trang_thai_hop_dong, sl.hoSo);
   const daNop = h.trang_thai_hop_dong === 'da_nop';
+  const { diem_hoc_truc_tiep, ...phan3 } = thongTinNhan(nc);
   return {
     dot: {
       id: d.id,
@@ -274,14 +294,9 @@ function phanHoi(nc: NguCanh, now: Date = new Date()): HopDongPhanHoi {
     },
     trang_thai_danh_sach: h.trang_thai_danh_sach,
     trang_thai_hop_dong: h.trang_thai_hop_dong,
-    phan_3: {
-      nguoi_nhan: nhap.nguoi_nhan,
-      sdt_nguoi_nhan: nhap.sdt_nguoi_nhan,
-      dia_chi_nhan: nhap.dia_chi_nhan,
-      ghi_chu: nhap.ghi_chu,
-    },
-    phan_4: { so_qd: nhap.so_qd, ngay_qd: nhap.ngay_qd },
-    diem_hoc_truc_tiep: nhap.diem_hoc_truc_tiep,
+    phan_3: phan3,
+    phan_4: nhap,
+    diem_hoc_truc_tiep,
     so_nguoi: sl.so_nguoi,
     tong_suat: sl.tong_suat,
     don_gia: sl.don_gia,
@@ -300,6 +315,7 @@ function phanHoi(nc: NguCanh, now: Date = new Date()): HopDongPhanHoi {
 /** Bản chụp cũ cho nhật ký Mở lại (X5): đủ để khôi phục những gì trường đã nộp. */
 function banChupCu(h: HopDongDayDu) {
   const nhap = nhapCua(h);
+  const { diem_hoc_truc_tiep, ...phan3 } = thongTinNhanDaNop(h);
   return {
     ban_chup_ho_so: h.ban_chup_ho_so,
     so_nguoi: h.so_nguoi_luc_nop,
@@ -309,14 +325,9 @@ function banChupCu(h: HopDongDayDu) {
     gia_tri: h.gia_tri_luc_nop === null ? null : Number(h.gia_tri_luc_nop),
     nop_luc: h.nop_luc ? h.nop_luc.toISOString() : null,
     nop_boi: h.nop_boi,
-    phan_3: {
-      nguoi_nhan: nhap.nguoi_nhan,
-      sdt_nguoi_nhan: nhap.sdt_nguoi_nhan,
-      dia_chi_nhan: nhap.dia_chi_nhan,
-      ghi_chu: nhap.ghi_chu,
-    },
-    phan_4: { so_qd: nhap.so_qd, ngay_qd: nhap.ngay_qd },
-    diem_hoc_truc_tiep: nhap.diem_hoc_truc_tiep,
+    phan_3: phan3,
+    phan_4: nhap,
+    diem_hoc_truc_tiep,
   };
 }
 
@@ -340,7 +351,7 @@ export class HopDongService {
     );
   }
 
-  /** X4: lưu nháp Phần 3–4 + cờ điểm học trực tiếp (thay toàn bộ; chỉ chặn sai định dạng). */
+  /** X4: lưu nháp Phần 4 (thay toàn bộ; chỉ chặn sai định dạng). Phần 3 + điểm học khai ở Hồ sơ đơn vị. */
   async luuNhap(
     user: AuthenticatedUser,
     dotId: string,
@@ -349,7 +360,7 @@ export class HopDongService {
     const donViId = this.donViCua(user);
     const { duLieu, loi: loiDauVao } = docDauVaoHopDong(body);
     const moi = chuanHoaNhapHopDong(duLieu);
-    const loi = { ...kiemTraPhan3(moi).loi, ...loiDauVao };
+    const loi = { ...kiemTraNhapHopDong(moi).loi, ...loiDauVao };
     const fields = Object.entries(loi).map(([field, message]) => ({
       field,
       message: message as string,
@@ -374,7 +385,7 @@ export class HopDongService {
       return doi;
     });
     if (thayDoi.length) {
-      // Chỉ TÊN trường — người nhận, SĐT, địa chỉ là dữ liệu cá nhân, không ghi giá trị.
+      // Chỉ TÊN trường, không ghi giá trị.
       await this.nhatKy.ghi({
         hanh_dong: 'luu_nhap_hop_dong',
         chi_tiet: {
@@ -419,6 +430,8 @@ export class HopDongService {
           nop_luc: luc,
           nop_boi: user.id,
           ban_chup_ho_so: banChup as unknown as Prisma.InputJsonObject,
+          // Phần 3 + điểm học lúc nộp: chép từ hồ sơ để KHTC, tiến độ, Quản trị đọc từ hop_dong như cũ.
+          ...thongTinNhanTuHoSo(nc.hoSo),
           so_nguoi_luc_nop: sl.so_nguoi,
           tong_suat_luc_nop: sl.tong_suat,
           don_gia_luc_nop: sl.don_gia,
@@ -453,7 +466,8 @@ export class HopDongService {
   }
 
   /**
-   * X5: Mở lại hợp đồng (lý do bắt buộc) → chưa nộp; xóa bản chụp + số liệu lúc nộp (Phần 3–4 nháp giữ nguyên).
+   * X5: Mở lại hợp đồng (lý do bắt buộc) → chưa nộp; xóa bản chụp + số liệu lúc nộp (Phần 4 nháp giữ nguyên;
+   * Phần 3 + điểm học lại đọc theo Hồ sơ đơn vị hiện tại).
    * Bản chụp cũ vào nhật ký mo_lai_hop_dong.
    */
   async moLai(

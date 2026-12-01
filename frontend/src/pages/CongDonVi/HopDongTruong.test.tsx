@@ -10,7 +10,7 @@ import { PHAN_3_MAU, dbHopDong, hopDongDaNopMau, hopDongMau, lyDo } from '@/test
 import type { HopDongPhanHoi } from '@/api/hopDong';
 import { routesCongDonVi } from '@/router';
 
-// Issue #64 / ADR 0015 X4, M5, S5, S6: màn hợp đồng của trường — nháp Phần 3–4, điều kiện Nộp, Nộp, chỉ xem
+// Issue #64 / ADR 0015 X4, M5, S5, S6: màn hợp đồng của trường — nháp Phần 4, điều kiện Nộp, Nộp, chỉ xem
 // sau khi nộp. Mọi giá trị đều BỊA. router.tsx tạo createBrowserRouter ngay khi import — thay bằng hàm rỗng.
 vi.mock('react-router-dom', async (goc) => ({
   ...(await goc<typeof import('react-router-dom')>()),
@@ -53,7 +53,7 @@ async function dien(user: User, nhan: RegExp, giaTri: string) {
 }
 
 describe('Màn hợp đồng của trường (/dot/:dotId/hop-dong)', () => {
-  it('đang tải → số liệu (tổng suất "2,5", đơn giá, giá trị), hồ sơ đơn vị + STK chuyển khoản, form Phần 3', async () => {
+  it('đang tải → số liệu (tổng suất "2,5", đơn giá, giá trị), hồ sơ đơn vị + STK chuyển khoản; Phần 3 + điểm học chỉ trỏ sang Hồ sơ đơn vị', async () => {
     dbHopDong.truong['dot-hsg-1'] = hopDongMau();
     db.nguoiDung.vai_tro = 'truong';
     datToken('token-gia-lap');
@@ -68,9 +68,14 @@ describe('Màn hợp đồng của trường (/dot/:dotId/hop-dong)', () => {
     expect(within(hoSo).getByText('Đủ thông tin')).toBeInTheDocument();
     expect(within(hoSo).getByRole('link', { name: 'Xem / sửa hồ sơ đơn vị' })).toHaveAttribute('href', '/ho-so-don-vi');
     expect(within(hoSo).getByText('HCMUE1234567')).toBeInTheDocument();
-    expect(o(/^Người nhận bản giấy hợp đồng/)).toHaveValue('');
-    expect(o(/^SĐT người nhận/)).toHaveAttribute('inputmode', 'numeric');
-    expect(screen.getByRole('checkbox', { name: /Trường là điểm học trực tiếp/ })).not.toBeChecked();
+    expect(
+      screen.getByText('Người nhận bản giấy hợp đồng và điểm học trực tiếp khai ở Hồ sơ đơn vị'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Mở Hồ sơ đơn vị' })).toHaveAttribute('href', '/ho-so-don-vi');
+    // Không còn ô Phần 3 / ô đánh dấu điểm học; dưới ngưỡng không có gì để lưu nháp.
+    expect(screen.queryByLabelText(/^Người nhận bản giấy hợp đồng/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Lưu nháp' })).not.toBeInTheDocument();
   });
 
   it('chưa có đơn giá → "Chưa có đơn giá" ở đơn giá và giá trị', async () => {
@@ -80,7 +85,7 @@ describe('Màn hợp đồng của trường (/dot/:dotId/hop-dong)', () => {
   });
 
   it('còn lý do chặn → Nộp tắt, hiện từng lý do ngay trên nút (aria-describedby)', async () => {
-    await moTrang(hopDongMau({ ly_do_chan: lyDo('danh_sach_chua_xac_nhan', 'ho_so_chua_du', 'phan_3_chua_du') }));
+    await moTrang(hopDongMau({ ly_do_chan: lyDo('danh_sach_chua_xac_nhan', 'ho_so_chua_du') }));
     expect(nutNop()).toBeDisabled();
     expect(nutNop()).toHaveAttribute('aria-describedby', 'ly-do-chan');
     const ds = lyDoChan()!;
@@ -88,11 +93,7 @@ describe('Màn hợp đồng của trường (/dot/:dotId/hop-dong)', () => {
       within(ds)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual([
-      'Danh sách chưa được xác nhận',
-      'Hồ sơ đơn vị còn thiếu 3 mục',
-      'Phần 3 (người nhận bản giấy hợp đồng) còn thiếu hoặc sai',
-    ]);
+    ).toEqual(['Danh sách chưa được xác nhận', 'Hồ sơ đơn vị còn thiếu 3 mục']);
   });
 
   it('không còn lý do → Nộp bật, không có danh sách lý do', async () => {
@@ -121,14 +122,18 @@ describe('Màn hợp đồng của trường (/dot/:dotId/hop-dong)', () => {
     expect(screen.getByText('Ngày QĐ từ 01/11/2026 đến 30/11/2026')).toBeInTheDocument();
   });
 
-  it('Lưu nháp gửi PUT đủ khóa (ô trống = null) → tính lại lý do chặn từ phản hồi, Nộp bật', async () => {
+  it('Lưu nháp gửi PUT CHỈ Phần 4 (ô trống = null) → tính lại lý do chặn từ phản hồi', async () => {
     const yeuCau = ghiYeuCau();
     const user = userEvent.setup();
-    await moTrang(hopDongMau({ trang_thai_danh_sach: 'da_xac_nhan', ly_do_chan: lyDo('phan_3_chua_du') }));
-    expect(nutNop()).toBeDisabled();
-    await dien(user, /^Người nhận bản giấy hợp đồng/, '  Người Nhận Bịa ');
-    await dien(user, /^SĐT người nhận/, '0900 000 009');
-    await dien(user, /^Địa chỉ nhận/, 'Số 1, đường Bịa');
+    await moTrang(
+      hopDongMau({
+        trang_thai_danh_sach: 'da_xac_nhan',
+        gia_tri: 50_000_000,
+        can_phan_4: true,
+        ly_do_chan: lyDo('thieu_so_qd', 'thieu_ngay_qd'),
+      }),
+    );
+    await dien(user, /^Số QĐ chỉ định thầu/, '  12/QĐ-BIA ');
     // Có thay đổi chưa lưu → chưa cho nộp.
     expect(nutNop()).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
@@ -139,29 +144,27 @@ describe('Màn hợp đồng của trường (/dot/:dotId/hop-dong)', () => {
       {
         method: 'PUT',
         path: '/cong-don-vi/truong/dot/dot-hsg-1/hop-dong',
-        body: {
-          nguoi_nhan: 'Người Nhận Bịa',
-          sdt_nguoi_nhan: '0900000009',
-          dia_chi_nhan: 'Số 1, đường Bịa',
-          ghi_chu: null,
-          so_qd: null,
-          ngay_qd: null,
-          diem_hoc_truc_tiep: false,
-        },
+        body: { so_qd: '12/QĐ-BIA', ngay_qd: null },
       },
     ]);
-    await waitFor(() => expect(nutNop()).toBeEnabled());
-    expect(lyDoChan()).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        within(lyDoChan()!)
+          .getAllByRole('listitem')
+          .map((li) => li.textContent),
+      ).toEqual(['Hợp đồng từ 50.000.000 đ cần ngày QĐ chỉ định thầu']),
+    );
   });
 
-  it('SĐT sai → báo lỗi dưới ô, KHÔNG gửi PUT', async () => {
+  it('số QĐ quá 100 ký tự → báo lỗi dưới ô, KHÔNG gửi PUT', async () => {
     const yeuCau = ghiYeuCau();
     const user = userEvent.setup();
-    await moTrang();
-    await dien(user, /^SĐT người nhận/, '12345');
+    await moTrang(hopDongMau({ gia_tri: 50_000_000, can_phan_4: true }));
+    await user.click(o(/^Số QĐ chỉ định thầu/));
+    await user.paste('a'.repeat(101));
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
-    expect(await screen.findByText('SĐT gồm 10 số, bắt đầu bằng 0')).toBeInTheDocument();
-    expect(o(/^SĐT người nhận/)).toHaveAttribute('aria-invalid', 'true');
+    expect(await screen.findByText('Tối đa 100 ký tự')).toBeInTheDocument();
+    expect(o(/^Số QĐ chỉ định thầu/)).toHaveAttribute('aria-invalid', 'true');
     expect(yeuCau).toEqual([]);
   });
 
@@ -173,7 +176,7 @@ describe('Màn hợp đồng của trường (/dot/:dotId/hop-dong)', () => {
             error: {
               code: 'VALIDATION_ERROR',
               message: 'Thông tin hợp đồng chưa hợp lệ',
-              fields: [{ field: 'nguoi_nhan', message: 'Lỗi người nhận từ máy chủ (bịa)' }],
+              fields: [{ field: 'so_qd', message: 'Lỗi số QĐ từ máy chủ (bịa)' }],
             },
           },
           { status: 400 },
@@ -181,11 +184,11 @@ describe('Màn hợp đồng của trường (/dot/:dotId/hop-dong)', () => {
       ),
     );
     const user = userEvent.setup();
-    await moTrang();
-    await dien(user, /^Người nhận bản giấy hợp đồng/, 'Người Bịa');
+    await moTrang(hopDongMau({ gia_tri: 50_000_000, can_phan_4: true }));
+    await dien(user, /^Số QĐ chỉ định thầu/, '12/QĐ');
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
-    const loi = await screen.findByText('Lỗi người nhận từ máy chủ (bịa)');
-    expect(o(/^Người nhận bản giấy hợp đồng/)).toHaveAttribute('aria-describedby', expect.stringContaining(loi.id));
+    const loi = await screen.findByText('Lỗi số QĐ từ máy chủ (bịa)');
+    expect(o(/^Số QĐ chỉ định thầu/)).toHaveAttribute('aria-describedby', expect.stringContaining(loi.id));
   });
 
   it('Nộp → hộp xác nhận nêu hệ quả → POST nop → banner "Đã nộp lúc…", trang chỉ xem', async () => {

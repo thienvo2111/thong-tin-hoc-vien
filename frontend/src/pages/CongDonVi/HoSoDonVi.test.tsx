@@ -72,7 +72,7 @@ async function go(user: User, nhan: RegExp, giaTri: string) {
 }
 
 describe('Form Hồ sơ đơn vị của trường (/ho-so-don-vi)', () => {
-  it('đang tải → 4 nhóm theo Google Form, ô bắt buộc có *, tên trường điền sẵn từ danh mục khi chưa khai', async () => {
+  it('đang tải → 5 nhóm, ô bắt buộc có *, tên trường điền sẵn từ danh mục khi chưa khai', async () => {
     dangNhap('truong');
     moTrang('/ho-so-don-vi');
     expect(await screen.findByLabelText('Đang tải')).toBeInTheDocument();
@@ -81,17 +81,29 @@ describe('Form Hồ sơ đơn vị của trường (/ho-so-don-vi)', () => {
       'Thông tin đơn vị',
       'Thông tin thanh toán',
       'Hiệu trưởng và kế toán (nhận kinh phí hỗ trợ)',
-      'Hậu cần cơ sở (dùng khi trường là điểm học trực tiếp)',
+      'Người nhận bản giấy hợp đồng và tài liệu giấy gửi xuống Trường',
+      'Hậu cần cơ sở (chỉ khi Trường là điểm học trực tiếp)',
     ]) {
       expect(screen.getByRole('heading', { name: ten })).toBeInTheDocument();
     }
     expect(o(/^Tên trường/)).toHaveValue(DON_VI_MAU.ten);
     expect(screen.getByText('Ghi đúng tên để đi kho bạc')).toBeInTheDocument();
-    // Dấu * ở ô bắt buộc; ô hậu cần không có.
+    // Dấu * ở ô bắt buộc (cả nhóm người nhận, trừ ghi chú); hậu cần ẩn khi chưa chọn điểm học trực tiếp.
     expect(o(/^Tên trường \*$/)).toBeInTheDocument();
-    expect(o(/^Lưu trú gần trường \(kèm SĐT\)$/)).toBeInTheDocument();
+    expect(o(/^Người nhận \*$/)).toBeInTheDocument();
+    expect(o(/^SĐT người nhận \*$/)).toHaveAttribute('inputmode', 'numeric');
+    expect(o(/^Địa chỉ nhận \*$/).tagName).toBe('TEXTAREA');
+    expect(o(/^Ghi chú$/)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Trường là điểm học trực tiếp' })).not.toBeChecked();
+    expect(screen.getByText('Chỉ chọn khi Trường là nơi tổ chức lớp học trực tiếp')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Lưu trú gần trường/)).not.toBeInTheDocument();
     expect(o(/^Mã QHNS/)).toHaveAttribute('inputmode', 'numeric');
     expect(o(/^SĐT Kế toán/)).toHaveAttribute('inputmode', 'numeric');
+    // MST cá nhân (số CCCD): bắt buộc, bàn phím số, tối đa 12 ký tự.
+    for (const nhan of [/^MST Hiệu trưởng \(số CCCD\) \*$/, /^MST Kế toán \(số CCCD\) \*$/]) {
+      expect(o(nhan)).toHaveAttribute('inputmode', 'numeric');
+      expect(o(nhan)).toHaveAttribute('maxlength', '12');
+    }
     // STK dùng bàn phím thường để gõ được dấu chấm (STK Kho bạc) trên iPhone.
     for (const nhan of [/^Số tài khoản/, /^STK Hiệu trưởng/, /^STK Kế toán/])
       expect(o(nhan)).not.toHaveAttribute('inputmode');
@@ -155,7 +167,7 @@ describe('Form Hồ sơ đơn vị của trường (/ho-so-don-vi)', () => {
       expect(screen.getByText('Email không hợp lệ')).toBeInTheDocument();
       expect(o(/^Mã QHNS/)).toHaveAttribute('aria-invalid', 'true');
       expect(o(/^Email nhận hóa đơn/)).toHaveAttribute('aria-invalid', 'true');
-      expect(o(/^Địa chỉ/)).not.toHaveAttribute('aria-invalid', 'true');
+      expect(o(/^Địa chỉ \*$/)).not.toHaveAttribute('aria-invalid', 'true');
       expect(daGoi.filter((r) => r.method === 'PUT')).toEqual([]);
     } finally {
       thoi();
@@ -167,7 +179,7 @@ describe('Form Hồ sơ đơn vị của trường (/ho-so-don-vi)', () => {
     try {
       const user = userEvent.setup();
       const nut = await moForm();
-      await go(user, /^Địa chỉ/, '  Ấp Bịa, xã Thử  ');
+      await go(user, /^Địa chỉ \*$/, '  Ấp Bịa, xã Thử  ');
       await go(user, /^SĐT người đại diện/, '0900 000 001');
       await user.click(nut);
 
@@ -181,10 +193,11 @@ describe('Form Hồ sơ đơn vị của trường (/ho-so-don-vi)', () => {
         ma_qhns: null,
         luu_tru: null,
       });
-      expect(Object.keys(put?.body ?? {})).toHaveLength(24);
+      expect(Object.keys(put?.body ?? {})).toHaveLength(31);
+      expect(put?.body?.diem_hoc_truc_tiep).toBe(false);
 
       const tinhTrang = screen.getByRole('status', { name: 'Tình trạng hồ sơ' });
-      expect(within(tinhTrang).getByText('Còn thiếu 17 mục')).toBeInTheDocument();
+      expect(within(tinhTrang).getByText('Còn thiếu 22 mục')).toBeInTheDocument();
       expect(
         within(tinhTrang).getByText(/Còn thiếu: Mã số thuế, Người đại diện trên hợp đồng, Email nhận hóa đơn/),
       ).toBeInTheDocument();
@@ -306,6 +319,129 @@ async function luuVaLayPut(user: User, nut: HTMLElement, daGoi: ReturnType<typeo
   await screen.findByText(ALERT_DA_LUU);
   return daGoi.find((r) => r.method === 'PUT')?.body;
 }
+
+describe('Hồ sơ đơn vị — điểm học trực tiếp + hậu cần', () => {
+  const HAU_CAN = [/^Đầu mối CSVC\/kỹ thuật/, /^Mức đáp ứng CSVC/, /^Lưu trú gần trường/, /^Di chuyển từ TP\.HCM/];
+
+  it('chọn → hiện 4 ô hậu cần có * + gợi ý; còn trống → "Còn thiếu" tính cả hậu cần; PUT gửi diem_hoc_truc_tiep', async () => {
+    const { daGoi, go: thoi } = ngheApiHoSo();
+    try {
+      dbHoSoDonVi.cuaTruong = hoSoMau();
+      const user = userEvent.setup();
+      await moForm();
+      const tick = screen.getByRole('checkbox', { name: 'Trường là điểm học trực tiếp' });
+      // XEM: ô đánh dấu không đổi được.
+      expect(tick).toBeDisabled();
+      const nut = await suaHoSo(user);
+      await user.click(screen.getByRole('checkbox', { name: 'Trường là điểm học trực tiếp' }));
+      // Dấu * (bắt buộc) nằm trong nhãn khi đã chọn điểm học trực tiếp.
+      for (const nhan of HAU_CAN) expect(o(new RegExp(`${nhan.source}.* \\*$`))).toBeInTheDocument();
+      expect(screen.getByText('Nhờ Trường giới thiệu điểm lưu trú gần Trường gồm tên, SĐT')).toBeInTheDocument();
+      expect(
+        screen.getByText('Nhờ Trường giới thiệu phương tiện di chuyển đến Trường gồm tên, SĐT'),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/^Nhờ Trường cung cấp thông tin mức đáp ứng cơ sở vật chất/)).toBeInTheDocument();
+      await go(user, /^Lưu trú gần trường/, 'Nhà khách Bịa 0900000004');
+      await user.click(nut);
+      expect(await screen.findByText(ALERT_DA_LUU)).toBeInTheDocument();
+      expect(daGoi.find((r) => r.method === 'PUT')?.body).toMatchObject({
+        diem_hoc_truc_tiep: true,
+        luu_tru: 'Nhà khách Bịa 0900000004',
+      });
+      const tinhTrang = screen.getByRole('status', { name: 'Tình trạng hồ sơ' });
+      expect(within(tinhTrang).getByText('Còn thiếu 3 mục')).toBeInTheDocument();
+    } finally {
+      thoi();
+    }
+  });
+
+  it('bỏ chọn → ẩn hậu cần, không bắt buộc ("Đủ thông tin"), giá trị đã khai vẫn gửi lại (không xóa)', async () => {
+    const { daGoi, go: thoi } = ngheApiHoSo();
+    try {
+      dbHoSoDonVi.cuaTruong = hoSoMau({ diem_hoc_truc_tiep: true, luu_tru: 'Nhà khách Bịa 0900000004' });
+      const user = userEvent.setup();
+      await moForm();
+      expect(screen.getByRole('checkbox', { name: 'Trường là điểm học trực tiếp' })).toBeChecked();
+      expect(o(/^Lưu trú gần trường/)).toHaveValue('Nhà khách Bịa 0900000004');
+      const nut = await suaHoSo(user);
+      await user.click(screen.getByRole('checkbox', { name: 'Trường là điểm học trực tiếp' }));
+      expect(screen.queryByLabelText(/^Lưu trú gần trường/)).not.toBeInTheDocument();
+      await user.click(nut);
+      expect(await screen.findByText(ALERT_DA_LUU)).toBeInTheDocument();
+      expect(daGoi.find((r) => r.method === 'PUT')?.body).toMatchObject({
+        diem_hoc_truc_tiep: false,
+        luu_tru: 'Nhà khách Bịa 0900000004',
+      });
+      expect(
+        within(screen.getByRole('status', { name: 'Tình trạng hồ sơ' })).getByText('Đủ thông tin'),
+      ).toBeInTheDocument();
+    } finally {
+      thoi();
+    }
+  });
+
+  it('SĐT người nhận sai → báo dưới ô, KHÔNG gửi lên server', async () => {
+    const { daGoi, go: thoi } = ngheApiHoSo();
+    try {
+      const user = userEvent.setup();
+      const nut = await moForm();
+      await go(user, /^SĐT người nhận/, '12345');
+      await user.click(nut);
+      expect(await screen.findByText('SĐT gồm 10 số, bắt đầu bằng 0')).toBeInTheDocument();
+      expect(o(/^SĐT người nhận/)).toHaveAttribute('aria-invalid', 'true');
+      expect(daGoi.filter((r) => r.method === 'PUT')).toEqual([]);
+    } finally {
+      thoi();
+    }
+  });
+});
+
+describe('Hồ sơ đơn vị — MST Hiệu trưởng / Kế toán (số CCCD)', () => {
+  it('MST sai (11 số, có chữ) → thông điệp dưới đúng ô, KHÔNG gửi lên server', async () => {
+    const { daGoi, go: thoi } = ngheApiHoSo();
+    try {
+      const user = userEvent.setup();
+      const nut = await moForm();
+      await go(user, /^MST Hiệu trưởng/, '01234567890');
+      await go(user, /^MST Kế toán/, '01234567890a');
+      await user.click(nut);
+      expect(await screen.findAllByText('MST (số CCCD) gồm đúng 12 chữ số')).toHaveLength(2);
+      expect(o(/^MST Hiệu trưởng/)).toHaveAttribute('aria-invalid', 'true');
+      expect(o(/^MST Kế toán/)).toHaveAttribute('aria-invalid', 'true');
+      expect(daGoi.filter((r) => r.method === 'PUT')).toEqual([]);
+    } finally {
+      thoi();
+    }
+  });
+
+  it('MST đúng 12 số → PUT gửi ht_mst/kt_mst (giữ số 0 đầu); thiếu MST → "Còn thiếu" nêu tên mục', async () => {
+    const { daGoi, go: thoi } = ngheApiHoSo();
+    try {
+      dbHoSoDonVi.cuaTruong = hoSoMau({ ht_mst: null, kt_mst: null });
+      const user = userEvent.setup();
+      await moForm();
+      const tinhTrang = screen.getByRole('status', { name: 'Tình trạng hồ sơ' });
+      expect(within(tinhTrang).getByText('Còn thiếu 2 mục')).toBeInTheDocument();
+      expect(
+        within(tinhTrang).getByText('Còn thiếu: MST Hiệu trưởng (số CCCD), MST Kế toán (số CCCD)'),
+      ).toBeInTheDocument();
+      const nut = await suaHoSo(user);
+      await go(user, /^MST Hiệu trưởng/, '012345678901');
+      await go(user, /^MST Kế toán/, '079000000002');
+      await user.click(nut);
+      expect(await screen.findByText(ALERT_DA_LUU)).toBeInTheDocument();
+      expect(daGoi.find((r) => r.method === 'PUT')?.body).toMatchObject({
+        ht_mst: '012345678901',
+        kt_mst: '079000000002',
+      });
+      expect(
+        within(screen.getByRole('status', { name: 'Tình trạng hồ sơ' })).getByText('Đủ thông tin'),
+      ).toBeInTheDocument();
+    } finally {
+      thoi();
+    }
+  });
+});
 
 describe('Hồ sơ đơn vị — ô ngân hàng, kiểm tra STK, giới thiệu nhóm HT/KT', () => {
   it('gõ không dấu "agri" → chỉ còn Agribank (+ "Khác") → chọn → PUT ngan_hang = tên đầy đủ', async () => {
@@ -441,7 +577,7 @@ describe('Hồ sơ đơn vị — ô ngân hàng, kiểm tra STK, giới thiệu
 
 describe('Hồ sơ đơn vị — chế độ XEM / SỬA và báo đã lưu (Task 6)', () => {
   it('đã có hồ sơ → XEM: ô chỉ đọc (kể cả ô chọn ngân hàng), có "Sửa hồ sơ", không có Lưu / Hủy', async () => {
-    dbHoSoDonVi.cuaTruong = hoSoMau({ ngan_hang: VCB });
+    dbHoSoDonVi.cuaTruong = hoSoMau({ ngan_hang: VCB, diem_hoc_truc_tiep: true });
     expect(await moForm()).toBeNull();
     expect(screen.getByRole('button', { name: 'Sửa hồ sơ' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Hủy' })).not.toBeInTheDocument();
@@ -474,7 +610,7 @@ describe('Hồ sơ đơn vị — chế độ XEM / SỬA và báo đã lưu (Ta
     const nut = await suaHoSo(user);
     await waitFor(() => expect(o(/^Tên trường/)).toHaveFocus());
     expect(screen.queryByText('Có thay đổi chưa lưu')).not.toBeInTheDocument();
-    await go(user, /^Địa chỉ/, 'Ấp Mới Bịa');
+    await go(user, /^Địa chỉ \*$/, 'Ấp Mới Bịa');
     expect(screen.getByText('Có thay đổi chưa lưu')).toBeInTheDocument();
     await user.click(nut);
 
@@ -485,8 +621,8 @@ describe('Hồ sơ đơn vị — chế độ XEM / SỬA và báo đã lưu (Ta
     expect(within(alert).getByText('Bấm "Sửa hồ sơ" nếu cần thay đổi.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sửa hồ sơ' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Lưu hồ sơ' })).not.toBeInTheDocument();
-    expect(o(/^Địa chỉ/)).toHaveValue('Ấp Mới Bịa');
-    expect(o(/^Địa chỉ/)).toHaveAttribute('readonly');
+    expect(o(/^Địa chỉ \*$/)).toHaveValue('Ấp Mới Bịa');
+    expect(o(/^Địa chỉ \*$/)).toHaveAttribute('readonly');
     expect(dbHoSoDonVi.cuaTruong?.dia_chi).toBe('Ấp Mới Bịa');
 
     await user.click(within(alert).getByRole('button', { name: 'Đóng thông báo đã lưu' }));
@@ -509,11 +645,11 @@ describe('Hồ sơ đơn vị — chế độ XEM / SỬA và báo đã lưu (Ta
       const user = userEvent.setup();
       await moForm();
       await suaHoSo(user);
-      await go(user, /^Địa chỉ/, 'Địa chỉ đang sửa dở');
+      await go(user, /^Địa chỉ \*$/, 'Địa chỉ đang sửa dở');
       await go(user, /^Chi nhánh \(HT\)/, 'CN sửa dở');
       await user.click(screen.getByRole('button', { name: 'Hủy' }));
-      expect(o(/^Địa chỉ/)).toHaveValue('Ấp Bịa, xã Thử, tỉnh Giả');
-      expect(o(/^Địa chỉ/)).toHaveAttribute('readonly');
+      expect(o(/^Địa chỉ \*$/)).toHaveValue('Ấp Bịa, xã Thử, tỉnh Giả');
+      expect(o(/^Địa chỉ \*$/)).toHaveAttribute('readonly');
       expect(o(/^Tên ngân hàng \(HT, nhập tay\)/)).toHaveValue('Ngân hàng Giả – CN Thử');
       expect(o(/^Chi nhánh \(HT\)/)).toHaveValue('');
       expect(screen.getByRole('button', { name: 'Sửa hồ sơ' })).toBeInTheDocument();
@@ -529,13 +665,13 @@ describe('Hồ sơ đơn vị — chế độ XEM / SỬA và báo đã lưu (Ta
     const user = userEvent.setup();
     await moForm();
     await suaHoSo(user);
-    await go(user, /^Địa chỉ/, 'Chưa lưu');
+    await go(user, /^Địa chỉ \*$/, 'Chưa lưu');
     const menu = screen.getByRole('navigation', { name: 'Menu Cổng đơn vị' });
     await user.click(within(menu).getByRole('link', { name: 'Trang chủ' }));
     const hop = await screen.findByRole('dialog', { name: 'Rời trang khi chưa lưu?' });
     await user.click(within(hop).getByRole('button', { name: 'Ở lại' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(o(/^Địa chỉ/)).toHaveValue('Chưa lưu');
+    expect(o(/^Địa chỉ \*$/)).toHaveValue('Chưa lưu');
 
     await user.click(within(menu).getByRole('link', { name: 'Trang chủ' }));
     await user.click(
@@ -607,6 +743,25 @@ describe('Quản trị xem hồ sơ đơn vị (/quan-tri/ho-so-don-vi/:donViId)
     expect(screen.queryByText('5555444433332222')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Ẩn STK Hiệu trưởng' }));
     expect(screen.queryByText('9999888877776666')).not.toBeInTheDocument();
+
+    // Nhóm người nhận + cờ điểm học trực tiếp; SĐT người nhận không che.
+    expect(
+      screen.getByRole('heading', { name: 'Người nhận bản giấy hợp đồng và tài liệu giấy gửi xuống Trường' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('0900000009')).toBeInTheDocument();
+    expect(screen.getByText('Trường là điểm học trực tiếp')).toBeInTheDocument();
+    expect(screen.getByText('Không')).toBeInTheDocument();
+
+    // MST cá nhân (số CCCD) che như STK cá nhân.
+    expect(screen.getByText('••••••••0001')).toBeInTheDocument();
+    expect(screen.getByText('••••••••8901')).toBeInTheDocument();
+    expect(screen.queryByText('079000000001')).not.toBeInTheDocument();
+    expect(screen.queryByText('012345678901')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Hiện MST Kế toán (số CCCD)' }));
+    expect(screen.getByText('012345678901')).toBeInTheDocument();
+    expect(screen.queryByText('079000000001')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Ẩn MST Kế toán (số CCCD)' }));
+    expect(screen.queryByText('012345678901')).not.toBeInTheDocument();
   });
 
   it('trường chưa khai → "Chưa khai"; id không tồn tại → "Không tìm thấy đơn vị"', async () => {

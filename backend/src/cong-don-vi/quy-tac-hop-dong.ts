@@ -5,12 +5,7 @@ import type { DongDanhSachGoc } from './sua-dong-danh-sach';
 import {
   HoSoDauVao,
   LOI_KIEU,
-  LOI_SDT,
   LOI_TRUONG_LA,
-  MAU_SDT,
-  TOI_DA_TEXT,
-  TOI_DA_TEXTAREA,
-  TRUONG_HO_SO,
   chuanHoaChuoi,
   loiDoDai,
   tinhTrangHoSo,
@@ -453,42 +448,58 @@ export function canPhan4(giaTri: number | null): boolean {
   return giaTri !== null && giaTri !== undefined && giaTri >= NGUONG_PHAN_4;
 }
 
-/** Phần 3 (người nhận bản giấy hợp đồng) + Phần 4 (QĐ chỉ định thầu): các ô chữ lưu nháp được. */
-export const TRUONG_NHAP_HOP_DONG = [
+/** Phần 4 (QĐ chỉ định thầu): ô chữ lưu nháp được — khóa DUY NHẤT nhận ở PUT hợp đồng. */
+export const TRUONG_NHAP_HOP_DONG = ['so_qd', 'ngay_qd'] as const;
+export type TruongNhapHopDong = (typeof TRUONG_NHAP_HOP_DONG)[number];
+export const KHOA_NHAP_HOP_DONG = TRUONG_NHAP_HOP_DONG;
+export type KhoaNhapHopDong = TruongNhapHopDong;
+
+/**
+ * Phần 3 (người nhận bản giấy hợp đồng) + cờ điểm học trực tiếp: nay khai ở Hồ sơ đơn vị; PUT hợp đồng gửi
+ * các khóa này → 400 kèm thông điệp chỉ sang Hồ sơ. Lúc Nộp, giá trị hồ sơ được chép vào cột của hop_dong.
+ */
+export const KHOA_KHAI_O_HO_SO = [
   'nguoi_nhan',
   'sdt_nguoi_nhan',
   'dia_chi_nhan',
   'ghi_chu',
-  'so_qd',
-  'ngay_qd',
-] as const;
-export type TruongNhapHopDong = (typeof TRUONG_NHAP_HOP_DONG)[number];
-/** Khóa nhận được ở PUT hợp đồng: các ô chữ + cờ điểm học trực tiếp. */
-export const KHOA_NHAP_HOP_DONG = [
-  ...TRUONG_NHAP_HOP_DONG,
   'diem_hoc_truc_tiep',
 ] as const;
-export type KhoaNhapHopDong = (typeof KHOA_NHAP_HOP_DONG)[number];
+export const LOI_KHAI_O_HO_SO =
+  'Người nhận bản giấy hợp đồng và điểm học trực tiếp khai ở Hồ sơ đơn vị';
 
 /** Bản nháp đã chuẩn hóa: ô trống = null, ngày dạng 'YYYY-MM-DD'. */
-export type NhapHopDong = Record<TruongNhapHopDong, string | null> & {
-  diem_hoc_truc_tiep: boolean;
-};
+export type NhapHopDong = Record<TruongNhapHopDong, string | null>;
 export type NhapHopDongDauVao = Partial<
   Record<TruongNhapHopDong, string | null | undefined>
-> & { diem_hoc_truc_tiep?: boolean | null };
+>;
+
+/** Phần 3 + cờ điểm học theo đúng tên cột của hop_dong_boi_duong. */
+export interface ThongTinNhan {
+  nguoi_nhan: string | null;
+  sdt_nguoi_nhan: string | null;
+  dia_chi_nhan: string | null;
+  ghi_chu: string | null;
+  diem_hoc_truc_tiep: boolean;
+}
+
+/** Hồ sơ đơn vị → cột Phần 3 + cờ điểm học của hop_dong (ghi_chu_nhan → ghi_chu). null = chưa khai. */
+export function thongTinNhanTuHoSo(hoSo: HoSoDauVao | null): ThongTinNhan {
+  return {
+    nguoi_nhan: hoSo?.nguoi_nhan ?? null,
+    sdt_nguoi_nhan: hoSo?.sdt_nguoi_nhan ?? null,
+    dia_chi_nhan: hoSo?.dia_chi_nhan ?? null,
+    ghi_chu: hoSo?.ghi_chu_nhan ?? null,
+    diem_hoc_truc_tiep: hoSo?.diem_hoc_truc_tiep === true,
+  };
+}
 
 const TOI_DA_NHAP: Record<TruongNhapHopDong, number> = {
-  nguoi_nhan: TOI_DA_TEXT,
-  sdt_nguoi_nhan: TOI_DA_TEXT,
-  dia_chi_nhan: TOI_DA_TEXTAREA,
-  ghi_chu: TOI_DA_TEXTAREA,
   so_qd: 100,
   ngay_qd: 10,
 };
 
 export const LOI_NGAY_QD = 'Ngày QĐ phải là ngày dạng YYYY-MM-DD';
-export const LOI_CO_DIEM_HOC = 'Phải là true hoặc false';
 
 /** 'YYYY-MM-DD' hợp lệ (cùng quy tắc ngày như DTO). */
 function laNgay(v: string): boolean {
@@ -501,20 +512,18 @@ export function ngayHienThi(ngay: string): string {
   return `${d}/${m}/${y}`;
 }
 
-/** trim (+ NFC) từng ô, '' → null, SĐT bỏ dấu cách/chấm; khóa vắng → null / false (PUT = thay toàn bộ). */
+/** trim (+ NFC) từng ô, '' → null; khóa vắng → null (PUT = thay toàn bộ). */
 export function chuanHoaNhapHopDong(input: NhapHopDongDauVao): NhapHopDong {
-  const kq = { diem_hoc_truc_tiep: input.diem_hoc_truc_tiep === true };
-  for (const k of TRUONG_NHAP_HOP_DONG) {
-    kq[k] = chuanHoaChuoi(input[k], k === 'sdt_nguoi_nhan');
-  }
-  return kq as NhapHopDong;
+  const kq = {} as NhapHopDong;
+  for (const k of TRUONG_NHAP_HOP_DONG) kq[k] = chuanHoaChuoi(input[k]);
+  return kq;
 }
 
 /**
- * X4: lỗi ĐỊNH DẠNG Phần 3–4 (lưu nháp) — chỉ xét ô có giá trị: SĐT, độ dài, ngày QĐ.
+ * X4: lỗi ĐỊNH DẠNG Phần 4 (lưu nháp) — chỉ xét ô có giá trị: độ dài, ngày QĐ.
  * Thiếu ô bắt buộc không phải lỗi nháp (xem lyDoChanNop).
  */
-export function kiemTraPhan3(input: NhapHopDongDauVao): {
+export function kiemTraNhapHopDong(input: NhapHopDongDauVao): {
   loi: Partial<Record<TruongNhapHopDong, string>>;
 } {
   const loi: Partial<Record<TruongNhapHopDong, string>> = {};
@@ -525,15 +534,13 @@ export function kiemTraPhan3(input: NhapHopDongDauVao): {
       if (!laNgay(v)) loi[k] = LOI_NGAY_QD;
     } else if (v.length > TOI_DA_NHAP[k]) {
       loi[k] = loiDoDai(TOI_DA_NHAP[k]);
-    } else if (k === 'sdt_nguoi_nhan' && !MAU_SDT.test(v)) {
-      loi[k] = LOI_SDT;
     }
   }
   return { loi };
 }
 
 /**
- * Đọc thân PUT thô: chỉ nhận KHOA_NHAP_HOP_DONG; ô chữ là chuỗi/null, cờ là boolean/null.
+ * Đọc thân PUT thô: chỉ nhận KHOA_NHAP_HOP_DONG (chuỗi/null); khóa Phần 3 / điểm học → LOI_KHAI_O_HO_SO.
  * ValidationPipe toàn cục chỉ whitelist (bỏ im lặng khóa lạ) nên kiểm tra tường minh — như docDauVaoHoSo.
  */
 export function docDauVaoHopDong(body: unknown): {
@@ -547,11 +554,10 @@ export function docDauVaoHopDong(body: unknown): {
   }
   for (const [k, v] of Object.entries(body as Record<string, unknown>)) {
     const coGiaTri = v !== null && v !== undefined;
-    if (!(KHOA_NHAP_HOP_DONG as readonly string[]).includes(k)) {
+    if ((KHOA_KHAI_O_HO_SO as readonly string[]).includes(k)) {
+      loi[k] = LOI_KHAI_O_HO_SO;
+    } else if (!(KHOA_NHAP_HOP_DONG as readonly string[]).includes(k)) {
       loi[k] = LOI_TRUONG_LA;
-    } else if (k === 'diem_hoc_truc_tiep') {
-      if (coGiaTri && typeof v !== 'boolean') loi[k] = LOI_CO_DIEM_HOC;
-      else duLieu.diem_hoc_truc_tiep = v as boolean | null | undefined;
     } else if (coGiaTri && typeof v !== 'string') {
       loi[k] = LOI_KIEU;
     } else {
@@ -575,8 +581,6 @@ export type MaLyDoChanNop =
   | 'danh_sach_chua_xac_nhan'
   | 'chua_co_don_gia'
   | 'ho_so_chua_du'
-  | 'thieu_hau_can'
-  | 'phan_3_chua_du'
   | 'thieu_so_qd'
   | 'thieu_ngay_qd'
   | 'dot_chua_cau_hinh_ngay_qd'
@@ -593,11 +597,9 @@ export interface NguCanhNop {
   donGia: number | null;
   /** Giá trị tạm tính (null khi chưa có đơn giá). */
   giaTri: number | null;
-  /** Hồ sơ đơn vị hiện tại; null = chưa khai (thiếu mọi mục). */
+  /** Hồ sơ đơn vị hiện tại (gồm người nhận + hậu cần nếu là điểm học trực tiếp); null = chưa khai. */
   hoSo: HoSoDauVao | null;
-  diemHocTrucTiep: boolean;
-  phan3: Pick<NhapHopDong, 'nguoi_nhan' | 'sdt_nguoi_nhan' | 'dia_chi_nhan'>;
-  phan4: Pick<NhapHopDong, 'so_qd' | 'ngay_qd'>;
+  phan4: NhapHopDong;
   /** S6: khoảng ngày QĐ của đợt ('YYYY-MM-DD', tính cả hai đầu). */
   qdTu: string | null;
   qdDen: string | null;
@@ -606,9 +608,6 @@ export interface NguCanhNop {
   now: Date;
 }
 
-const TRUONG_HAU_CAN = TRUONG_HO_SO.filter((t) => t.nhom === 'hau_can').map(
-  (t) => t.ma,
-);
 const trong = (v: string | null | undefined) =>
   v === null || v === undefined || v.trim() === '';
 
@@ -641,35 +640,13 @@ export function lyDoChanNop(ctx: NguCanhNop): LyDoChanNop[] {
       ),
     );
   }
+  // Hồ sơ "đủ" gồm cả người nhận bản giấy hợp đồng và (nếu là điểm học trực tiếp) hậu cần cơ sở.
   const soThieu = tinhTrangHoSo(ctx.hoSo).thieu.length;
   if (soThieu > 0) {
     ds.push(lyDo('ho_so_chua_du', `Hồ sơ đơn vị còn thiếu ${soThieu} mục`));
   }
-  if (ctx.diemHocTrucTiep && TRUONG_HAU_CAN.some((t) => trong(ctx.hoSo?.[t]))) {
-    ds.push(
-      lyDo(
-        'thieu_hau_can',
-        'Trường là điểm học trực tiếp: cần khai đủ mục Hậu cần cơ sở trong Hồ sơ đơn vị',
-      ),
-    );
-  }
-  if (!phan3Du(ctx.phan3)) {
-    ds.push(
-      lyDo(
-        'phan_3_chua_du',
-        'Phần 3 (người nhận bản giấy hợp đồng) còn thiếu hoặc sai',
-      ),
-    );
-  }
   if (canPhan4(ctx.giaTri)) ds.push(...lyDoPhan4(ctx));
   return ds;
-}
-
-/** Phần 3: người nhận, SĐT, địa chỉ bắt buộc; không ô nào sai định dạng (ghi chú tùy chọn). */
-function phan3Du(phan3: NguCanhNop['phan3']): boolean {
-  const { nguoi_nhan, sdt_nguoi_nhan, dia_chi_nhan } = phan3;
-  if ([nguoi_nhan, sdt_nguoi_nhan, dia_chi_nhan].some(trong)) return false;
-  return Object.keys(kiemTraPhan3(phan3).loi).length === 0;
 }
 
 function lyDoPhan4(ctx: NguCanhNop): LyDoChanNop[] {

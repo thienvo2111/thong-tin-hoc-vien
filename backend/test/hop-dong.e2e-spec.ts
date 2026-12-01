@@ -1,6 +1,9 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import * as ExcelJS from 'exceljs';
+import { Prisma } from '@prisma/client';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { createTestApp } from './utils/test-app';
 import {
   prisma,
@@ -62,12 +65,19 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
     ma_qhns: '7654321',
     ma_nguon: '13',
     ht_ho_ten: 'Hiệu Trưởng Bịa',
+    ht_mst: '079000000001',
     ht_so_tai_khoan: '9999888877776666',
     ht_ngan_hang: 'Ngân hàng Giả – CN Thử',
     kt_ho_ten: 'Kế Toán Bịa',
     kt_sdt: '0900000002',
+    kt_mst: '012345678901',
     kt_so_tai_khoan: '5555444433332222',
     kt_ngan_hang: 'Ngân hàng Giả – CN Thử',
+    // Người nhận bản giấy hợp đồng: nay khai ở Hồ sơ đơn vị.
+    nguoi_nhan: 'Người Nhận Bịa',
+    sdt_nguoi_nhan: '0900000009',
+    dia_chi_nhan: 'Số 1, đường Bịa, ấp Thử, xã Giả, tỉnh Mẫu',
+    ghi_chu_nhan: 'Gọi trước khi gửi',
     dau_moi_csvc: 'Đầu Mối Bịa 0900000003',
   };
   const HAU_CAN = {
@@ -75,12 +85,15 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
     luu_tru: 'Nhà khách Bịa 0900000004',
     di_chuyen: 'Xe khách Bịa 0900000005',
   };
+  /** Dạng phan_3 ở API hợp đồng (ghi_chu_nhan của hồ sơ → ghi_chu). */
   const PHAN_3 = {
-    nguoi_nhan: 'Người Nhận Bịa',
-    sdt_nguoi_nhan: '0900000009',
-    dia_chi_nhan: 'Số 1, đường Bịa, ấp Thử, xã Giả, tỉnh Mẫu',
-    ghi_chu: 'Gọi trước khi gửi',
+    nguoi_nhan: HO_SO.nguoi_nhan,
+    sdt_nguoi_nhan: HO_SO.sdt_nguoi_nhan,
+    dia_chi_nhan: HO_SO.dia_chi_nhan,
+    ghi_chu: HO_SO.ghi_chu_nhan,
   };
+  const KHAI_O_HO_SO =
+    'Người nhận bản giấy hợp đồng và điểm học trực tiếp khai ở Hồ sơ đơn vị';
   const PHAN_4 = { so_qd: '12/QĐ-BIA', ngay_qd: '2026-11-15' };
 
   async function dangNhap(ten_dang_nhap: string) {
@@ -359,7 +372,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
 
     it('trường A không xem/sửa/nộp được đợt chỉ B có hợp đồng → 404', async () => {
       expect((await getHd('truongA', dot.dChiB)).status).toBe(404);
-      expect((await putHd('truongA', dot.dChiB, PHAN_3)).status).toBe(404);
+      expect((await putHd('truongA', dot.dChiB, PHAN_4)).status).toBe(404);
       expect((await nop('truongA', dot.dChiB)).status).toBe(404);
       const hd = await hopDong(dot.dChiB, ids.tB);
       expect(hd.nguoi_nhan).toBeNull();
@@ -373,7 +386,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
     });
   });
 
-  describe('Nháp Phần 3–4 (X4)', () => {
+  describe('Nháp Phần 4 (X4) — Phần 3 + điểm học khai ở Hồ sơ đơn vị', () => {
     it('GET khi chưa làm gì → số liệu tạm tính + lý do chặn', async () => {
       const res = await getHd('truongA', dot.dHsg).expect(200);
       expect(res.body).toMatchObject({
@@ -399,7 +412,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
         don_gia: 1_000_000,
         gia_tri: 2_500_000,
         can_phan_4: false,
-        ho_so_tinh_trang: { du: false, so_thieu: 20 },
+        ho_so_tinh_trang: { du: false, so_thieu: 25 },
         chuyen_khoan: null,
         co_the_nop: false,
         nop_luc: null,
@@ -408,53 +421,52 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       expect(res.body.ly_do_chan.map((l: { ma: string }) => l.ma)).toEqual([
         'danh_sach_chua_xac_nhan',
         'ho_so_chua_du',
-        'phan_3_chua_du',
       ]);
     });
 
-    it('PUT Phần 3 một phần → 200, lưu; nhật ký chỉ tên trường đổi', async () => {
+    it('PUT Phần 3 / điểm học vào hợp đồng → 400 "khai ở Hồ sơ đơn vị" theo từng khóa, không lưu gì', async () => {
       const res = await putHd('truongA', dot.dHsg, {
-        nguoi_nhan: '  Người Nhận Bịa ',
-        sdt_nguoi_nhan: '0900 000.009',
-      }).expect(200);
-      expect(res.body.phan_3).toEqual({
-        nguoi_nhan: 'Người Nhận Bịa',
-        sdt_nguoi_nhan: '0900000009',
-        dia_chi_nhan: null,
-        ghi_chu: null,
-      });
+        ...PHAN_3,
+        diem_hoc_truc_tiep: true,
+        so_qd: '1/QĐ-BIA',
+      }).expect(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      expect(res.body.error.fields).toEqual(
+        [
+          'nguoi_nhan',
+          'sdt_nguoi_nhan',
+          'dia_chi_nhan',
+          'ghi_chu',
+          'diem_hoc_truc_tiep',
+        ].map((field) => ({ field, message: KHAI_O_HO_SO })),
+      );
       const hd = await hopDong(dot.dHsg, ids.tA);
-      expect(hd.nguoi_nhan).toBe('Người Nhận Bịa');
-      expect(hd.sdt_nguoi_nhan).toBe('0900000009');
+      expect(hd).toMatchObject({
+        nguoi_nhan: null,
+        diem_hoc_truc_tiep: false,
+        so_qd: null,
+      });
+      expect(await nhatKy('luu_nhap_hop_dong', dot.dHsg)).toHaveLength(0);
+    });
+
+    it('PUT Phần 4 → 200, lưu; nhật ký chỉ tên trường đổi; PUT y hệt không thêm nhật ký', async () => {
+      const res = await putHd('truongA', dot.dHsg, {
+        so_qd: '  1/QĐ-BIA ',
+      }).expect(200);
+      expect(res.body.phan_4).toEqual({ so_qd: '1/QĐ-BIA', ngay_qd: null });
+      expect((await hopDong(dot.dHsg, ids.tA)).so_qd).toBe('1/QĐ-BIA');
       const nk = await nhatKy('luu_nhap_hop_dong', dot.dHsg);
       expect(nk).toHaveLength(1);
       expect(nk[0].nguoi_dung_id).toBe(userId.truongA);
       expect(nk[0].chi_tiet).toEqual({
         dot_trien_khai_id: dot.dHsg,
         don_vi_id: ids.tA,
-        truong_thay_doi: ['nguoi_nhan', 'sdt_nguoi_nhan'],
+        truong_thay_doi: ['so_qd'],
       });
-      expect(JSON.stringify(nk[0].chi_tiet)).not.toContain('Người Nhận');
-    });
-
-    it('PUT y hệt → 200, không thêm nhật ký', async () => {
-      await putHd('truongA', dot.dHsg, {
-        nguoi_nhan: 'Người Nhận Bịa',
-        sdt_nguoi_nhan: '0900000009',
-      }).expect(200);
+      await putHd('truongA', dot.dHsg, { so_qd: '1/QĐ-BIA' }).expect(200);
       expect(await nhatKy('luu_nhap_hop_dong', dot.dHsg)).toHaveLength(1);
-    });
-
-    it('SĐT sai → 400 field sdt_nguoi_nhan, không lưu', async () => {
-      const res = await putHd('truongA', dot.dHsg, {
-        ...PHAN_3,
-        sdt_nguoi_nhan: '12345',
-      }).expect(400);
-      expect(res.body.error.code).toBe('VALIDATION_ERROR');
-      expect(res.body.error.fields).toEqual([
-        { field: 'sdt_nguoi_nhan', message: 'SĐT gồm 10 số, bắt đầu bằng 0' },
-      ]);
-      expect((await hopDong(dot.dHsg, ids.tA)).dia_chi_nhan).toBeNull();
+      await putHd('truongA', dot.dHsg, {}).expect(200);
+      expect((await hopDong(dot.dHsg, ids.tA)).so_qd).toBeNull();
     });
 
     it('khóa lạ / kiểu sai / ngày QĐ sai → 400 theo field', async () => {
@@ -476,7 +488,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       );
     });
 
-    it('Nộp khi danh sách chưa xác nhận, hồ sơ chưa khai, Phần 3 thiếu → 400 kèm danh sách lý do', async () => {
+    it('Nộp khi danh sách chưa xác nhận, hồ sơ chưa khai (gồm người nhận) → 400 kèm danh sách lý do', async () => {
       const res = await nop('truongA', dot.dHsg).expect(400);
       expect(res.body.error).toMatchObject({
         code: 'VALIDATION_ERROR',
@@ -489,11 +501,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
         },
         {
           field: 'ho_so_chua_du',
-          message: 'Hồ sơ đơn vị còn thiếu 20 mục',
-        },
-        {
-          field: 'phan_3_chua_du',
-          message: 'Phần 3 (người nhận bản giấy hợp đồng) còn thiếu hoặc sai',
+          message: 'Hồ sơ đơn vị còn thiếu 25 mục',
         },
       ]);
       expect((await hopDong(dot.dHsg, ids.tA)).trang_thai_hop_dong).toBe(
@@ -506,7 +514,6 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
     beforeAll(async () => {
       await putHoSo(HO_SO).expect(200);
       await xacNhanDanhSach('truongA', dot.dNguong);
-      await putHd('truongA', dot.dNguong, PHAN_3).expect(200);
     });
 
     it('giá trị = 50.000.000 → cần Phần 4: thiếu số + ngày QĐ', async () => {
@@ -518,7 +525,6 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
 
     it('chỉ thiếu số QĐ → thieu_so_qd', async () => {
       await putHd('truongA', dot.dNguong, {
-        ...PHAN_3,
         ngay_qd: PHAN_4.ngay_qd,
       }).expect(200);
       expect(maLyDo((await nop('truongA', dot.dNguong)).body)).toEqual([
@@ -528,7 +534,6 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
 
     it('chỉ thiếu ngày QĐ → thieu_ngay_qd', async () => {
       await putHd('truongA', dot.dNguong, {
-        ...PHAN_3,
         so_qd: PHAN_4.so_qd,
       }).expect(200);
       expect(maLyDo((await nop('truongA', dot.dNguong)).body)).toEqual([
@@ -540,7 +545,6 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       'ngày QĐ %s (lệch 1 ngày ngoài khoảng) → ngay_qd_ngoai_khoang',
       async (ngay_qd) => {
         await putHd('truongA', dot.dNguong, {
-          ...PHAN_3,
           so_qd: PHAN_4.so_qd,
           ngay_qd,
         }).expect(200);
@@ -555,7 +559,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
     );
 
     it('đợt chưa cấu hình khoảng ngày QĐ → dot_chua_cau_hinh_ngay_qd', async () => {
-      await putHd('truongA', dot.dNguong, { ...PHAN_3, ...PHAN_4 }).expect(200);
+      await putHd('truongA', dot.dNguong, PHAN_4).expect(200);
       await capNhatDot(dot.dNguong, { ngay_qd_tu: null, ngay_qd_den: null });
       const res = await nop('truongA', dot.dNguong).expect(400);
       expect(maLyDo(res.body)).toEqual(['dot_chua_cau_hinh_ngay_qd']);
@@ -566,7 +570,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
     });
 
     it('đợt chưa có đơn giá → chua_co_don_gia, không xét Phần 4', async () => {
-      await putHd('truongA', dot.dNguong, PHAN_3).expect(200);
+      await putHd('truongA', dot.dNguong, {}).expect(200);
       await capNhatDot(dot.dNguong, { don_gia: null });
       const get = await getHd('truongA', dot.dNguong).expect(200);
       expect(get.body).toMatchObject({ gia_tri: null, can_phan_4: false });
@@ -577,7 +581,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
     });
 
     it('hồ sơ thiếu 1 mục → ho_so_chua_du', async () => {
-      await putHd('truongA', dot.dNguong, { ...PHAN_3, ...PHAN_4 }).expect(200);
+      await putHd('truongA', dot.dNguong, PHAN_4).expect(200);
       await putHoSo({ ...HO_SO, ma_nguon: null }).expect(200);
       expect((await nop('truongA', dot.dNguong)).body.error.fields).toEqual([
         { field: 'ho_so_chua_du', message: 'Hồ sơ đơn vị còn thiếu 1 mục' },
@@ -585,34 +589,39 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       await putHoSo(HO_SO).expect(200);
     });
 
-    it('điểm học trực tiếp, hậu cần chưa đủ → thieu_hau_can; đủ hậu cần → hết chặn', async () => {
-      await putHd('truongA', dot.dNguong, {
-        ...PHAN_3,
-        ...PHAN_4,
-        diem_hoc_truc_tiep: true,
-      }).expect(200);
-      expect(maLyDo((await nop('truongA', dot.dNguong)).body)).toEqual([
-        'thieu_hau_can',
+    it('tick điểm học trong hồ sơ, hậu cần chưa đủ → ho_so_chua_du 3 mục; đủ hậu cần → nộp được, chép tick + Phần 3 vào hợp đồng', async () => {
+      await putHd('truongA', dot.dNguong, PHAN_4).expect(200);
+      await putHoSo({ ...HO_SO, diem_hoc_truc_tiep: true }).expect(200);
+      const get0 = await getHd('truongA', dot.dNguong).expect(200);
+      expect(get0.body.diem_hoc_truc_tiep).toBe(true);
+      expect((await nop('truongA', dot.dNguong)).body.error.fields).toEqual([
+        { field: 'ho_so_chua_du', message: 'Hồ sơ đơn vị còn thiếu 3 mục' },
       ]);
-      await putHoSo({ ...HO_SO, ...HAU_CAN }).expect(200);
+      await putHoSo({ ...HO_SO, ...HAU_CAN, diem_hoc_truc_tiep: true }).expect(
+        200,
+      );
       const get = await getHd('truongA', dot.dNguong).expect(200);
       expect(get.body).toMatchObject({ co_the_nop: true, ly_do_chan: [] });
+      await nop('truongA', dot.dNguong).expect(200);
+      const hd = await hopDong(dot.dNguong, ids.tA);
+      expect(hd).toMatchObject({ ...PHAN_3, diem_hoc_truc_tiep: true });
+      await moLai(dot.dNguong, ids.tA, { ly_do: 'Thử điểm học' }).expect(200);
+      await putHoSo(HO_SO).expect(200);
+      const sau = await getHd('truongA', dot.dNguong).expect(200);
+      expect(sau.body.diem_hoc_truc_tiep).toBe(false);
+    });
+
+    it('hồ sơ thiếu người nhận → ho_so_chua_du 1 mục', async () => {
+      await putHd('truongA', dot.dNguong, PHAN_4).expect(200);
+      await putHoSo({ ...HO_SO, nguoi_nhan: '' }).expect(200);
+      expect((await nop('truongA', dot.dNguong)).body.error.fields).toEqual([
+        { field: 'ho_so_chua_du', message: 'Hồ sơ đơn vị còn thiếu 1 mục' },
+      ]);
       await putHoSo(HO_SO).expect(200);
     });
 
-    it('Phần 3 thiếu người nhận → phan_3_chua_du', async () => {
-      await putHd('truongA', dot.dNguong, {
-        ...PHAN_3,
-        ...PHAN_4,
-        nguoi_nhan: '',
-      }).expect(200);
-      expect(maLyDo((await nop('truongA', dot.dNguong)).body)).toEqual([
-        'phan_3_chua_du',
-      ]);
-    });
-
     it('danh sách bỏ xác nhận → danh_sach_chua_xac_nhan', async () => {
-      await putHd('truongA', dot.dNguong, { ...PHAN_3, ...PHAN_4 }).expect(200);
+      await putHd('truongA', dot.dNguong, PHAN_4).expect(200);
       await http()
         .put(`${urlDs(dot.dNguong)}/${dongId['Hà']}/y-kien`)
         .set(auth(token.truongA))
@@ -629,7 +638,6 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       ['= đến', QD_DEN],
     ])('ngày QĐ %s → nộp được (rồi Quản trị mở lại)', async (_, ngay_qd) => {
       await putHd('truongA', dot.dNguong, {
-        ...PHAN_3,
         so_qd: PHAN_4.so_qd,
         ngay_qd,
       }).expect(200);
@@ -646,7 +654,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
 
     it('giá trị = 49.999.999 → không cần Phần 4, nộp được khi Phần 4 trống', async () => {
       await capNhatDot(dot.dNguong, { don_gia: 49_999_999 });
-      await putHd('truongA', dot.dNguong, PHAN_3).expect(200);
+      await putHd('truongA', dot.dNguong, {}).expect(200);
       const get = await getHd('truongA', dot.dNguong).expect(200);
       expect(get.body).toMatchObject({
         gia_tri: 49_999_999,
@@ -664,9 +672,12 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
   });
 
   describe('Nộp (M5) — luồng chính đợt HSG', () => {
-    it('xác nhận danh sách + Phần 3 đủ → nộp 200, đã nộp, bản chụp đầy đủ', async () => {
+    it('xác nhận danh sách + hồ sơ đủ (gồm người nhận) → nộp 200, đã nộp, bản chụp đầy đủ, chép Phần 3 vào hợp đồng', async () => {
       await xacNhanDanhSach('truongA', dot.dHsg);
-      await putHd('truongA', dot.dHsg, PHAN_3).expect(200);
+      const truoc = await getHd('truongA', dot.dHsg).expect(200);
+      expect(truoc.body.phan_3).toEqual(PHAN_3);
+      expect(truoc.body.diem_hoc_truc_tiep).toBe(false);
+      expect((await hopDong(dot.dHsg, ids.tA)).nguoi_nhan).toBeNull();
       const truocLuc = new Date();
       const res = await nop('truongA', dot.dHsg).expect(200);
       expect(res.body).toMatchObject({
@@ -679,6 +690,8 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
         gia_tri: 2_500_000,
         chuyen_khoan: { stk: 'HCMUE7654321' },
         ho_so_tinh_trang: { du: true, so_thieu: 0 },
+        phan_3: PHAN_3,
+        diem_hoc_truc_tiep: false,
       });
       expect(res.body.ban_chup_ho_so).toMatchObject({
         ...HO_SO,
@@ -698,6 +711,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       expect(hd.don_gia_luc_nop).toBe(1_000_000);
       expect(Number(hd.gia_tri_luc_nop)).toBe(2_500_000);
       expect(hd.thao_tac_cuoi_boi).toBe(userId.truongA);
+      expect(hd).toMatchObject({ ...PHAN_3, diem_hoc_truc_tiep: false });
       const nk = await nhatKy('nop_hop_dong', dot.dHsg);
       expect(nk).toHaveLength(1);
       expect(nk[0].chi_tiet).toEqual({
@@ -721,9 +735,17 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       await capNhatDot(dot.dHsg, { don_gia: 1_000_000 });
     });
 
-    it('trường sửa hồ sơ sau khi nộp → 200 nhưng bản chụp hợp đồng không đổi (T2/M5)', async () => {
-      await putHoSo({ ...HO_SO, ma_qhns: '1112223' }).expect(200);
+    it('trường sửa hồ sơ (cả người nhận) sau khi nộp → 200 nhưng hợp đồng giữ giá trị lúc nộp (T2/M5)', async () => {
+      await putHoSo({
+        ...HO_SO,
+        ma_qhns: '1112223',
+        nguoi_nhan: 'Người Nhận Đổi Sau Nộp',
+      }).expect(200);
       const res = await getHd('truongA', dot.dHsg).expect(200);
+      expect(res.body.phan_3).toEqual(PHAN_3);
+      expect((await hopDong(dot.dHsg, ids.tA)).nguoi_nhan).toBe(
+        PHAN_3.nguoi_nhan,
+      );
       expect(res.body.ban_chup_ho_so.ma_qhns).toBe('7654321');
       expect(res.body.chuyen_khoan.stk).toBe('HCMUE7654321');
       const hd = await hopDong(dot.dHsg, ids.tA);
@@ -767,6 +789,29 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       expect(res.body.ban_chup_ho_so.ht_so_tai_khoan).toBe(
         HO_SO.ht_so_tai_khoan,
       );
+      expect(res.body.ban_chup_ho_so.ht_mst).toBe(HO_SO.ht_mst);
+      expect(res.body.ban_chup_ho_so.kt_mst).toBe(HO_SO.kt_mst);
+    });
+
+    it('bản chụp nộp TRƯỚC khi có MST (không có khóa ht_mst/kt_mst) vẫn "đủ", không thành "thiếu 2 mục"', async () => {
+      const hd = await hopDong(dot.dHsg, ids.tA);
+      const goc = hd.ban_chup_ho_so as Record<string, unknown>;
+      const { ht_mst: _ht, kt_mst: _kt, ...banChupCu } = goc;
+      void _ht;
+      void _kt;
+      await prisma.hop_dong_boi_duong.update({
+        where: { id: hd.id },
+        data: { ban_chup_ho_so: banChupCu as Prisma.InputJsonObject },
+      });
+      try {
+        const res = await getHd('truongA', dot.dHsg).expect(200);
+        expect(res.body.ho_so_tinh_trang).toEqual({ du: true, so_thieu: 0 });
+      } finally {
+        await prisma.hop_dong_boi_duong.update({
+          where: { id: hd.id },
+          data: { ban_chup_ho_so: goc as Prisma.InputJsonObject },
+        });
+      }
     });
 
     it('Quản trị xem trường chưa nộp: hồ sơ hiện tại, không bản chụp', async () => {
@@ -806,7 +851,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       'Trường đã nộp hợp đồng — Mở lại hợp đồng trước khi sửa danh sách';
 
     it('trường: lưu nháp / nộp lại → 409', async () => {
-      const put = await putHd('truongA', dot.dHsg, PHAN_3).expect(409);
+      const put = await putHd('truongA', dot.dHsg, PHAN_4).expect(409);
       expect(put.body.error).toMatchObject({
         code: 'CONFLICT',
         message:
@@ -955,9 +1000,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
         .set(auth(token.truongB))
         .send({ y_kien: 'dong_y' })
         .expect(200);
-      await putHd('truongB', dot.dHsg, { nguoi_nhan: 'Người B Bịa' }).expect(
-        200,
-      );
+      await putHd('truongB', dot.dHsg, { so_qd: '2/QĐ-B' }).expect(200);
     });
   });
 
@@ -979,7 +1022,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       expect(res.body.error.message).toBe('Hợp đồng chưa nộp');
     });
 
-    it('có lý do → chưa nộp, xóa bản chụp, giữ Phần 3; nhật ký có bản chụp cũ', async () => {
+    it('có lý do → chưa nộp, xóa bản chụp; Phần 3 đọc lại theo hồ sơ hiện tại, cột hop_dong giữ giá trị lúc nộp; nhật ký có bản chụp cũ', async () => {
       const truoc = await hopDong(dot.dHsg, ids.tA);
       const res = await moLai(dot.dHsg, ids.tA, {
         ly_do: 'Trường cần sửa danh sách',
@@ -989,7 +1032,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
         ban_chup_ho_so: null,
         nop_luc: null,
         nop_boi: null,
-        phan_3: PHAN_3,
+        phan_3: { ...PHAN_3, nguoi_nhan: 'Người Nhận Đổi Sau Nộp' },
       });
       expect(res.body.ho_so_hien_tai.ma_qhns).toBe('1112223');
       const hd = await hopDong(dot.dHsg, ids.tA);
@@ -1051,7 +1094,106 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       expect(res.body.trang_thai_hop_dong).toBe('da_nop');
       expect(res.body.ban_chup_ho_so.ma_qhns).toBe('1112223');
       expect(res.body.chuyen_khoan.stk).toBe('HCMUE1112223');
+      expect((await hopDong(dot.dHsg, ids.tA)).nguoi_nhan).toBe(
+        'Người Nhận Đổi Sau Nộp',
+      );
       expect(await nhatKy('nop_hop_dong', dot.dHsg)).toHaveLength(2);
+    });
+  });
+
+  describe('Migration 20261201130000: chép Phần 3 + điểm học từ hợp đồng sang hồ sơ đã có', () => {
+    // Chạy lại đúng câu UPDATE của migration, giới hạn 1 đơn vị để không đụng dữ liệu khác của DB test.
+    const sqlChep = () => {
+      const sql = readFileSync(
+        join(
+          __dirname,
+          '../prisma/migrations/20261201130000_ho_so_don_vi_phan_3/migration.sql',
+        ),
+        'utf8',
+      );
+      const update = sql.slice(sql.indexOf('UPDATE "ho_so_don_vi"')).trim();
+      return `${update.replace(/;$/, '')} AND hs."don_vi_id" = $1::uuid`;
+    };
+    const datHopDong = (dotId: string, data: object, updated_at: Date) =>
+      prisma.hop_dong_boi_duong.update({
+        where: {
+          dot_trien_khai_id_don_vi_id: {
+            dot_trien_khai_id: dotId,
+            don_vi_id: ids.tB,
+          },
+        },
+        data: { ...data, updated_at },
+      });
+
+    it('trường chưa có hồ sơ → không tạo dòng; có hồ sơ → lấy hợp đồng cập nhật gần nhất có giá trị', async () => {
+      await datHopDong(
+        dot.dHsg,
+        {
+          nguoi_nhan: 'Người Cũ Bịa',
+          sdt_nguoi_nhan: '0900000071',
+          dia_chi_nhan: 'Địa chỉ Cũ Bịa',
+          ghi_chu: null,
+          diem_hoc_truc_tiep: false,
+        },
+        new Date('2026-11-20T00:00:00Z'),
+      );
+      await datHopDong(
+        dot.dChiB,
+        {
+          nguoi_nhan: 'Người Mới Bịa',
+          sdt_nguoi_nhan: '0900000072',
+          dia_chi_nhan: 'Địa chỉ Mới Bịa',
+          ghi_chu: 'Ghi chú Mới Bịa',
+          diem_hoc_truc_tiep: true,
+        },
+        new Date('2026-11-25T00:00:00Z'),
+      );
+      expect(await prisma.$executeRawUnsafe(sqlChep(), ids.tB)).toBe(0);
+      expect(
+        await prisma.ho_so_don_vi.count({ where: { don_vi_id: ids.tB } }),
+      ).toBe(0);
+
+      await prisma.ho_so_don_vi.create({
+        data: { don_vi_id: ids.tB, ten_truong: 'Trường B Bịa' },
+      });
+      expect(await prisma.$executeRawUnsafe(sqlChep(), ids.tB)).toBe(1);
+      expect(
+        await prisma.ho_so_don_vi.findUniqueOrThrow({
+          where: { don_vi_id: ids.tB },
+        }),
+      ).toMatchObject({
+        ten_truong: 'Trường B Bịa',
+        nguoi_nhan: 'Người Mới Bịa',
+        sdt_nguoi_nhan: '0900000072',
+        dia_chi_nhan: 'Địa chỉ Mới Bịa',
+        ghi_chu_nhan: 'Ghi chú Mới Bịa',
+        diem_hoc_truc_tiep: true,
+      });
+    });
+
+    it('hợp đồng mới hơn nhưng trống hết (không tick) bị bỏ qua — vẫn lấy bản có giá trị', async () => {
+      await datHopDong(
+        dot.dChiB,
+        {
+          nguoi_nhan: null,
+          sdt_nguoi_nhan: null,
+          dia_chi_nhan: null,
+          ghi_chu: null,
+          diem_hoc_truc_tiep: false,
+        },
+        new Date('2026-11-30T00:00:00Z'),
+      );
+      await prisma.$executeRawUnsafe(sqlChep(), ids.tB);
+      expect(
+        await prisma.ho_so_don_vi.findUniqueOrThrow({
+          where: { don_vi_id: ids.tB },
+        }),
+      ).toMatchObject({
+        nguoi_nhan: 'Người Cũ Bịa',
+        sdt_nguoi_nhan: '0900000071',
+        ghi_chu_nhan: null,
+        diem_hoc_truc_tiep: false,
+      });
     });
   });
 });

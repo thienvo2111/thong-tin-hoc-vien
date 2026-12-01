@@ -72,7 +72,7 @@ export interface CotKhtc<K extends string = string> {
 }
 
 const NHAN_HO_SO = new Map(TRUONG_HO_SO.map((t) => [t.ma, t.nhan]));
-const MA_DINH_DANG = new Set(['mst', 'qhns', 'sdt']);
+const MA_DINH_DANG = new Set(['mst', 'qhns', 'sdt', 'cccd']);
 const MA_CHU_KHAC = new Set<TruongHoSo>([
   'so_tai_khoan',
   'ma_nguon',
@@ -80,12 +80,16 @@ const MA_CHU_KHAC = new Set<TruongHoSo>([
   'kt_so_tai_khoan',
 ]);
 
-/** Cột hồ sơ: nhãn đúng TRUONG_HO_SO; MST/QHNS/SĐT/STK/mã nguồn định dạng Text. */
-function cotHoSo(ma: TruongHoSo): CotKhtc<KhoaCotHopDong> {
+/** Cột hồ sơ: nhãn đúng TRUONG_HO_SO (trừ khi truyền nhãn riêng); MST/QHNS/SĐT/STK/CCCD/mã nguồn định dạng Text. */
+function cotHoSo(ma: TruongHoSo, nhan?: string): CotKhtc<KhoaCotHopDong> {
   const t = TRUONG_HO_SO.find((x) => x.ma === ma);
   const laMa =
     MA_CHU_KHAC.has(ma) || (!!t?.dinh_dang && MA_DINH_DANG.has(t.dinh_dang));
-  return { key: ma, nhan: NHAN_HO_SO.get(ma) ?? ma, kieu: laMa ? 'ma' : 'chu' };
+  return {
+    key: ma,
+    nhan: nhan ?? NHAN_HO_SO.get(ma) ?? ma,
+    kieu: laMa ? 'ma' : 'chu',
+  };
 }
 
 const cot = (
@@ -128,10 +132,12 @@ export const COT_HOP_DONG_KHTC: readonly CotKhtc<KhoaCotHopDong>[] = [
   // Phần 5 — Hiệu trưởng và kế toán
   cotHoSo('ht_ho_ten'),
   cotHoSo('ht_so_tai_khoan'),
+  cotHoSo('ht_mst', 'MST Hiệu trưởng'),
   cotHoSo('ht_ngan_hang'),
   cotHoSo('kt_ho_ten'),
   cotHoSo('kt_sdt'),
   cotHoSo('kt_so_tai_khoan'),
+  cotHoSo('kt_mst', 'MST Kế toán'),
   cotHoSo('kt_ngan_hang'),
   // Hậu cần cơ sở
   cot('diem_hoc_truc_tiep', 'Điểm học trực tiếp'),
@@ -170,6 +176,7 @@ export const COT_CHI_HO_TRO_KHTC: readonly CotKhtc[] = [
   { key: 'vai_tro', nhan: 'Vai trò', kieu: 'chu' },
   { key: 'ho_ten', nhan: 'Họ tên', kieu: 'chu' },
   { key: 'stk', nhan: 'STK', kieu: 'ma' },
+  { key: 'mst', nhan: 'MST (số CCCD)', kieu: 'ma' },
   { key: 'ngan_hang', nhan: 'Ngân hàng – chi nhánh', kieu: 'chu' },
   { key: 'so_tien', nhan: 'Số tiền', kieu: 'tien' },
 ];
@@ -301,8 +308,8 @@ export function dongGiaoVienKhtc(ds: readonly GiaoVienKhtc[]): GiaTriO[][] {
 }
 
 /**
- * Sheet "Chi hỗ trợ": mỗi trường 2 dòng (Hiệu trưởng 1.000.000 đ, Kế toán 500.000 đ) — STK ĐẦY ĐỦ (KHTC chuyển
- * tiền vào đó). Bản chụp thiếu tên vẫn ra dòng (ô trống) để KHTC thấy chỗ hụt. Dòng cuối "Tổng cộng".
+ * Sheet "Chi hỗ trợ": mỗi trường 2 dòng (Hiệu trưởng 1.000.000 đ, Kế toán 500.000 đ) — STK và MST ĐẦY ĐỦ (KHTC chuyển
+ * tiền vào STK, kê khai thuế TNCN theo MST). Bản chụp thiếu tên vẫn ra dòng (ô trống) để KHTC thấy chỗ hụt. Dòng cuối "Tổng cộng".
  */
 export function dongChiHoTroKhtc(
   ds: readonly Pick<HopDongKhtc, 'ma_truong' | 'ten_don_vi' | 'ban_chup'>[],
@@ -311,11 +318,12 @@ export function dongChiHoTroKhtc(
   let tong = 0;
   for (const h of sapXepHopDong(ds)) {
     const bc = h.ban_chup;
-    const vaiTro: [string, GiaTriO, GiaTriO, GiaTriO, number][] = [
+    const vaiTro: [string, GiaTriO, GiaTriO, GiaTriO, GiaTriO, number][] = [
       [
         VAI_TRO_HIEU_TRUONG,
         bc.ht_ho_ten ?? null,
         bc.ht_so_tai_khoan ?? null,
+        bc.ht_mst ?? null,
         bc.ht_ngan_hang ?? null,
         MUC_CHI_HO_TRO.hieu_truong,
       ],
@@ -323,11 +331,12 @@ export function dongChiHoTroKhtc(
         VAI_TRO_KE_TOAN,
         bc.kt_ho_ten ?? null,
         bc.kt_so_tai_khoan ?? null,
+        bc.kt_mst ?? null,
         bc.kt_ngan_hang ?? null,
         MUC_CHI_HO_TRO.ke_toan,
       ],
     ];
-    for (const [ten, hoTen, stk, nganHang, soTien] of vaiTro) {
+    for (const [ten, hoTen, stk, mst, nganHang, soTien] of vaiTro) {
       dong.push([
         dong.length + 1,
         h.ma_truong,
@@ -335,6 +344,7 @@ export function dongChiHoTroKhtc(
         ten,
         hoTen,
         stk,
+        mst,
         nganHang,
         soTien,
       ]);

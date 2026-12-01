@@ -4,7 +4,7 @@ import { danhSachKey as danhSachQuanTriKey } from './danhSachThamGia';
 import type { ChuongTrinhBoiDuong } from './dotTrienKhai';
 import type { TrangThaiDanhSachTruong, TrangThaiHopDong } from './truongDanhSach';
 import type { HoSoDonViDuLieu } from '@/lib/hoSoDonVi';
-import type { NhapHopDong } from '@/lib/hopDong';
+import type { NhapHopDong, Phan3HopDong } from '@/lib/hopDong';
 import { laLoiHetHan, type ThongTinHan } from '@/lib/hanNop';
 
 // Issue #64 / ADR 0015 M5, S4–S6, X4, X5: hợp đồng — nháp Phần 3–4, Nộp, Quản trị xem / Mở lại.
@@ -16,8 +16,6 @@ export type MaLyDoChanNop =
   | 'danh_sach_chua_xac_nhan'
   | 'chua_co_don_gia'
   | 'ho_so_chua_du'
-  | 'thieu_hau_can'
-  | 'phan_3_chua_du'
   | 'thieu_so_qd'
   | 'thieu_ngay_qd'
   | 'dot_chua_cau_hinh_ngay_qd'
@@ -51,8 +49,9 @@ export interface HopDongPhanHoi extends ThongTinHan {
   };
   trang_thai_danh_sach: TrangThaiDanhSachTruong;
   trang_thai_hop_dong: TrangThaiHopDong;
-  phan_3: Pick<NhapHopDong, 'nguoi_nhan' | 'sdt_nguoi_nhan' | 'dia_chi_nhan' | 'ghi_chu'>;
-  phan_4: Pick<NhapHopDong, 'so_qd' | 'ngay_qd'>;
+  /** Chưa nộp: theo Hồ sơ đơn vị hiện tại; đã nộp: giá trị lúc nộp. */
+  phan_3: Phan3HopDong;
+  phan_4: NhapHopDong;
   diem_hoc_truc_tiep: boolean;
   /** Chưa nộp: tạm tính từ danh sách; đã nộp: số liệu lúc nộp. */
   so_nguoi: number;

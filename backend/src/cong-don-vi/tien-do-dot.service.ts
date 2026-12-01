@@ -7,9 +7,8 @@ import type {
 import { PrismaService } from '../prisma/prisma.service';
 import { NhatKyService } from '../nhat-ky/nhat-ky.service';
 import { NotFoundAppException } from '../common/exceptions/app.exceptions';
-import { tinhTrangHoSo } from './ho-so-don-vi.quy-tac';
 import { layDuLieu } from './ho-so-don-vi.service';
-import { soLieuHopDong } from './hop-dong.service';
+import { soLieuHopDong, tinhTrangHoSoHopDong } from './hop-dong.service';
 import { ngayVietNam } from './dot-trien-khai.service';
 import { thongTinHan } from './han-nop';
 import {
@@ -268,7 +267,9 @@ export class TienDoDotService {
         qua_han: quaHan(han.da_het_han, h.trang_thai_hop_dong),
         so_de_nghi_cho:
           demDeNghi.get(khoa(h.dot_trien_khai_id, h.don_vi_id)) ?? 0,
-        ho_so_du: sl.hoSo ? tinhTrangHoSo(sl.hoSo).du : false,
+        ho_so_du: sl.hoSo
+          ? tinhTrangHoSoHopDong(h.trang_thai_hop_dong, sl.hoSo).du
+          : false,
         co_ho_so: sl.hoSo !== null,
         thao_tac_cuoi_luc: thaoTacCuoi ? thaoTacCuoi.toISOString() : null,
         thao_tac_cuoi_boi: thaoTacCuoi ? nguoi : null,

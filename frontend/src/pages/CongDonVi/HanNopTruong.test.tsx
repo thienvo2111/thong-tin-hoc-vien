@@ -167,7 +167,7 @@ describe('Màn hợp đồng của trường khi hết hạn', () => {
   };
 
   it('da_het_han → banner chỉ xem, Phần 3 chỉ đọc, không Lưu nháp / Nộp', async () => {
-    await moHopDong(hopDongMau({ ...HET_HAN, ly_do_chan: lyDo('da_het_han', 'phan_3_chua_du'), co_the_nop: false }));
+    await moHopDong(hopDongMau({ ...HET_HAN, ly_do_chan: lyDo('da_het_han', 'ho_so_chua_du'), co_the_nop: false }));
     expect(
       screen.getByText(
         'Đã hết hạn ngày 02/12/2026 — chỉ xem. Liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gia hạn.',
@@ -179,17 +179,20 @@ describe('Màn hợp đồng của trường khi hết hạn', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
+  // Từ 50.000.000 đ mới có Phần 4 để lưu nháp (Phần 3 khai ở Hồ sơ đơn vị).
+  const CAN_PHAN_4 = { gia_tri: 50_000_000, can_phan_4: true };
+
   it('còn hạn → form + Lưu nháp + Nộp', async () => {
-    await moHopDong();
+    await moHopDong(hopDongMau(CAN_PHAN_4));
     expect(screen.getByRole('button', { name: 'Lưu nháp' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Nộp hợp đồng' })).toBeInTheDocument();
   });
 
   it('Lưu nháp bị 403 HET_HAN_DOT → hiện thông điệp server rồi tải lại sang chỉ xem', async () => {
-    await moHopDong();
-    dbHopDong.truong['dot-hsg-1'] = hopDongMau(HET_HAN);
+    await moHopDong(hopDongMau(CAN_PHAN_4));
+    dbHopDong.truong['dot-hsg-1'] = hopDongMau({ ...HET_HAN, ...CAN_PHAN_4 });
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/^Người nhận bản giấy/), 'Người Nhận Bịa');
+    await user.type(screen.getByLabelText(/^Số QĐ chỉ định thầu/), '12/QĐ-BIA');
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
     expect((await screen.findAllByText(thongDiepHetHanMau('2026-12-02'))).length).toBeGreaterThan(0);
     await waitFor(() =>

@@ -15,7 +15,7 @@ import { HopDongService } from './hop-dong.service';
 import { LyDoDto } from './dto/danh-sach-tham-gia.dto';
 import { HanRiengDto } from './dto/han-rieng.dto';
 
-// Issue #64 / ADR 0015 M5, X4, X5: trường xem / lưu nháp Phần 3–4 / Nộp hợp đồng của CHÍNH MÌNH (đơn vị
+// Issue #64 / ADR 0015 M5, X4, X5: trường xem / lưu nháp Phần 4 (Phần 3 + điểm học khai ở Hồ sơ đơn vị) / Nộp hợp đồng của CHÍNH MÌNH (đơn vị
 // trong token). Sở/Phòng xem trạng thái ở lát sau (#71) — hiện chỉ vai trò truong.
 @Roles('truong')
 @Controller('cong-don-vi/truong/dot/:dotId/hop-dong')

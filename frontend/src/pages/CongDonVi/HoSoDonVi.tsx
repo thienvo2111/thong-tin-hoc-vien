@@ -6,6 +6,7 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   Container,
   Divider,
   Grid,
@@ -29,6 +30,7 @@ import {
   NHOM_HO_SO,
   TEN_TRUONG_HO_SO,
   TRUONG_HO_SO,
+  batBuocVoi,
   boKhoangTrang,
   chuanHoaHoSo,
   type TruongHoSo,
@@ -42,7 +44,7 @@ import { ChonNganHang, NganHangChiNhanh } from './ONganHang';
 
 // Ô chỉ có chữ số → bàn phím số trên điện thoại. MST để bàn phím thường vì dạng 13 số có dấu gạch nối.
 // STK không nằm đây: bàn phím số iPhone không có dấu chấm (STK Kho bạc có thể có dấu chấm).
-const NHAP_SO = new Set<TruongHoSo>(['ma_qhns', 'sdt_dai_dien', 'kt_sdt']);
+const NHAP_SO = new Set<TruongHoSo>(['ma_qhns', 'sdt_dai_dien', 'kt_sdt', 'ht_mst', 'kt_mst', 'sdt_nguoi_nhan']);
 
 // Task 4A: ô ngân hàng dạng chọn (cột vẫn là text). HT/KT: ngân hàng + chi nhánh ghép vào 1 cột.
 const NGAN_HANG_CHI_NHANH: Partial<Record<TruongHoSo, string>> = { ht_ngan_hang: 'HT', kt_ngan_hang: 'KT' };
@@ -53,11 +55,19 @@ const NGAN_HANG_CUA_STK: Partial<Record<TruongHoSo, TruongHoSo>> = {
   kt_so_tai_khoan: 'kt_ngan_hang',
 };
 
-// Khối Hiệu trưởng / Kế toán: mỗi người một hàng (HT không có SĐT trong form gốc).
-const HANG_HT_KT: readonly { hoTen: TruongHoSo; sdt?: TruongHoSo; stk: TruongHoSo; nganHang: TruongHoSo }[] = [
-  { hoTen: 'ht_ho_ten', stk: 'ht_so_tai_khoan', nganHang: 'ht_ngan_hang' },
-  { hoTen: 'kt_ho_ten', sdt: 'kt_sdt', stk: 'kt_so_tai_khoan', nganHang: 'kt_ngan_hang' },
+// Khối Hiệu trưởng / Kế toán: mỗi người 2 hàng (HT không có SĐT trong form gốc).
+const HANG_HT_KT: readonly {
+  hoTen: TruongHoSo;
+  sdt?: TruongHoSo;
+  mst: TruongHoSo;
+  stk: TruongHoSo;
+  nganHang: TruongHoSo;
+}[] = [
+  { hoTen: 'ht_ho_ten', mst: 'ht_mst', stk: 'ht_so_tai_khoan', nganHang: 'ht_ngan_hang' },
+  { hoTen: 'kt_ho_ten', sdt: 'kt_sdt', mst: 'kt_mst', stk: 'kt_so_tai_khoan', nganHang: 'kt_ngan_hang' },
 ];
+// MST cá nhân = số CCCD: đúng 12 chữ số.
+const DO_DAI_TOI_DA: Partial<Record<TruongHoSo, number>> = { ht_mst: 12, kt_mst: 12 };
 const truong = (ma: TruongHoSo) => TRUONG_HO_SO.find((t) => t.ma === ma)!;
 
 const dinhDangDong = (n: number) => `${n.toLocaleString('vi-VN')} VNĐ`;
@@ -98,6 +108,7 @@ function KiemTraLaiStk({ stk, nganHang }: { stk: string; nganHang: string }) {
 function formTuPhanHoi(d: HoSoDonViPhanHoi): HoSoDonViForm {
   const form = hoSoFormTrong();
   for (const t of TEN_TRUONG_HO_SO) form[t] = d.ho_so?.[t] ?? '';
+  form.diem_hoc_truc_tiep = d.ho_so?.diem_hoc_truc_tiep ?? false;
   // Gợi ý tên trường theo danh mục đơn vị khi chưa khai.
   if (!form.ten_truong) form.ten_truong = d.goi_y.ten_truong;
   return form;
@@ -248,13 +259,15 @@ function FormHoSo({ data }: { data: HoSoDonViPhanHoi }) {
 
   /** Một ô nhập của hồ sơ (chọn ngân hàng / ngân hàng + chi nhánh / ô chữ). */
   function oNhap(t: (typeof TRUONG_HO_SO)[number], ngang = false) {
+    // Hậu cần chỉ bắt buộc khi đã chọn "Trường là điểm học trực tiếp".
+    const batBuoc = batBuocVoi(t, giaTri.diem_hoc_truc_tiep);
     const chung = {
       ...register(t.ma),
       label: t.nhan,
       description: t.goi_y,
       // Gợi ý nằm dưới ô nhập để nhãn + ô nhập các cột cùng hàng thẳng nhau.
       inputWrapperOrder: ['label', 'input', 'description', 'error'] as ('label' | 'input' | 'description' | 'error')[],
-      withAsterisk: t.bat_buoc,
+      withAsterisk: batBuoc,
       error: errors[t.ma]?.message,
       // XEM: chỉ đọc, nền xám nhạt (variant filled), chữ vẫn rõ — không dùng disabled (bị mờ).
       readOnly: xem,
@@ -270,7 +283,7 @@ function FormHoSo({ data }: { data: HoSoDonViPhanHoi }) {
               <ChonNganHang
                 key={phien}
                 label={t.nhan}
-                withAsterisk={t.bat_buoc}
+                withAsterisk={batBuoc}
                 readOnly={xem}
                 value={field.value}
                 onChange={field.onChange}
@@ -288,7 +301,7 @@ function FormHoSo({ data }: { data: HoSoDonViPhanHoi }) {
                 key={phien}
                 nhan={t.nhan}
                 nhanNgan={NGAN_HANG_CHI_NHANH[t.ma]!}
-                withAsterisk={t.bat_buoc}
+                withAsterisk={batBuoc}
                 readOnly={xem}
                 value={field.value}
                 onChange={field.onChange}
@@ -302,6 +315,7 @@ function FormHoSo({ data }: { data: HoSoDonViPhanHoi }) {
           <TextInput
             {...chung}
             inputMode={NHAP_SO.has(t.ma) ? 'numeric' : t.dinh_dang === 'email' ? 'email' : undefined}
+            maxLength={DO_DAI_TOI_DA[t.ma]}
             autoComplete="off"
           />
         )}
@@ -361,35 +375,61 @@ function FormHoSo({ data }: { data: HoSoDonViPhanHoi }) {
               </Title>
               {nhom.ma === 'ht_kt' && <GioiThieuHtKt />}
               {nhom.ma === 'ht_kt' ? (
-                // Mỗi người một hàng, cột thẳng nhau: Họ tên | SĐT | STK | Ngân hàng + Chi nhánh.
+                // Mỗi người 2 hàng, lưới 3 cột thẳng nhau giữa HT và KT:
+                // Họ tên | SĐT (HT để trống) | MST, rồi STK | Ngân hàng | Chi nhánh.
                 <Stack gap="md">
                   {HANG_HT_KT.map((hang, i) => (
                     <Stack key={hang.stk} gap={4}>
                       {i > 0 && <Divider mb="sm" />}
                       <Grid gutter="md">
-                        <Grid.Col span={{ base: 12, sm: 6, lg: 3 }}>{oNhap(truong(hang.hoTen))}</Grid.Col>
-                        {hang.sdt && <Grid.Col span={{ base: 12, sm: 6, lg: 2 }}>{oNhap(truong(hang.sdt))}</Grid.Col>}
-                        <Grid.Col span={{ base: 12, sm: 6, lg: 2 }} offset={{ base: 0, lg: hang.sdt ? 0 : 2 }}>
-                          {oNhap(truong(hang.stk))}
+                        <Grid.Col span={{ base: 12, sm: 6, lg: 4 }}>{oNhap(truong(hang.hoTen))}</Grid.Col>
+                        {hang.sdt && <Grid.Col span={{ base: 12, sm: 6, lg: 4 }}>{oNhap(truong(hang.sdt))}</Grid.Col>}
+                        <Grid.Col span={{ base: 12, sm: 6, lg: 4 }} offset={{ base: 0, lg: hang.sdt ? 0 : 4 }}>
+                          {oNhap(truong(hang.mst))}
                         </Grid.Col>
-                        <Grid.Col span={{ base: 12, lg: 5 }}>{oNhap(truong(hang.nganHang), true)}</Grid.Col>
+                        <Grid.Col span={{ base: 12, sm: 6, lg: 4 }}>{oNhap(truong(hang.stk))}</Grid.Col>
+                        <Grid.Col span={{ base: 12, lg: 8 }}>{oNhap(truong(hang.nganHang), true)}</Grid.Col>
                       </Grid>
                       <KiemTraLaiStk stk={giaTri[hang.stk]} nganHang={giaTri[hang.nganHang]} />
                     </Stack>
                   ))}
                 </Stack>
               ) : (
-                // Ô ngắn xếp lưới trên màn rộng (1 cột trên điện thoại); ô nhiều dòng chiếm cả hàng.
-                <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md" verticalSpacing="sm">
-                  {TRUONG_HO_SO.filter((t) => t.nhom === nhom.ma).map((t) => (
-                    <Stack key={t.ma} gap="xs" style={t.kieu === 'textarea' ? { gridColumn: '1 / -1' } : undefined}>
-                      {oNhap(t)}
-                      {NGAN_HANG_CUA_STK[t.ma] && (
-                        <KiemTraLaiStk stk={giaTri[t.ma]} nganHang={giaTri[NGAN_HANG_CUA_STK[t.ma]!]} />
+                <>
+                  {nhom.ma === 'hau_can' && (
+                    // XEM: ô đánh dấu không có chế độ chỉ đọc → disabled (vẫn thấy rõ đã chọn hay chưa).
+                    <Controller
+                      control={control}
+                      name="diem_hoc_truc_tiep"
+                      render={({ field }) => (
+                        <Checkbox
+                          ref={field.ref}
+                          name={field.name}
+                          checked={field.value}
+                          onChange={(e) => field.onChange(e.currentTarget.checked)}
+                          onBlur={field.onBlur}
+                          label="Trường là điểm học trực tiếp"
+                          description="Chỉ chọn khi Trường là nơi tổ chức lớp học trực tiếp"
+                          disabled={xem}
+                        />
                       )}
-                    </Stack>
-                  ))}
-                </SimpleGrid>
+                    />
+                  )}
+                  {/* Ô ngắn xếp lưới trên màn rộng (1 cột trên điện thoại); ô nhiều dòng chiếm cả hàng.
+                      Hậu cần chỉ hiện khi là điểm học trực tiếp — bỏ chọn thì ẩn, giá trị đã khai vẫn giữ. */}
+                  <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md" verticalSpacing="sm">
+                    {TRUONG_HO_SO.filter(
+                      (t) => t.nhom === nhom.ma && (t.nhom !== 'hau_can' || giaTri.diem_hoc_truc_tiep),
+                    ).map((t) => (
+                      <Stack key={t.ma} gap="xs" style={t.kieu === 'textarea' ? { gridColumn: '1 / -1' } : undefined}>
+                        {oNhap(t)}
+                        {NGAN_HANG_CUA_STK[t.ma] && (
+                          <KiemTraLaiStk stk={giaTri[t.ma]} nganHang={giaTri[NGAN_HANG_CUA_STK[t.ma]!]} />
+                        )}
+                      </Stack>
+                    ))}
+                  </SimpleGrid>
+                </>
               )}
               {/* Hộp chuyển khoản là một hàng riêng dưới lưới — đặt trong ô QHNS sẽ kéo cao cả hàng. */}
               {TRUONG_HO_SO.some((t) => t.nhom === nhom.ma && t.ma === 'ma_qhns') && (

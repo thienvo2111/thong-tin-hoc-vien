@@ -973,16 +973,26 @@ model ho_so_don_vi {
   ma_qhns          String?
   ma_nguon         String?
   ht_ho_ten        String?
+  /// MST cá nhân = số CCCD (12 chữ số)
+  ht_mst           String?  @db.VarChar(12)
   ht_so_tai_khoan  String?
   ht_ngan_hang     String?
   kt_ho_ten        String?
   kt_sdt           String?
+  /// MST cá nhân = số CCCD (12 chữ số)
+  kt_mst           String?  @db.VarChar(12)
   kt_so_tai_khoan  String?
   kt_ngan_hang     String?
   dau_moi_csvc     String?
   muc_dap_ung_csvc String?
   luu_tru          String?
   di_chuyen        String?
+  /// Phần 3 + cờ điểm học trực tiếp (chuyển từ hop_dong_boi_duong; lúc Nộp chép sang hop_dong)
+  diem_hoc_truc_tiep Boolean @default(false)
+  nguoi_nhan       String?
+  sdt_nguoi_nhan   String?
+  dia_chi_nhan     String?
+  ghi_chu_nhan     String?
   cap_nhat_boi     String?  @db.Uuid
   created_at       DateTime @default(now()) @db.Timestamptz(6)
   updated_at       DateTime @default(now()) @db.Timestamptz(6)

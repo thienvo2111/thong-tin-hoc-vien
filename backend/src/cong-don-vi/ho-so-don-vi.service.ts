@@ -36,7 +36,9 @@ export interface HoSoDonViPhanHoi {
 }
 
 export function layDuLieu(hang: ho_so_don_vi): HoSoDonViDuLieu {
-  const kq = {} as HoSoDonViDuLieu;
+  const kq = {
+    diem_hoc_truc_tiep: hang.diem_hoc_truc_tiep,
+  } as HoSoDonViDuLieu;
   for (const t of TEN_TRUONG_HO_SO) kq[t] = hang[t];
   return kq;
 }
@@ -83,7 +85,7 @@ export class HoSoDonViService {
         create: { don_vi_id: donViId, ...moi, cap_nhat_boi: user.id },
         update: { ...moi, cap_nhat_boi: user.id, updated_at: new Date() },
       });
-      // Chỉ TÊN trường — STK, họ tên là dữ liệu nhạy cảm, không ghi giá trị vào nhật ký.
+      // Chỉ TÊN trường — STK, MST (CCCD), họ tên, SĐT là dữ liệu nhạy cảm, không ghi giá trị vào nhật ký.
       await this.nhatKy.ghi({
         hanh_dong: 'cap_nhat_ho_so_don_vi',
         chi_tiet: { don_vi_id: donViId, truong_thay_doi: thayDoi },

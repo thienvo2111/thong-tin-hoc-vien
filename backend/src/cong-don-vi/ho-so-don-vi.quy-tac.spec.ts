@@ -1,6 +1,8 @@
 import {
   DON_VI_TIEP_NHAN,
   HoSoDonViDuLieu,
+  LOI_CCCD,
+  LOI_CO_DIEM_HOC,
   LOI_EMAIL,
   LOI_KIEU,
   LOI_MST,
@@ -16,6 +18,7 @@ import {
   docDauVaoHoSo,
   kiemTraHoSo,
   stkChuyenKhoan,
+  tinhTrangBanChup,
   tinhTrangHoSo,
   truongThayDoi,
 } from './ho-so-don-vi.quy-tac';
@@ -36,29 +39,80 @@ const HO_SO_DU: HoSoDonViDuLieu = {
   ma_qhns: '1234567',
   ma_nguon: '13',
   ht_ho_ten: 'Hiệu Trưởng Giả',
+  ht_mst: '079000000001',
   ht_so_tai_khoan: '1111222233334444',
   ht_ngan_hang: 'Ngân hàng Giả – CN Thử',
   kt_ho_ten: 'Kế Toán Giả',
   kt_sdt: '0900000002',
+  kt_mst: '012345678901',
   kt_so_tai_khoan: '5555666677778888',
   kt_ngan_hang: 'Ngân hàng Giả – CN Thử',
   dau_moi_csvc: null,
   muc_dap_ung_csvc: null,
   luu_tru: null,
   di_chuyen: null,
+  nguoi_nhan: 'Người Nhận Giả',
+  sdt_nguoi_nhan: '0900000003',
+  dia_chi_nhan: 'Số 1, đường Giả, xã Mẫu Thử',
+  ghi_chu_nhan: null,
+  diem_hoc_truc_tiep: false,
+};
+const HAU_CAN_DU = {
+  dau_moi_csvc: 'Đầu Mối Giả 0900000004',
+  muc_dap_ung_csvc: 'Phòng máy Giả',
+  luu_tru: 'Nhà khách Giả 0900000005',
+  di_chuyen: 'Xe khách Giả 0900000006',
 };
 
 const BAT_BUOC = TRUONG_HO_SO.filter((t) => t.bat_buoc).map((t) => t.ma);
 
 describe('TRUONG_HO_SO', () => {
-  it('có đủ 24 trường, tên duy nhất, đúng tên cột DB', () => {
-    expect(TEN_TRUONG_HO_SO).toHaveLength(24);
-    expect(new Set(TEN_TRUONG_HO_SO).size).toBe(24);
-    expect(Object.keys(HO_SO_DU).sort()).toEqual([...TEN_TRUONG_HO_SO].sort());
+  it('có đủ 30 trường chữ, tên duy nhất, đúng tên cột DB (+ cờ diem_hoc_truc_tiep)', () => {
+    expect(TEN_TRUONG_HO_SO).toHaveLength(30);
+    expect(new Set(TEN_TRUONG_HO_SO).size).toBe(30);
+    expect(Object.keys(HO_SO_DU).sort()).toEqual(
+      [...TEN_TRUONG_HO_SO, 'diem_hoc_truc_tiep'].sort(),
+    );
   });
 
-  it('Phần 1, 2, 5 bắt buộc; 4 trường hậu cần không bắt buộc', () => {
-    expect(BAT_BUOC).toHaveLength(20);
+  it('nhóm người nhận đứng ngay sau HT/KT, trước hậu cần; tên nhóm đúng', () => {
+    expect(NHOM_HO_SO.map((n) => n.ma)).toEqual([
+      'don_vi',
+      'thanh_toan',
+      'ht_kt',
+      'nguoi_nhan',
+      'hau_can',
+    ]);
+    expect(NHOM_HO_SO[3].ten).toBe(
+      'Người nhận bản giấy hợp đồng và tài liệu giấy gửi xuống Trường',
+    );
+    expect(NHOM_HO_SO[4].ten).toBe(
+      'Hậu cần cơ sở (chỉ khi Trường là điểm học trực tiếp)',
+    );
+    const nguoiNhan = TRUONG_HO_SO.filter((t) => t.nhom === 'nguoi_nhan');
+    expect(nguoiNhan.map((t) => [t.ma, t.nhan, t.bat_buoc, t.kieu])).toEqual([
+      ['nguoi_nhan', 'Người nhận', true, 'text'],
+      ['sdt_nguoi_nhan', 'SĐT người nhận', true, 'text'],
+      ['dia_chi_nhan', 'Địa chỉ nhận', true, 'textarea'],
+      ['ghi_chu_nhan', 'Ghi chú', false, 'textarea'],
+    ]);
+  });
+
+  it('gợi ý hậu cần đúng văn bản', () => {
+    const goiY = (ma: string) => TRUONG_HO_SO.find((t) => t.ma === ma)?.goi_y;
+    expect(goiY('muc_dap_ung_csvc')).toBe(
+      'Nhờ Trường cung cấp thông tin mức đáp ứng cơ sở vật chất tổ chức học trực tiếp: phòng học có wifi, số lượng chỗ ngồi đáp ứng, âm thanh, ổ cắm điện cho HV sử dụng laptop, nếu không có ổ cắm điện, nhờ Trường thông tin đến GV chuẩn bị thêm khi tham gia lớp học.',
+    );
+    expect(goiY('luu_tru')).toBe(
+      'Nhờ Trường giới thiệu điểm lưu trú gần Trường gồm tên, SĐT',
+    );
+    expect(goiY('di_chuyen')).toBe(
+      'Nhờ Trường giới thiệu phương tiện di chuyển đến Trường gồm tên, SĐT',
+    );
+  });
+
+  it('Phần 1, 2, 5 + người nhận (trừ ghi chú) bắt buộc; 4 trường hậu cần không bắt buộc mặc định', () => {
+    expect(BAT_BUOC).toHaveLength(25);
     const hauCan = TRUONG_HO_SO.filter((t) => t.nhom === 'hau_can');
     expect(hauCan.map((t) => t.ma)).toEqual([
       'dau_moi_csvc',
@@ -85,7 +139,8 @@ describe('chuanHoaHoSo', () => {
     expect(kq.ten_truong).toBe('Trường A');
     expect(kq.dia_chi).toBeNull();
     expect(kq.ma_qhns).toBeNull();
-    expect(Object.keys(kq)).toHaveLength(24);
+    expect(Object.keys(kq)).toHaveLength(31);
+    expect(kq.diem_hoc_truc_tiep).toBe(false);
   });
 
   it('SĐT bỏ dấu cách và dấu chấm', () => {
@@ -254,6 +309,60 @@ describe('kiemTraHoSo', () => {
       );
     });
   });
+
+  // MST cá nhân của Hiệu trưởng / Kế toán = số CCCD — cùng bộ ca với frontend/src/lib/hoSoDonVi.test.ts.
+  describe('MST Hiệu trưởng / Kế toán (số CCCD)', () => {
+    const MST = ['ht_mst', 'kt_mst'];
+    const moiMst = (v: string) => Object.fromEntries(MST.map((k) => [k, v]));
+
+    it('nhãn, nhóm ht_kt, bắt buộc; MST đứng sau họ tên HT và sau SĐT KT', () => {
+      const t = (ma: string) => TRUONG_HO_SO.find((x) => x.ma === ma)!;
+      expect(t('ht_mst')).toMatchObject({
+        nhan: 'MST Hiệu trưởng (số CCCD)',
+        nhom: 'ht_kt',
+        bat_buoc: true,
+      });
+      expect(t('kt_mst')).toMatchObject({
+        nhan: 'MST Kế toán (số CCCD)',
+        nhom: 'ht_kt',
+        bat_buoc: true,
+      });
+      const ds = [...TEN_TRUONG_HO_SO];
+      expect(ds.indexOf('ht_mst')).toBe(ds.indexOf('ht_ho_ten') + 1);
+      expect(ds.indexOf('kt_mst')).toBe(ds.indexOf('kt_sdt') + 1);
+    });
+
+    it.each(['012345678901', '079000000001', '012 345 678 901'])(
+      'hợp lệ: %s',
+      (v) => {
+        expect(kiemTraHoSo(moiMst(v)).loi).toEqual({});
+      },
+    );
+
+    it.each([
+      '01234567890', // 11 số
+      '0123456789012', // 13 số
+      '01234567890a',
+      'CCCD01234567',
+      '012-345-678-901',
+      '012.345.678.901',
+    ])('sai: %s → LOI_CCCD ở cả 2 ô', (v) => {
+      expect(kiemTraHoSo(moiMst(v)).loi).toEqual({
+        ht_mst: LOI_CCCD,
+        kt_mst: LOI_CCCD,
+      });
+    });
+
+    it('chuanHoaHoSo trim + bỏ mọi khoảng trắng; chỉ khoảng trắng → null', () => {
+      const kq = chuanHoaHoSo({ ht_mst: ' 012 345 678 901 ', kt_mst: '   ' });
+      expect(kq.ht_mst).toBe('012345678901');
+      expect(kq.kt_mst).toBeNull();
+    });
+
+    it('thông điệp', () => {
+      expect(LOI_CCCD).toBe('MST (số CCCD) gồm đúng 12 chữ số');
+    });
+  });
 });
 
 describe('tinhTrangHoSo', () => {
@@ -291,6 +400,66 @@ describe('tinhTrangHoSo', () => {
     expect(thieu).toEqual(['ma_qhns']);
   });
 
+  it('thiếu MST Hiệu trưởng / Kế toán → chưa đủ, theo thứ tự form', () => {
+    const { du, thieu } = tinhTrangHoSo({
+      ...HO_SO_DU,
+      ht_mst: null,
+      kt_mst: '',
+    });
+    expect(du).toBe(false);
+    expect(thieu).toEqual(['ht_mst', 'kt_mst']);
+  });
+
+  it('MST sai định dạng (11 số) → chưa đủ', () => {
+    const { du, thieu } = tinhTrangHoSo({ ...HO_SO_DU, kt_mst: '01234567890' });
+    expect(du).toBe(false);
+    expect(thieu).toEqual(['kt_mst']);
+  });
+
+  it('tick điểm học trực tiếp, hậu cần trống → thiếu đủ 4 mục hậu cần (theo thứ tự form)', () => {
+    const { du, thieu } = tinhTrangHoSo({
+      ...HO_SO_DU,
+      diem_hoc_truc_tiep: true,
+    });
+    expect(du).toBe(false);
+    expect(thieu).toEqual([
+      'dau_moi_csvc',
+      'muc_dap_ung_csvc',
+      'luu_tru',
+      'di_chuyen',
+    ]);
+  });
+
+  it('tick + đủ hậu cần → đủ; bỏ tick → hậu cần không bắt buộc (giá trị cũ vẫn giữ, không xóa)', () => {
+    expect(
+      tinhTrangHoSo({ ...HO_SO_DU, ...HAU_CAN_DU, diem_hoc_truc_tiep: true }),
+    ).toEqual({ du: true, thieu: [] });
+    expect(tinhTrangHoSo({ ...HO_SO_DU, dau_moi_csvc: 'Còn giữ' }).du).toBe(
+      true,
+    );
+    expect(
+      chuanHoaHoSo({ dau_moi_csvc: 'Còn giữ', diem_hoc_truc_tiep: false })
+        .dau_moi_csvc,
+    ).toBe('Còn giữ');
+  });
+
+  it('thiếu người nhận / SĐT người nhận sai → chưa đủ; ghi chú trống vẫn đủ', () => {
+    expect(
+      tinhTrangHoSo({ ...HO_SO_DU, nguoi_nhan: null, sdt_nguoi_nhan: '123' })
+        .thieu,
+    ).toEqual(['nguoi_nhan', 'sdt_nguoi_nhan']);
+    expect(tinhTrangHoSo({ ...HO_SO_DU, ghi_chu_nhan: null }).du).toBe(true);
+  });
+
+  it('SĐT người nhận chuẩn hóa như SĐT khác (bỏ dấu cách/chấm) và kiểm 10 số', () => {
+    expect(
+      chuanHoaHoSo({ sdt_nguoi_nhan: '0900 000.003' }).sdt_nguoi_nhan,
+    ).toBe('0900000003');
+    expect(kiemTraHoSo({ sdt_nguoi_nhan: '1900000003' }).loi).toEqual({
+      sdt_nguoi_nhan: LOI_SDT,
+    });
+  });
+
   it('ô hậu cần sai độ dài cũng làm chưa đủ', () => {
     const { du, thieu } = tinhTrangHoSo({
       ...HO_SO_DU,
@@ -298,6 +467,24 @@ describe('tinhTrangHoSo', () => {
     });
     expect(du).toBe(false);
     expect(thieu).toEqual(['luu_tru']);
+  });
+});
+
+describe('tinhTrangBanChup (M5)', () => {
+  it('bản chụp nộp trước khi có MST (không có khóa ht_mst/kt_mst) vẫn đủ', () => {
+    const { ht_mst: _ht, kt_mst: _kt, ...banChupCu } = HO_SO_DU;
+    void _ht;
+    void _kt;
+    expect(tinhTrangBanChup(banChupCu)).toEqual({ du: true, thieu: [] });
+    // Hồ sơ hiện tại (đủ khóa) thiếu MST thì vẫn là thiếu.
+    expect(tinhTrangHoSo(banChupCu).thieu).toEqual(['ht_mst', 'kt_mst']);
+  });
+
+  it('bản chụp mới có khóa MST = null → thiếu', () => {
+    expect(tinhTrangBanChup({ ...HO_SO_DU, ht_mst: null })).toEqual({
+      du: false,
+      thieu: ['ht_mst'],
+    });
   });
 });
 
@@ -353,6 +540,20 @@ describe('docDauVaoHoSo', () => {
   it('đối tượng rỗng hợp lệ', () => {
     expect(docDauVaoHoSo({})).toEqual({ duLieu: {}, loi: {} });
   });
+
+  it('cờ diem_hoc_truc_tiep: boolean / null nhận; kiểu khác → lỗi', () => {
+    expect(docDauVaoHoSo({ diem_hoc_truc_tiep: true })).toEqual({
+      duLieu: { diem_hoc_truc_tiep: true },
+      loi: {},
+    });
+    expect(docDauVaoHoSo({ diem_hoc_truc_tiep: null }).loi).toEqual({});
+    expect(docDauVaoHoSo({ diem_hoc_truc_tiep: 'co' }).loi).toEqual({
+      diem_hoc_truc_tiep: LOI_CO_DIEM_HOC,
+    });
+    expect(chuanHoaHoSo({ diem_hoc_truc_tiep: null }).diem_hoc_truc_tiep).toBe(
+      false,
+    );
+  });
 });
 
 describe('truongThayDoi', () => {
@@ -369,6 +570,20 @@ describe('truongThayDoi', () => {
   it('chỉ liệt kê tên trường thay đổi, không giá trị', () => {
     const moi = { ...HO_SO_DU, so_tai_khoan: '9999', kt_sdt: null };
     expect(truongThayDoi(HO_SO_DU, moi)).toEqual(['so_tai_khoan', 'kt_sdt']);
+  });
+
+  it('đổi MST → chỉ tên ht_mst/kt_mst (nhật ký không bao giờ có số CCCD)', () => {
+    const moi = { ...HO_SO_DU, ht_mst: '012345678902', kt_mst: null };
+    const kq = truongThayDoi(HO_SO_DU, moi);
+    expect(kq).toEqual(['ht_mst', 'kt_mst']);
+    expect(JSON.stringify(kq)).not.toContain('012345678902');
+  });
+
+  it('đổi tick điểm học → có diem_hoc_truc_tiep; chưa có hồ sơ + không tick → không đổi', () => {
+    expect(
+      truongThayDoi(HO_SO_DU, { ...HO_SO_DU, diem_hoc_truc_tiep: true }),
+    ).toEqual(['diem_hoc_truc_tiep']);
+    expect(truongThayDoi(null, chuanHoaHoSo({}))).toEqual([]);
   });
 
   it('giống hệt → rỗng', () => {

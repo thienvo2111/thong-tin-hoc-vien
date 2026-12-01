@@ -8,8 +8,8 @@ import { thongDiepLoiChung } from '@/lib/loiApi';
 import { dinhDangNgayGio } from '@/lib/ngay';
 import { BadgeHoSo, MucConThieu, ThongTinChuyenKhoan } from './HoSoDonViChung';
 
-// O4: STK cá nhân (Phần 5) che còn 4 số cuối, bấm "Hiện" mới thấy đủ.
-const STK_CA_NHAN = new Set<TruongHoSo>(['ht_so_tai_khoan', 'kt_so_tai_khoan']);
+// O4: STK và MST (số CCCD) cá nhân (Phần 5) che còn 4 số cuối, bấm "Hiện" mới thấy đủ.
+const STK_CA_NHAN = new Set<TruongHoSo>(['ht_so_tai_khoan', 'kt_so_tai_khoan', 'ht_mst', 'kt_mst']);
 
 /** Quản trị xem (chỉ đọc) Hồ sơ đơn vị của 1 trường (issue #63, ADR 0015 O3, O4). */
 export default function HoSoDonViQuanTri() {
@@ -89,6 +89,14 @@ export function NhomHoSoChiDoc({
         </Title>
         {/* Màn rộng: 2 cột; mục nhiều dòng (hậu cần) chiếm cả hàng. */}
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" verticalSpacing="xs">
+          {nhom.ma === 'hau_can' && (
+            <div style={{ gridColumn: '1 / -1' }}>
+              <Text size="xs" c="dimmed">
+                Trường là điểm học trực tiếp
+              </Text>
+              <Text>{hoSo.diem_hoc_truc_tiep ? 'Có' : 'Không'}</Text>
+            </div>
+          )}
           {TRUONG_HO_SO.filter((t) => t.nhom === nhom.ma).map((t) => (
             <Stack key={t.ma} gap="xs" style={t.kieu === 'textarea' ? { gridColumn: '1 / -1' } : undefined}>
               <DongThongTin ma={t.ma} nhan={t.nhan} giaTri={hoSo[t.ma]} />

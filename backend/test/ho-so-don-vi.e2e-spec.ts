@@ -56,13 +56,24 @@ describe('Hồ sơ đơn vị - Cổng đơn vị (e2e)', () => {
     ma_qhns: '7654321',
     ma_nguon: '13',
     ht_ho_ten: 'Hiệu Trưởng Bịa',
+    ht_mst: '079000000001',
     ht_so_tai_khoan: '9999888877776666',
     ht_ngan_hang: 'Ngân hàng Giả – CN Thử',
     kt_ho_ten: 'Kế Toán Bịa',
     kt_sdt: '0900000002',
+    kt_mst: '012345678901',
     kt_so_tai_khoan: '5555444433332222',
     kt_ngan_hang: 'Ngân hàng Giả – CN Thử',
+    nguoi_nhan: 'Người Nhận Bịa',
+    sdt_nguoi_nhan: '0900000009',
+    dia_chi_nhan: 'Số 1, đường Bịa, xã Thử',
     dau_moi_csvc: 'Đầu Mối Bịa 0900000003',
+  };
+  const HAU_CAN_DU = {
+    dau_moi_csvc: 'Đầu Mối Bịa 0900000003',
+    muc_dap_ung_csvc: 'Phòng máy Bịa',
+    luu_tru: 'Nhà khách Bịa 0900000004',
+    di_chuyen: 'Xe khách Bịa 0900000005',
   };
 
   async function dangNhap(ten_dang_nhap: string) {
@@ -212,7 +223,7 @@ describe('Hồ sơ đơn vị - Cổng đơn vị (e2e)', () => {
       expect(res.body.don_vi).toEqual({ id: ids.tA, ten: ten.tA });
       expect(res.body.ho_so).toBeNull();
       expect(res.body.tinh_trang.du).toBe(false);
-      expect(res.body.tinh_trang.so_thieu).toBe(20);
+      expect(res.body.tinh_trang.so_thieu).toBe(25);
       expect(res.body.chuyen_khoan).toBeNull();
       expect(res.body.goi_y).toEqual({ ten_truong: ten.tA });
     });
@@ -231,14 +242,20 @@ describe('Hồ sơ đơn vị - Cổng đơn vị (e2e)', () => {
         'ma_qhns',
         'ma_nguon',
         'ht_ho_ten',
+        'ht_mst',
         'ht_so_tai_khoan',
         'ht_ngan_hang',
         'kt_ho_ten',
         'kt_sdt',
+        'kt_mst',
         'kt_so_tai_khoan',
         'kt_ngan_hang',
+        'nguoi_nhan',
+        'sdt_nguoi_nhan',
+        'dia_chi_nhan',
       ]);
-      expect(res.body.tinh_trang.so_thieu).toBe(14);
+      expect(res.body.tinh_trang.so_thieu).toBe(19);
+      expect(res.body.ho_so.diem_hoc_truc_tiep).toBe(false);
       expect(res.body.chuyen_khoan).toBeNull();
       const db = await hang(ids.tA);
       expect(db?.cap_nhat_boi).toBe(nd.truongA);
@@ -263,6 +280,8 @@ describe('Hồ sơ đơn vị - Cổng đơn vị (e2e)', () => {
       expect(res.body.ho_so.sdt_dai_dien).toBe('0900000001');
       expect(res.body.ho_so.ten_truong).toBe(DU.ten_truong);
       expect(res.body.ho_so.ht_so_tai_khoan).toBe(DU.ht_so_tai_khoan);
+      expect(res.body.ho_so.ht_mst).toBe(DU.ht_mst);
+      expect(res.body.ho_so.kt_mst).toBe(DU.kt_mst);
       expect(res.body.ho_so.luu_tru).toBeNull();
       expect(typeof res.body.ho_so.updated_at).toBe('string');
       expect(res.body.tinh_trang.du).toBe(true);
@@ -367,6 +386,46 @@ describe('Hồ sơ đơn vị - Cổng đơn vị (e2e)', () => {
       ]);
     });
 
+    // MST cá nhân HT/KT = số CCCD, đúng 12 chữ số.
+    it.each([
+      ['ht_mst', '01234567890'],
+      ['kt_mst', '0123456789012'],
+      ['ht_mst', '01234567890a'],
+      ['kt_mst', '012-345-678-901'],
+    ])('MST sai %s=%s → 400 đúng tên cột', async (field, v) => {
+      const f = await loi400({ [field]: v }, field);
+      expect(f).toEqual([
+        { field, message: 'MST (số CCCD) gồm đúng 12 chữ số' },
+      ]);
+    });
+
+    it('thiếu MST HT/KT → lưu được (nháp) nhưng chưa đủ, thiếu đúng 2 mục', async () => {
+      const { ht_mst: _ht, kt_mst: _kt, ...khongMst } = DU;
+      void _ht;
+      void _kt;
+      const res = await put(token.truongA, khongMst).expect(200);
+      expect(res.body.ho_so.ht_mst).toBeNull();
+      expect(res.body.ho_so.kt_mst).toBeNull();
+      expect(res.body.tinh_trang).toEqual({
+        du: false,
+        thieu: ['ht_mst', 'kt_mst'],
+        so_thieu: 2,
+      });
+      await put(token.truongA, DU).expect(200);
+      truocKhi = await hang(ids.tA);
+    });
+
+    it('MST có khoảng trắng → nhận, lưu đã bỏ khoảng trắng (giữ số 0 đầu)', async () => {
+      const res = await put(token.truongA, {
+        ...DU,
+        ht_mst: ' 012 345 678 901 ',
+      }).expect(200);
+      expect(res.body.ho_so.ht_mst).toBe('012345678901');
+      expect((await hang(ids.tA))?.ht_mst).toBe('012345678901');
+      await put(token.truongA, DU).expect(200);
+      truocKhi = await hang(ids.tA);
+    });
+
     it('STK có khoảng trắng / dấu chấm → nhận, lưu đã bỏ khoảng trắng', async () => {
       const res = await put(token.truongA, {
         ...DU,
@@ -406,6 +465,66 @@ describe('Hồ sơ đơn vị - Cổng đơn vị (e2e)', () => {
     });
   });
 
+  describe('Người nhận bản giấy hợp đồng + điểm học trực tiếp', () => {
+    it('SĐT người nhận sai → 400; cờ điểm học không phải boolean → 400', async () => {
+      const r1 = await put(token.truongA, {
+        ...DU,
+        sdt_nguoi_nhan: '12345',
+      }).expect(400);
+      expect(r1.body.error.fields).toEqual([
+        { field: 'sdt_nguoi_nhan', message: 'SĐT gồm 10 số, bắt đầu bằng 0' },
+      ]);
+      const r2 = await put(token.truongA, {
+        ...DU,
+        diem_hoc_truc_tiep: 'co',
+      }).expect(400);
+      expect(r2.body.error.fields).toEqual([
+        { field: 'diem_hoc_truc_tiep', message: 'Phải là true hoặc false' },
+      ]);
+    });
+
+    it('thiếu người nhận → chưa đủ; ghi chú tùy chọn; SĐT bỏ dấu cách', async () => {
+      const res = await put(token.truongA, {
+        ...DU,
+        dia_chi_nhan: '',
+        sdt_nguoi_nhan: '0900 000.009',
+      }).expect(200);
+      expect(res.body.ho_so.sdt_nguoi_nhan).toBe('0900000009');
+      expect(res.body.ho_so.ghi_chu_nhan).toBeNull();
+      expect(res.body.tinh_trang.thieu).toEqual(['dia_chi_nhan']);
+      await put(token.truongA, DU).expect(200);
+    });
+
+    it('tick điểm học, hậu cần thiếu → thiếu đúng 3 mục hậu cần; đủ → đủ; bỏ tick → đủ, giá trị hậu cần vẫn giữ', async () => {
+      const r1 = await put(token.truongA, {
+        ...DU,
+        diem_hoc_truc_tiep: true,
+      }).expect(200);
+      expect(r1.body.ho_so.diem_hoc_truc_tiep).toBe(true);
+      expect(r1.body.tinh_trang.thieu).toEqual([
+        'muc_dap_ung_csvc',
+        'luu_tru',
+        'di_chuyen',
+      ]);
+      const r2 = await put(token.truongA, {
+        ...DU,
+        ...HAU_CAN_DU,
+        diem_hoc_truc_tiep: true,
+      }).expect(200);
+      expect(r2.body.tinh_trang).toEqual({ du: true, thieu: [], so_thieu: 0 });
+      const r3 = await put(token.truongA, {
+        ...DU,
+        ...HAU_CAN_DU,
+        diem_hoc_truc_tiep: false,
+      }).expect(200);
+      expect(r3.body.ho_so.diem_hoc_truc_tiep).toBe(false);
+      expect(r3.body.ho_so.luu_tru).toBe(HAU_CAN_DU.luu_tru);
+      expect(r3.body.tinh_trang.du).toBe(true);
+      expect((await hang(ids.tA))?.diem_hoc_truc_tiep).toBe(false);
+      await put(token.truongA, DU).expect(200);
+    });
+  });
+
   describe('Phạm vi: trường chỉ thấy/sửa hồ sơ của mình', () => {
     it('B lưu hồ sơ của B; A và B mỗi bên chỉ đọc được của mình', async () => {
       await put(token.truongB, {
@@ -431,6 +550,7 @@ describe('Hồ sơ đơn vị - Cổng đơn vị (e2e)', () => {
         .expect(200);
       expect(a.body.don_vi).toEqual({ id: ids.tA, ten: ten.tA });
       expect(a.body.ho_so.kt_so_tai_khoan).toBe(DU.kt_so_tai_khoan);
+      expect(a.body.ho_so.kt_mst).toBe(DU.kt_mst);
       expect(a.body.chuyen_khoan.stk).toBe('HCMUE7654321');
       const b = await http()
         .get(`${URL}/${ids.tB}`)
@@ -502,13 +622,23 @@ describe('Hồ sơ đơn vị - Cổng đơn vị (e2e)', () => {
         DU.so_tai_khoan,
         DU.ht_so_tai_khoan,
         DU.kt_so_tai_khoan,
+        DU.ht_mst,
+        DU.kt_mst,
         DU.ht_ho_ten,
         DU.kt_ho_ten,
         DU.ma_qhns,
+        DU.nguoi_nhan,
+        DU.sdt_nguoi_nhan,
+        DU.dia_chi_nhan,
         'HCMUE',
       ]) {
         expect(json).not.toContain(v);
       }
+      // Đổi tick điểm học ghi đúng tên cờ.
+      const tenDoi = rows.flatMap(
+        (r) => (r.chi_tiet as { truong_thay_doi: string[] }).truong_thay_doi,
+      );
+      expect(tenDoi).toContain('diem_hoc_truc_tiep');
     });
 
     it('PUT không thay đổi gì → 200, không thêm dòng nhật ký', async () => {
@@ -532,6 +662,7 @@ describe('Hồ sơ đơn vị - Cổng đơn vị (e2e)', () => {
     const tenCot = cot.map((c) => c.column_name);
     expect(tenCot).toContain('ma_qhns');
     expect(tenCot.filter((c) => /chuyen_khoan|hcmue/i.test(c))).toEqual([]);
-    expect(tenCot).toHaveLength(24 + 4);
+    expect(tenCot).toHaveLength(30 + 5);
+    expect(tenCot).toEqual(expect.arrayContaining(['ht_mst', 'kt_mst']));
   });
 });

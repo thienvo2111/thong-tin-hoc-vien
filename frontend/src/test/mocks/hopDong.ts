@@ -8,8 +8,7 @@ import type {
   MaLyDoChanNop,
 } from '@/api/hopDong';
 import { cheStk } from '@/lib/hoSoDonVi';
-import { kiemTraPhan3, type NhapHopDong } from '@/lib/hopDong';
-import { MAU_SDT } from '@/lib/hoSoDonVi';
+import { kiemTraNhapHopDong, type NhapHopDong } from '@/lib/hopDong';
 import { hoSoMau } from './hoSoDonVi';
 
 // Issue #64: hợp đồng (Cổng đơn vị) — CSDL giả, reset sau mỗi test (setup.ts). Mọi giá trị đều BỊA.
@@ -20,8 +19,6 @@ export const LY_DO: Record<MaLyDoChanNop, string> = {
   danh_sach_chua_xac_nhan: 'Danh sách chưa được xác nhận',
   chua_co_don_gia: 'Đợt chưa có đơn giá — chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh cập nhật',
   ho_so_chua_du: 'Hồ sơ đơn vị còn thiếu 3 mục',
-  thieu_hau_can: 'Trường là điểm học trực tiếp: cần khai đủ mục Hậu cần cơ sở trong Hồ sơ đơn vị',
-  phan_3_chua_du: 'Phần 3 (người nhận bản giấy hợp đồng) còn thiếu hoặc sai',
   thieu_so_qd: 'Hợp đồng từ 50.000.000 đ cần số QĐ chỉ định thầu',
   thieu_ngay_qd: 'Hợp đồng từ 50.000.000 đ cần ngày QĐ chỉ định thầu',
   dot_chua_cau_hinh_ngay_qd: 'Đợt chưa cấu hình khoảng ngày QĐ — chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh',
@@ -32,7 +29,7 @@ export const lyDo = (...ma: MaLyDoChanNop[]): LyDoChanNop[] => ma.map((m) => ({ 
 
 /** Mặc định: chưa nộp, dưới ngưỡng Phần 4, còn 2 lý do chặn. */
 export function hopDongMau(p: Partial<HopDongPhanHoi> = {}): HopDongPhanHoi {
-  const ly_do_chan = p.ly_do_chan ?? lyDo('danh_sach_chua_xac_nhan', 'phan_3_chua_du');
+  const ly_do_chan = p.ly_do_chan ?? lyDo('danh_sach_chua_xac_nhan', 'ho_so_chua_du');
   return {
     dot: {
       id: 'dot-hsg-1',
@@ -210,15 +207,15 @@ const hetHan = (hd: HopDongPhanHoi) =>
     `Đã hết hạn ngày ${hd.han_hieu_luc_ngay.split('-').reverse().join('/')} — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gia hạn`,
   );
 
-const MA_PHAN_3_4: MaLyDoChanNop[] = ['phan_3_chua_du', 'thieu_so_qd', 'thieu_ngay_qd'];
+const MA_PHAN_4: MaLyDoChanNop[] = ['thieu_so_qd', 'thieu_ngay_qd'];
+/** Phần 3 + điểm học khai ở Hồ sơ đơn vị — PUT hợp đồng gửi các khóa này → 400 (như backend). */
+const KHOA_KHAI_O_HO_SO = ['nguoi_nhan', 'sdt_nguoi_nhan', 'dia_chi_nhan', 'ghi_chu', 'diem_hoc_truc_tiep'];
+const LOI_KHAI_O_HO_SO = 'Người nhận bản giấy hợp đồng và điểm học trực tiếp khai ở Hồ sơ đơn vị';
 
-/** Bản rút gọn lyDoChanNop của backend: tính lại phần phụ thuộc Phần 3–4 sau khi lưu nháp. */
+/** Bản rút gọn lyDoChanNop của backend: tính lại phần phụ thuộc Phần 4 sau khi lưu nháp. */
 function tinhLaiLyDo(hd: HopDongPhanHoi, nhap: NhapHopDong): LyDoChanNop[] {
-  const giu = hd.ly_do_chan.filter((l) => !MA_PHAN_3_4.includes(l.ma));
+  const giu = hd.ly_do_chan.filter((l) => !MA_PHAN_4.includes(l.ma));
   const them: MaLyDoChanNop[] = [];
-  if (trong(nhap.nguoi_nhan) || trong(nhap.dia_chi_nhan) || !MAU_SDT.test(nhap.sdt_nguoi_nhan ?? '')) {
-    them.push('phan_3_chua_du');
-  }
   if (hd.can_phan_4 && trong(nhap.so_qd)) them.push('thieu_so_qd');
   if (hd.can_phan_4 && trong(nhap.ngay_qd)) them.push('thieu_ngay_qd');
   return [...giu, ...lyDo(...them)];
@@ -242,19 +239,17 @@ export const hopDongHandlers = [
     }
     if (hd.da_het_han) return hetHan(hd);
     const nhap = (await request.json()) as NhapHopDong;
-    const fields = Object.entries(kiemTraPhan3(nhap).loi).map(([field, message]) => ({ field, message }));
+    const fields = [
+      ...Object.keys(nhap)
+        .filter((k) => KHOA_KHAI_O_HO_SO.includes(k))
+        .map((field) => ({ field, message: LOI_KHAI_O_HO_SO })),
+      ...Object.entries(kiemTraNhapHopDong(nhap).loi).map(([field, message]) => ({ field, message })),
+    ];
     if (fields.length) return loi(400, 'VALIDATION_ERROR', 'Thông tin hợp đồng chưa hợp lệ', fields);
     const ly_do_chan = tinhLaiLyDo(hd, nhap);
     dbHopDong.truong[dotId] = {
       ...hd,
-      phan_3: {
-        nguoi_nhan: nhap.nguoi_nhan,
-        sdt_nguoi_nhan: nhap.sdt_nguoi_nhan,
-        dia_chi_nhan: nhap.dia_chi_nhan,
-        ghi_chu: nhap.ghi_chu,
-      },
       phan_4: { so_qd: nhap.so_qd, ngay_qd: nhap.ngay_qd },
-      diem_hoc_truc_tiep: nhap.diem_hoc_truc_tiep,
       ly_do_chan,
       co_the_nop: ly_do_chan.length === 0,
     };

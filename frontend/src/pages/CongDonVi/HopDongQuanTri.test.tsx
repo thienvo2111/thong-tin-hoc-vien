@@ -47,7 +47,8 @@ describe('Quản trị xem hợp đồng (/quan-tri/hop-dong/:dotId/:donViId)', 
     expect(
       within(tt).getByText(/Nộp lúc 20\/11\/2026 10:04 bởi Tài Khoản Trường Bịa \(truong-bia@mau\.test\)/),
     ).toBeInTheDocument();
-    expect(screen.getByText('Người Nhận Bịa')).toBeInTheDocument();
+    // Phần 3 (giá trị lúc nộp) + nhóm người nhận trong bản chụp hồ sơ.
+    expect(screen.getAllByText('Người Nhận Bịa').length).toBeGreaterThan(0);
     expect(screen.getByRole('heading', { name: 'Hồ sơ đơn vị (bản chụp lúc nộp)' })).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     // STK Phần 2 của trường không che; STK cá nhân (Phần 5) che còn 4 số cuối.
@@ -57,6 +58,12 @@ describe('Quản trị xem hợp đồng (/quan-tri/hop-dong/:dotId/:donViId)', 
     await userEvent.click(screen.getByRole('button', { name: 'Hiện STK Hiệu trưởng' }));
     expect(screen.getByText('9999888877776666')).toBeInTheDocument();
     expect(screen.queryByText('5555444433332222')).not.toBeInTheDocument();
+    // MST cá nhân (số CCCD) trong bản chụp cũng che, "Hiện" mới thấy đủ.
+    expect(screen.getByText('••••••••0001')).toBeInTheDocument();
+    expect(screen.queryByText('079000000001')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Hiện MST Hiệu trưởng (số CCCD)' }));
+    expect(screen.getByText('079000000001')).toBeInTheDocument();
+    expect(screen.queryByText('012345678901')).not.toBeInTheDocument();
   });
 
   it('chưa nộp: hồ sơ hiện tại + lý do chặn, không có nút Mở lại', async () => {

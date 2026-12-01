@@ -1,21 +1,16 @@
 import { z } from 'zod';
-import { chuanHoaNhapHopDong, kiemTraPhan3, type NhapHopDong } from '@/lib/hopDong';
+import { chuanHoaNhapHopDong, kiemTraNhapHopDong, type NhapHopDong } from '@/lib/hopDong';
 import { ngaySangChuoi } from '@/lib/ngayLich';
 
-// Issue #64: form Phần 3–4 hợp đồng. Chỉ chặn lỗi ĐỊNH DẠNG / độ dài (cùng quy tắc với backend);
+// Issue #64: form Phần 4 hợp đồng (Phần 3 + điểm học khai ở Hồ sơ đơn vị). Chỉ chặn lỗi ĐỊNH DẠNG / độ dài (cùng quy tắc với backend);
 // ô bắt buộc để trống vẫn lưu nháp được (ADR 0015 X4) — điều kiện Nộp do backend trả ly_do_chan.
 export const hopDongSchema = z
   .object({
-    nguoi_nhan: z.string(),
-    sdt_nguoi_nhan: z.string(),
-    dia_chi_nhan: z.string(),
-    ghi_chu: z.string(),
     so_qd: z.string(),
     ngay_qd: z.date().nullable(),
-    diem_hoc_truc_tiep: z.boolean(),
   })
   .superRefine((v, ctx) => {
-    const { loi } = kiemTraPhan3(formSangNhap(v));
+    const { loi } = kiemTraNhapHopDong(formSangNhap(v));
     for (const [field, message] of Object.entries(loi)) {
       ctx.addIssue({ code: 'custom', path: [field], message });
     }

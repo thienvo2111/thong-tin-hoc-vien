@@ -4,9 +4,10 @@ import {
   canPhan4,
   chuanHoaNhapHopDong,
   docDauVaoHopDong,
-  kiemTraPhan3,
+  kiemTraNhapHopDong,
   lyDoChanNop,
   ngayHienThi,
+  thongTinNhanTuHoSo,
   truongHopDongThayDoi,
 } from './quy-tac-hop-dong';
 import { HoSoDonViDuLieu, TEN_TRUONG_HO_SO } from './ho-so-don-vi.quy-tac';
@@ -32,12 +33,18 @@ const HO_SO_DU: HoSoDonViDuLieu = {
   ma_qhns: '7654321',
   ma_nguon: '13',
   ht_ho_ten: 'HT Bịa',
+  ht_mst: '012345678901',
   ht_so_tai_khoan: '1111222233',
   ht_ngan_hang: 'NH Giả',
   kt_ho_ten: 'KT Bịa',
   kt_sdt: '0900000002',
+  kt_mst: '079000000001',
   kt_so_tai_khoan: '2222333344',
   kt_ngan_hang: 'NH Giả',
+  nguoi_nhan: 'Người Nhận Bịa',
+  sdt_nguoi_nhan: '0900000009',
+  dia_chi_nhan: 'Số 1, đường Bịa, xã Thử, tỉnh Giả',
+  diem_hoc_truc_tiep: false,
 };
 const HAU_CAN = {
   dau_moi_csvc: 'Đầu mối Bịa 0900000003',
@@ -54,12 +61,6 @@ function nguCanh(them: Partial<NguCanhNop> = {}): NguCanhNop {
     donGia: 10_000_000,
     giaTri: 10_000_000,
     hoSo: HO_SO_DU,
-    diemHocTrucTiep: false,
-    phan3: {
-      nguoi_nhan: 'Người Nhận Bịa',
-      sdt_nguoi_nhan: '0900000009',
-      dia_chi_nhan: 'Số 1, đường Bịa, xã Thử, tỉnh Giả',
-    },
     phan4: { so_qd: null, ngay_qd: null },
     qdTu: '2026-11-01',
     qdDen: '2026-11-30',
@@ -90,41 +91,20 @@ describe('canPhan4 (S5)', () => {
   });
 });
 
-describe('kiemTraPhan3 (X4 — chỉ lỗi định dạng)', () => {
+describe('kiemTraNhapHopDong (X4 — chỉ lỗi định dạng Phần 4)', () => {
   it('trống hết → không lỗi (nháp được)', () => {
-    expect(kiemTraPhan3({})).toEqual({ loi: {} });
+    expect(kiemTraNhapHopDong({})).toEqual({ loi: {} });
   });
-  it('SĐT sai → thông báo SĐT', () => {
-    expect(kiemTraPhan3({ sdt_nguoi_nhan: '123' }).loi).toEqual({
-      sdt_nguoi_nhan: 'SĐT gồm 10 số, bắt đầu bằng 0',
-    });
-  });
-  it('độ dài: người nhận 256, địa chỉ 2001, số QĐ 101 → lỗi; đúng biên → hợp lệ', () => {
-    expect(
-      kiemTraPhan3({
-        nguoi_nhan: 'a'.repeat(256),
-        dia_chi_nhan: 'a'.repeat(2001),
-        ghi_chu: 'a'.repeat(2001),
-        so_qd: 'a'.repeat(101),
-      }).loi,
-    ).toEqual({
-      nguoi_nhan: 'Tối đa 255 ký tự',
-      dia_chi_nhan: 'Tối đa 2000 ký tự',
-      ghi_chu: 'Tối đa 2000 ký tự',
+  it('độ dài: số QĐ 101 → lỗi; 100 → hợp lệ', () => {
+    expect(kiemTraNhapHopDong({ so_qd: 'a'.repeat(101) }).loi).toEqual({
       so_qd: 'Tối đa 100 ký tự',
     });
-    expect(
-      kiemTraPhan3({
-        nguoi_nhan: 'a'.repeat(255),
-        dia_chi_nhan: 'a'.repeat(2000),
-        so_qd: 'a'.repeat(100),
-      }).loi,
-    ).toEqual({});
+    expect(kiemTraNhapHopDong({ so_qd: 'a'.repeat(100) }).loi).toEqual({});
   });
   it.each(['2026-02-30', '15/11/2026', '2026-1-5'])(
     'ngày QĐ "%s" sai → lỗi',
     (v) => {
-      expect(kiemTraPhan3({ ngay_qd: v }).loi).toEqual({
+      expect(kiemTraNhapHopDong({ ngay_qd: v }).loi).toEqual({
         ngay_qd: 'Ngày QĐ phải là ngày dạng YYYY-MM-DD',
       });
     },
@@ -132,33 +112,37 @@ describe('kiemTraPhan3 (X4 — chỉ lỗi định dạng)', () => {
 });
 
 describe('chuanHoaNhapHopDong / docDauVaoHopDong / truongHopDongThayDoi', () => {
-  it('trim, trống → null, SĐT bỏ dấu cách/chấm, khóa vắng → null/false', () => {
-    expect(
-      chuanHoaNhapHopDong({
-        nguoi_nhan: '  Người Bịa ',
-        sdt_nguoi_nhan: '0900 000.009',
-        ghi_chu: '   ',
-      }),
-    ).toEqual({
+  it('trim, trống → null, khóa vắng → null; chỉ có Phần 4', () => {
+    expect(chuanHoaNhapHopDong({ so_qd: '  12/QĐ ', ngay_qd: '   ' })).toEqual({
+      so_qd: '12/QĐ',
+      ngay_qd: null,
+    });
+  });
+  it('Phần 3 / điểm học gửi vào PUT hợp đồng → lỗi "khai ở Hồ sơ đơn vị" theo từng khóa', () => {
+    const { duLieu, loi } = docDauVaoHopDong({
       nguoi_nhan: 'Người Bịa',
       sdt_nguoi_nhan: '0900000009',
-      dia_chi_nhan: null,
+      dia_chi_nhan: 'Địa chỉ Bịa',
       ghi_chu: null,
-      so_qd: null,
-      ngay_qd: null,
-      diem_hoc_truc_tiep: false,
+      diem_hoc_truc_tiep: true,
+      so_qd: '1',
     });
+    const thongDiep =
+      'Người nhận bản giấy hợp đồng và điểm học trực tiếp khai ở Hồ sơ đơn vị';
+    expect(loi).toEqual({
+      nguoi_nhan: thongDiep,
+      sdt_nguoi_nhan: thongDiep,
+      dia_chi_nhan: thongDiep,
+      ghi_chu: thongDiep,
+      diem_hoc_truc_tiep: thongDiep,
+    });
+    expect(duLieu).toEqual({ so_qd: '1' });
   });
   it('khóa lạ, kiểu sai → lỗi theo khóa; không phải đối tượng → lỗi body', () => {
     expect(
-      docDauVaoHopDong({
-        nguoi_nhan: 1,
-        diem_hoc_truc_tiep: 'co',
-        trang_thai_hop_dong: 'da_nop',
-      }).loi,
+      docDauVaoHopDong({ so_qd: 1, trang_thai_hop_dong: 'da_nop' }).loi,
     ).toEqual({
-      nguoi_nhan: 'Phải là chuỗi ký tự',
-      diem_hoc_truc_tiep: 'Phải là true hoặc false',
+      so_qd: 'Phải là chuỗi ký tự',
       trang_thai_hop_dong: 'Trường không hợp lệ',
     });
     expect(docDauVaoHopDong([]).loi).toEqual({
@@ -166,16 +150,31 @@ describe('chuanHoaNhapHopDong / docDauVaoHopDong / truongHopDongThayDoi', () => 
     });
   });
   it('chỉ trả TÊN khóa đổi', () => {
-    const cu = chuanHoaNhapHopDong({ nguoi_nhan: 'A' });
-    const moi = chuanHoaNhapHopDong({
-      nguoi_nhan: 'A',
-      so_qd: '1',
+    const cu = chuanHoaNhapHopDong({ so_qd: 'A' });
+    const moi = chuanHoaNhapHopDong({ so_qd: 'A', ngay_qd: '2026-11-15' });
+    expect(truongHopDongThayDoi(cu, moi)).toEqual(['ngay_qd']);
+  });
+  it('thongTinNhanTuHoSo: chép Phần 3 + điểm học từ hồ sơ (ghi_chu_nhan → ghi_chu); null → trống', () => {
+    expect(
+      thongTinNhanTuHoSo({
+        ...HO_SO_DU,
+        ghi_chu_nhan: 'Gọi trước Bịa',
+        diem_hoc_truc_tiep: true,
+      }),
+    ).toEqual({
+      nguoi_nhan: 'Người Nhận Bịa',
+      sdt_nguoi_nhan: '0900000009',
+      dia_chi_nhan: 'Số 1, đường Bịa, xã Thử, tỉnh Giả',
+      ghi_chu: 'Gọi trước Bịa',
       diem_hoc_truc_tiep: true,
     });
-    expect(truongHopDongThayDoi(cu, moi)).toEqual([
-      'so_qd',
-      'diem_hoc_truc_tiep',
-    ]);
+    expect(thongTinNhanTuHoSo(null)).toEqual({
+      nguoi_nhan: null,
+      sdt_nguoi_nhan: null,
+      dia_chi_nhan: null,
+      ghi_chu: null,
+      diem_hoc_truc_tiep: false,
+    });
   });
   it('ngayHienThi không lệch múi giờ', () => {
     expect(ngayHienThi('2026-11-01')).toBe('01/11/2026');
@@ -288,24 +287,33 @@ describe('lyDoChanNop (X4, S4, S5, S6, M5)', () => {
     ]);
   });
 
-  it('chưa khai hồ sơ (null) → thiếu đủ 20 mục bắt buộc', () => {
+  it('chưa khai hồ sơ (null) → thiếu đủ 25 mục bắt buộc', () => {
     expect(lyDoChanNop(nguCanh({ hoSo: null }))).toEqual([
-      { ma: 'ho_so_chua_du', thong_diep: 'Hồ sơ đơn vị còn thiếu 20 mục' },
+      { ma: 'ho_so_chua_du', thong_diep: 'Hồ sơ đơn vị còn thiếu 25 mục' },
     ]);
   });
 
-  it('điểm học trực tiếp, thiếu 1 mục hậu cần → thieu_hau_can', () => {
-    const hoSo = { ...HO_SO_DU, ...HAU_CAN, di_chuyen: '  ' };
-    expect(ma(nguCanh({ diemHocTrucTiep: true, hoSo }))).toEqual([
-      'thieu_hau_can',
+  it('điểm học trực tiếp (tick trong hồ sơ), thiếu 1 mục hậu cần → ho_so_chua_du 1 mục', () => {
+    const hoSo = {
+      ...HO_SO_DU,
+      ...HAU_CAN,
+      di_chuyen: '  ',
+      diem_hoc_truc_tiep: true,
+    };
+    expect(lyDoChanNop(nguCanh({ hoSo }))).toEqual([
+      { ma: 'ho_so_chua_du', thong_diep: 'Hồ sơ đơn vị còn thiếu 1 mục' },
     ]);
   });
 
-  it('điểm học trực tiếp, đủ hậu cần → nộp được; không phải điểm học → không xét hậu cần', () => {
+  it('điểm học trực tiếp, đủ hậu cần → nộp được; không tick → không xét hậu cần', () => {
     expect(
-      ma(nguCanh({ diemHocTrucTiep: true, hoSo: { ...HO_SO_DU, ...HAU_CAN } })),
+      ma(
+        nguCanh({
+          hoSo: { ...HO_SO_DU, ...HAU_CAN, diem_hoc_truc_tiep: true },
+        }),
+      ),
     ).toEqual([]);
-    expect(ma(nguCanh({ diemHocTrucTiep: false, hoSo: HO_SO_DU }))).toEqual([]);
+    expect(ma(nguCanh({ hoSo: { ...HO_SO_DU, di_chuyen: null } }))).toEqual([]);
   });
 
   it.each([
@@ -313,13 +321,9 @@ describe('lyDoChanNop (X4, S4, S5, S6, M5)', () => {
     ['thiếu SĐT', { sdt_nguoi_nhan: null }],
     ['SĐT sai', { sdt_nguoi_nhan: '1900000000' }],
     ['thiếu địa chỉ', { dia_chi_nhan: '   ' }],
-  ])('Phần 3 %s → phan_3_chua_du', (_, sua) => {
-    const ctx = nguCanh();
-    expect(lyDoChanNop({ ...ctx, phan3: { ...ctx.phan3, ...sua } })).toEqual([
-      {
-        ma: 'phan_3_chua_du',
-        thong_diep: 'Phần 3 (người nhận bản giấy hợp đồng) còn thiếu hoặc sai',
-      },
+  ])('người nhận trong hồ sơ %s → ho_so_chua_du', (_, sua) => {
+    expect(lyDoChanNop(nguCanh({ hoSo: { ...HO_SO_DU, ...sua } }))).toEqual([
+      { ma: 'ho_so_chua_du', thong_diep: 'Hồ sơ đơn vị còn thiếu 1 mục' },
     ]);
   });
 
@@ -395,23 +399,19 @@ describe('lyDoChanNop (X4, S4, S5, S6, M5)', () => {
 
   it('nhiều lý do → đúng thứ tự hiển thị', () => {
     expect(
-      ma({
-        ...nguCanh({
+      ma(
+        nguCanh({
           trangThaiDanhSach: 'cho_xac_nhan',
           hoSo: null,
-          diemHocTrucTiep: true,
           giaTri: 60_000_000,
           qdTu: null,
           qdDen: null,
           phan4: { so_qd: null, ngay_qd: null },
         }),
-        phan3: { nguoi_nhan: null, sdt_nguoi_nhan: null, dia_chi_nhan: null },
-      }),
+      ),
     ).toEqual([
       'danh_sach_chua_xac_nhan',
       'ho_so_chua_du',
-      'thieu_hau_can',
-      'phan_3_chua_du',
       'thieu_so_qd',
       'thieu_ngay_qd',
       'dot_chua_cau_hinh_ngay_qd',

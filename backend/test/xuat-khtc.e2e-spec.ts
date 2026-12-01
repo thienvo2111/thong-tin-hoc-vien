@@ -39,6 +39,8 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
   let dot2 = '';
   let dotRong = '';
 
+  // MST cá nhân (số CCCD) bịa, có số 0 đầu để kiểm ô Text.
+  const MST = { HT: '012345678901', KT: '079000000001' };
   const hoSo = (chu: string, qhns: string) => ({
     ten_truong: `Trường ${chu} Bịa Theo Hồ Sơ`,
     dia_chi: `Ấp Bịa ${chu}, xã Thử, tỉnh Giả`,
@@ -54,9 +56,11 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
     ma_qhns: qhns,
     ma_nguon: '013',
     ht_ho_ten: `Hiệu Trưởng ${chu} Bịa`,
+    ht_mst: MST.HT,
     ht_ngan_hang: `Ngân hàng Giả – CN ${chu}`,
     kt_ho_ten: `Kế Toán ${chu} Bịa`,
     kt_sdt: '0900000102',
+    kt_mst: MST.KT,
     kt_ngan_hang: `Ngân hàng Giả – CN ${chu} KT`,
   });
   const STK = {
@@ -87,11 +91,12 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
     ht_so_tai_khoan: STK.C_HT,
     kt_so_tai_khoan: STK.C_KT,
   };
+  /** Người nhận bản giấy hợp đồng — khai ở Hồ sơ đơn vị, lúc Nộp chép sang hợp đồng. */
   const PHAN_3 = (chu: string) => ({
     nguoi_nhan: `Người Nhận ${chu} Bịa`,
     sdt_nguoi_nhan: '0900000109',
     dia_chi_nhan: `Số 1, đường Bịa ${chu}, xã Thử, tỉnh Giả`,
-    ghi_chu: null,
+    ghi_chu_nhan: null,
   });
 
   const http = () => request(app.getHttpServer());
@@ -269,10 +274,10 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
     });
     await prisma.ho_so_don_vi.create({ data: { don_vi_id: tr.C, ...HO_SO_C } });
 
-    // Luồng thật: trường khai hồ sơ, Phần 3 (+ Phần 4 tùy chọn, điểm học trực tiếp), Nộp.
+    // Luồng thật: trường khai hồ sơ (gồm người nhận, điểm học trực tiếp), Phần 4 tùy chọn, Nộp.
     for (const [vaiTro, body] of [
-      ['truongA', HO_SO_A],
-      ['truongB', HO_SO_B],
+      ['truongA', { ...HO_SO_A, ...PHAN_3('A'), diem_hoc_truc_tiep: true }],
+      ['truongB', { ...HO_SO_B, ...PHAN_3('B'), diem_hoc_truc_tiep: false }],
     ] as const) {
       await http()
         .put('/cong-don-vi/ho-so-don-vi')
@@ -280,13 +285,8 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
         .send(body)
         .expect(200);
     }
-    await nopThat('truongA', {
-      ...PHAN_3('A'),
-      so_qd: '01/QĐ-BIA',
-      ngay_qd: '2026-11-05',
-      diem_hoc_truc_tiep: true,
-    });
-    await nopThat('truongB', { ...PHAN_3('B'), diem_hoc_truc_tiep: false });
+    await nopThat('truongA', { so_qd: '01/QĐ-BIA', ngay_qd: '2026-11-05' });
+    await nopThat('truongB', {});
 
     // Sau khi nộp, A sửa hồ sơ hiện tại → file vẫn phải theo bản chụp lúc nộp.
     await prisma.ho_so_don_vi.update({
@@ -427,6 +427,8 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
       expect(o(2, 'ma_qhns')).toBe('0123456');
       expect(o(2, 'ht_ho_ten')).toBe('Hiệu Trưởng A Bịa');
       expect(o(2, 'ht_so_tai_khoan')).toBe(STK.A_HT);
+      expect(o(2, 'ht_mst')).toBe(MST.HT);
+      expect(o(2, 'kt_mst')).toBe(MST.KT);
       expect(o(2, 'stk_chuyen_khoan')).toBe('HCMUE0123456');
       expect(o(2, 'nguoi_nhan')).toBe('Người Nhận A Bịa');
       expect(o(2, 'so_qd')).toBe('01/QĐ-BIA');
@@ -531,6 +533,7 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
         'Vai trò',
         'Họ tên',
         'STK',
+        'MST (số CCCD)',
         'Ngân hàng – chi nhánh',
         'Số tiền',
       ]);
@@ -542,6 +545,7 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
           'Hiệu trưởng',
           'Hiệu Trưởng A Bịa',
           STK.A_HT,
+          MST.HT,
           'Ngân hàng Giả – CN A',
           1_000_000,
         ],
@@ -552,6 +556,7 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
           'Kế toán',
           'Kế Toán A Bịa',
           STK.A_KT,
+          MST.KT,
           'Ngân hàng Giả – CN A KT',
           500_000,
         ],
@@ -562,6 +567,7 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
           'Hiệu trưởng',
           'Hiệu Trưởng B Bịa',
           STK.B_HT,
+          MST.HT,
           'Ngân hàng Giả – CN B',
           1_000_000,
         ],
@@ -572,6 +578,7 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
           'Kế toán',
           'Kế Toán B Bịa',
           STK.B_KT,
+          MST.KT,
           'Ngân hàng Giả – CN B KT',
           500_000,
         ],
@@ -579,7 +586,7 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
       expect(dong).toHaveLength(6);
       const tong = dong[5];
       expect(tong[0]).toBe('Tổng cộng');
-      expect(tong[7]).toBe(3_000_000);
+      expect(tong[8]).toBe(3_000_000);
     });
 
     it('đợt chưa ai nộp → file hợp lệ, 3 sheet chỉ có tiêu đề', async () => {
@@ -687,9 +694,10 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
       }
     });
 
-    it('không STK đầy đủ nào xuất hiện ở bất kỳ đâu trong thân phản hồi', () => {
+    it('không STK / MST (CCCD) đầy đủ nào xuất hiện ở bất kỳ đâu trong thân phản hồi', () => {
       const body = JSON.stringify(res.body);
       for (const stk of Object.values(STK)) expect(body).not.toContain(stk);
+      for (const mst of Object.values(MST)) expect(body).not.toContain(mst);
     });
 
     it('API chi tiết 1 trường vẫn trả STK ĐẦY ĐỦ (O4: đầy đủ chỉ ở chi tiết)', async () => {
@@ -699,6 +707,8 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
         .expect(200);
       expect(r.body.ban_chup_ho_so.ht_so_tai_khoan).toBe(STK.A_HT);
       expect(r.body.ban_chup_ho_so.kt_so_tai_khoan).toBe(STK.A_KT);
+      expect(r.body.ban_chup_ho_so.ht_mst).toBe(MST.HT);
+      expect(r.body.ban_chup_ho_so.kt_mst).toBe(MST.KT);
       const rc = await http()
         .get(`${urlDsHd(dot1)}/${tr.C}`)
         .set(auth(token.quanTri))

@@ -30,12 +30,17 @@ export function hoSoMau(p: HoSoDauVao = {}): HoSoDonViDuLieu {
     ma_qhns: '1234567',
     ma_nguon: '13',
     ht_ho_ten: 'Hiệu Trưởng Bịa',
+    ht_mst: '079000000001',
     ht_so_tai_khoan: '9999888877776666',
     ht_ngan_hang: 'Ngân hàng Giả – CN Thử',
     kt_ho_ten: 'Kế Toán Bịa',
     kt_sdt: '0900000002',
+    kt_mst: '012345678901',
     kt_so_tai_khoan: '5555444433332222',
     kt_ngan_hang: 'Ngân hàng Giả – CN Thử',
+    nguoi_nhan: 'Người Nhận Bịa',
+    sdt_nguoi_nhan: '0900000009',
+    dia_chi_nhan: 'Số 1, đường Bịa, xã Thử, tỉnh Giả',
     ...p,
   });
 }

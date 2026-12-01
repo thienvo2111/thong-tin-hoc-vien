@@ -80,7 +80,7 @@ describe('Hạn nộp - khóa sau hạn, gia hạn, Quá hạn - Cổng đơn v�
       http()
         .put(urlTruong('hop-dong'))
         .set(auth(token[v]))
-        .send({ nguoi_nhan: 'Người Nhận Bịa' }),
+        .send({ so_qd: '01/QĐ-BIA' }),
     nop: (v: VaiTro) =>
       http().post(urlTruong('hop-dong/nop')).set(auth(token[v])),
   };
@@ -314,16 +314,16 @@ describe('Hạn nộp - khóa sau hạn, gia hạn, Quá hạn - Cổng đơn v�
       ['POST đồng ý tất cả', () => thaoTac.dongYTatCa('truongA')],
       ['POST xác nhận danh sách', () => thaoTac.xacNhan('truongA')],
       ['POST gửi đề nghị', () => thaoTac.guiDeNghi('truongA')],
-      ['PUT hợp đồng (Phần 3–4)', () => thaoTac.luuHopDong('truongA')],
+      ['PUT hợp đồng (Phần 4)', () => thaoTac.luuHopDong('truongA')],
       ['POST nộp hợp đồng', () => thaoTac.nop('truongA')],
     ])('%s → 403 HET_HAN_DOT', async (_ten, goi) => {
       expectHetHan(await goi());
     });
 
-    it('bị chặn thì không đổi dữ liệu (trạng thái, Phần 3, số đề nghị)', async () => {
+    it('bị chặn thì không đổi dữ liệu (trạng thái, Phần 4, số đề nghị)', async () => {
       const h = await hopDong(ids.tA);
       expect(h.trang_thai_hop_dong).toBe('chua_nop');
-      expect(h.nguoi_nhan).toBe('Người Nhận Bịa');
+      expect(h.so_qd).toBe('01/QĐ-BIA');
       expect(
         await prisma.de_nghi_sua_danh_sach.count({
           where: { dot_trien_khai_id: dotId, don_vi_id: ids.tA },

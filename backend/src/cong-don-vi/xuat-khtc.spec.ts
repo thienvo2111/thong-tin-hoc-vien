@@ -35,10 +35,12 @@ const BAN_CHUP = {
   ma_qhns: '0123456',
   ma_nguon: '013',
   ht_ho_ten: 'Hiệu Trưởng Bịa',
+  ht_mst: '012345678901',
   ht_so_tai_khoan: '0099887766554433',
   ht_ngan_hang: 'Ngân hàng Giả – CN Thử',
   kt_ho_ten: 'Kế Toán Bịa',
   kt_sdt: '0900000002',
+  kt_mst: '079000000001',
   kt_so_tai_khoan: '0055443322',
   kt_ngan_hang: 'Ngân hàng Giả – CN Hai',
   dau_moi_csvc: 'Đầu Mối Bịa',
@@ -129,10 +131,12 @@ describe('COT_HOP_DONG_KHTC — thứ tự cột Google Form', () => {
       'Ngày QĐ',
       'Họ tên Hiệu trưởng',
       'STK Hiệu trưởng',
+      'MST Hiệu trưởng',
       'Ngân hàng – chi nhánh (HT)',
       'Họ tên Kế toán',
       'SĐT Kế toán',
       'STK Kế toán',
+      'MST Kế toán',
       'Ngân hàng – chi nhánh (KT)',
       'Điểm học trực tiếp',
       'Đầu mối CSVC/kỹ thuật (họ tên, SĐT)',
@@ -152,11 +156,16 @@ describe('COT_HOP_DONG_KHTC — thứ tự cột Google Form', () => {
     ]);
   });
 
-  it('mọi trường hồ sơ có đúng 1 cột, nhãn trùng TRUONG_HO_SO; khóa không trùng', () => {
-    for (const t of TRUONG_HO_SO) {
+  it('mọi trường hồ sơ có đúng 1 cột, nhãn trùng TRUONG_HO_SO (trừ MST HT/KT nhãn ngắn); khóa không trùng', () => {
+    const NHAN_RIENG: Record<string, string> = {
+      ht_mst: 'MST Hiệu trưởng',
+      kt_mst: 'MST Kế toán',
+    };
+    // Nhóm người nhận: cột Phần 3 lấy từ hop_dong (giá trị hồ sơ chép vào lúc Nộp), không theo nhãn hồ sơ.
+    for (const t of TRUONG_HO_SO.filter((x) => x.nhom !== 'nguoi_nhan')) {
       const c = COT_HOP_DONG_KHTC.filter((x) => x.key === t.ma);
       expect(c).toHaveLength(1);
-      expect(c[0].nhan).toBe(t.nhan);
+      expect(c[0].nhan).toBe(NHAN_RIENG[t.ma] ?? t.nhan);
     }
     const khoa = COT_HOP_DONG_KHTC.map((c) => c.key);
     expect(new Set(khoa).size).toBe(khoa.length);
@@ -175,8 +184,10 @@ describe('COT_HOP_DONG_KHTC — thứ tự cột Google Form', () => {
       'ma_nguon',
       'sdt_nguoi_nhan',
       'ht_so_tai_khoan',
+      'ht_mst',
       'kt_sdt',
       'kt_so_tai_khoan',
+      'kt_mst',
       'ma_truong',
       'stk_chuyen_khoan',
     ]) {
@@ -202,6 +213,8 @@ describe('dongHopDongKhtc', () => {
     expect(giaTri(h, 'ma_so_thue')).toBe('0123456789');
     expect(giaTri(h, 'ma_qhns')).toBe('0123456');
     expect(giaTri(h, 'ht_so_tai_khoan')).toBe('0099887766554433');
+    expect(giaTri(h, 'ht_mst')).toBe('012345678901');
+    expect(giaTri(h, 'kt_mst')).toBe('079000000001');
     expect(giaTri(h, 'nguoi_nhan')).toBe('Người Nhận Bịa');
     expect(giaTri(h, 'so_qd')).toBe('01/QĐ-BIA');
     expect(giaTri(h, 'ngay_qd')).toEqual(new Date('2026-11-05T00:00:00Z'));
@@ -319,7 +332,7 @@ describe('dongGiaoVienKhtc', () => {
 });
 
 describe('dongChiHoTroKhtc', () => {
-  it('mỗi trường 2 dòng HT 1.000.000 / KT 500.000, STK ĐẦY ĐỦ, theo tên trường; tổng đúng', () => {
+  it('mỗi trường 2 dòng HT 1.000.000 / KT 500.000, STK + MST ĐẦY ĐỦ, theo tên trường; tổng đúng', () => {
     const b = hopDong({
       ten_don_vi: 'Trường Bịa B',
       ma_truong: '0002',
@@ -335,6 +348,7 @@ describe('dongChiHoTroKhtc', () => {
         'Hiệu trưởng',
         'Hiệu Trưởng Bịa',
         '0099887766554433',
+        '012345678901',
         'Ngân hàng Giả – CN Thử',
         1_000_000,
       ],
@@ -345,6 +359,7 @@ describe('dongChiHoTroKhtc', () => {
         'Kế toán',
         'Kế Toán Bịa',
         '0055443322',
+        '079000000001',
         'Ngân hàng Giả – CN Hai',
         500_000,
       ],
@@ -355,6 +370,7 @@ describe('dongChiHoTroKhtc', () => {
         'Hiệu trưởng',
         'HT B',
         '0099887766554433',
+        '012345678901',
         'Ngân hàng Giả – CN Thử',
         1_000_000,
       ],
@@ -365,6 +381,7 @@ describe('dongChiHoTroKhtc', () => {
         'Kế toán',
         'KT B',
         '0055443322',
+        '079000000001',
         'Ngân hàng Giả – CN Hai',
         500_000,
       ],
@@ -378,7 +395,24 @@ describe('dongChiHoTroKhtc', () => {
       hopDong({ ban_chup: { ht_ho_ten: 'HT Bịa' } }),
     ]);
     expect(dong).toHaveLength(2);
-    expect(dong[1].slice(3)).toEqual(['Kế toán', null, null, null, 500_000]);
+    expect(dong[1].slice(3)).toEqual([
+      'Kế toán',
+      null,
+      null,
+      null,
+      null,
+      500_000,
+    ]);
+  });
+
+  it('bản chụp nộp trước khi có MST → ô MST trống, không lỗi', () => {
+    const { ht_mst: _ht, kt_mst: _kt, ...banChupCu } = BAN_CHUP;
+    void _ht;
+    void _kt;
+    const { dong } = dongChiHoTroKhtc([hopDong({ ban_chup: banChupCu })]);
+    const cotMst = COT_CHI_HO_TRO_KHTC.findIndex((c) => c.key === 'mst');
+    expect(dong.map((d) => d[cotMst])).toEqual([null, null]);
+    expect(giaTri(hopDong({ ban_chup: banChupCu }), 'ht_mst')).toBeNull();
   });
 
   it('không có hợp đồng → không dòng, tổng 0', () => {
@@ -433,6 +467,15 @@ describe('taoFileKhtc — cấu trúc file', () => {
       COT_HOP_DONG_KHTC.findIndex((c) => c.key === 'ma_so_thue') + 1;
     expect(hd.getRow(2).getCell(cotMst).value).toBe('0123456789');
     expect(hd.getColumn(cotMst).numFmt).toBe('@');
+    // MST cá nhân (CCCD) giữ số 0 đầu, ô Text.
+    for (const [key, mst] of [
+      ['ht_mst', '012345678901'],
+      ['kt_mst', '079000000001'],
+    ]) {
+      const cot = COT_HOP_DONG_KHTC.findIndex((c) => c.key === key) + 1;
+      expect(hd.getRow(2).getCell(cot).value).toBe(mst);
+      expect(hd.getColumn(cot).numFmt).toBe('@');
+    }
     const cotGiaTri =
       COT_HOP_DONG_KHTC.findIndex((c) => c.key === 'gia_tri') + 1;
     expect(hd.getRow(2).getCell(cotGiaTri).value).toBe(3_086_418);
@@ -447,7 +490,13 @@ describe('taoFileKhtc — cấu trúc file', () => {
     expect(hang(chi, 1)).toEqual(COT_CHI_HO_TRO_KHTC.map((c) => c.nhan));
     expect(chi.rowCount).toBe(4);
     expect(chi.getRow(4).getCell(1).value).toBe(TONG_CONG);
-    expect(chi.getRow(4).getCell(8).value).toBe(1_500_000);
+    expect(chi.getRow(4).getCell(COT_CHI_HO_TRO_KHTC.length).value).toBe(
+      1_500_000,
+    );
+    const cotMstChi = COT_CHI_HO_TRO_KHTC.findIndex((c) => c.key === 'mst') + 1;
+    expect(chi.getRow(1).getCell(cotMstChi).value).toBe('MST (số CCCD)');
+    expect(chi.getRow(2).getCell(cotMstChi).value).toBe('012345678901');
+    expect(chi.getColumn(cotMstChi).numFmt).toBe('@');
     expect(chi.getRow(4).font?.bold).toBe(true);
   });
 

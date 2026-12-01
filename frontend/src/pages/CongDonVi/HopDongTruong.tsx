@@ -7,7 +7,6 @@ import {
   Anchor,
   Badge,
   Button,
-  Checkbox,
   Container,
   Group,
   Modal,
@@ -17,7 +16,6 @@ import {
   Stack,
   Text,
   TextInput,
-  Textarea,
   Title,
 } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
@@ -39,19 +37,8 @@ const XAC_NHAN_NOP =
   'Sau khi nộp, danh sách và thông tin hợp đồng chỉ xem được. Cần sửa phải liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh mở lại.';
 
 function formTu(d: HopDongPhanHoi): HopDongForm {
-  return {
-    nguoi_nhan: d.phan_3.nguoi_nhan ?? '',
-    sdt_nguoi_nhan: d.phan_3.sdt_nguoi_nhan ?? '',
-    dia_chi_nhan: d.phan_3.dia_chi_nhan ?? '',
-    ghi_chu: d.phan_3.ghi_chu ?? '',
-    so_qd: d.phan_4.so_qd ?? '',
-    ngay_qd: chuoiSangNgay(d.phan_4.ngay_qd),
-    diem_hoc_truc_tiep: d.diem_hoc_truc_tiep,
-  };
+  return { so_qd: d.phan_4.so_qd ?? '', ngay_qd: chuoiSangNgay(d.phan_4.ngay_qd) };
 }
-
-/** Ô nhiều dòng chiếm cả hàng của lưới 2 cột. */
-const HANG_DAY = { gridColumn: '1 / -1' } as const;
 // Nút hành động: full width trên điện thoại, vừa chữ và canh trái trên màn rộng.
 const NUT_RONG_DIEN_THOAI = { w: { base: '100%', sm: 'auto' }, style: { alignSelf: 'flex-start' } } as const;
 
@@ -62,8 +49,8 @@ function goiYNgayQd(d: HopDongPhanHoi): string {
   return `Ngày QĐ từ ${dinhDangNgayLich(tu)} đến ${dinhDangNgayLich(den)}`;
 }
 
-/** Màn "Thông tin hợp đồng" của trường (issue #64, ADR 0015 U1, X4, M5, S5, S6): số liệu, hồ sơ đơn vị,
- * Phần 3 (người nhận bản giấy), Phần 4 (QĐ chỉ định thầu, khi ≥ 50.000.000 đ), lưu nháp và Nộp hợp đồng.
+/** Màn "Thông tin hợp đồng" của trường (issue #64, ADR 0015 U1, X4, M5, S5, S6): số liệu, hồ sơ đơn vị (gồm
+ * người nhận bản giấy + điểm học trực tiếp), Phần 4 (QĐ chỉ định thầu, khi ≥ 50.000.000 đ), lưu nháp và Nộp.
  * Đã nộp → chỉ xem, số liệu + chuyển khoản lấy từ bản chụp lúc nộp. */
 export default function HopDongTruong() {
   const { dotId = '' } = useParams();
@@ -236,24 +223,11 @@ function FormHopDong({ dotId, data }: { dotId: string; data: HopDongPhanHoi }) {
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
       <Stack gap="md">
         <Paper withBorder radius="md" p="md">
-          <Checkbox
-            {...register('diem_hoc_truc_tiep')}
-            label="Trường là điểm học trực tiếp"
-            description="Khi chọn, cần khai đủ mục Hậu cần cơ sở trong Hồ sơ đơn vị trước khi nộp"
-          />
-        </Paper>
-
-        <Paper withBorder radius="md" p="md" component="section" aria-labelledby="phan-3">
           <Stack gap="sm">
-            <Title order={2} size="h4" id="phan-3">
-              Phần 3 — Người nhận bản giấy hợp đồng
-            </Title>
-            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" verticalSpacing="sm">
-              <TextInput {...o('nguoi_nhan')} withAsterisk autoComplete="off" />
-              <TextInput {...o('sdt_nguoi_nhan')} withAsterisk inputMode="numeric" autoComplete="off" />
-              <Textarea {...o('dia_chi_nhan')} withAsterisk autosize minRows={2} style={HANG_DAY} />
-              <Textarea {...o('ghi_chu')} autosize minRows={2} style={HANG_DAY} />
-            </SimpleGrid>
+            <Text size="sm">Người nhận bản giấy hợp đồng và điểm học trực tiếp khai ở Hồ sơ đơn vị</Text>
+            <Button component={Link} to="/ho-so-don-vi" variant="light" {...NUT_RONG_DIEN_THOAI}>
+              Mở Hồ sơ đơn vị
+            </Button>
           </Stack>
         </Paper>
 
@@ -296,9 +270,12 @@ function FormHopDong({ dotId, data }: { dotId: string; data: HopDongPhanHoi }) {
         )}
 
         {loiChung && <Alert color="red">{loiChung}</Alert>}
-        <Button type="submit" variant="default" loading={luu.isPending} {...NUT_RONG_DIEN_THOAI}>
-          Lưu nháp
-        </Button>
+        {/* Chỉ còn Phần 4 để lưu nháp — dưới ngưỡng thì không có gì để lưu. */}
+        {data.can_phan_4 && (
+          <Button type="submit" variant="default" loading={luu.isPending} {...NUT_RONG_DIEN_THOAI}>
+            Lưu nháp
+          </Button>
+        )}
 
         <Paper withBorder radius="md" p="md" component="section" aria-label="Nộp hợp đồng">
           <Stack gap="sm">
