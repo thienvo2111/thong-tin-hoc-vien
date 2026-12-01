@@ -42,7 +42,7 @@ describe('Hạn nộp - khóa sau hạn, gia hạn, Quá hạn - Cổng đơn v�
   const HOM_NAY = ngayLech(0);
   const TUAN_SAU = ngayLech(7);
   const hienThi = (ngay: string) => ngay.split('-').reverse().join('/');
-  const MSG_HET_HAN = `Đã hết hạn ngày ${hienThi(HOM_QUA)} — liên hệ HCMUE để được gia hạn`;
+  const MSG_HET_HAN = `Đã hết hạn ngày ${hienThi(HOM_QUA)} — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gia hạn`;
 
   const HO_SO = {
     ten_truong: 'Trường THCS Bịa Hạn Nộp',

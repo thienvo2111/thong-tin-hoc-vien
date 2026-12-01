@@ -196,7 +196,7 @@ describe('Màn hợp đồng của trường (/dot/:dotId/hop-dong)', () => {
     const hop = await screen.findByRole('dialog', { name: 'Nộp hợp đồng' });
     expect(
       within(hop).getByText(
-        'Sau khi nộp, danh sách và thông tin hợp đồng chỉ xem được. Cần sửa phải liên hệ HCMUE mở lại.',
+        'Sau khi nộp, danh sách và thông tin hợp đồng chỉ xem được. Cần sửa phải liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh mở lại.',
       ),
     ).toBeInTheDocument();
     await user.click(within(hop).getByRole('button', { name: 'Nộp' }));
@@ -246,7 +246,12 @@ describe('Màn hợp đồng của trường (/dot/:dotId/hop-dong)', () => {
     server.use(
       http.post(`${URL_HD}/nop`, () =>
         HttpResponse.json(
-          { error: { code: 'CONFLICT', message: 'Hợp đồng đã nộp — liên hệ HCMUE nếu cần mở lại' } },
+          {
+            error: {
+              code: 'CONFLICT',
+              message: 'Hợp đồng đã nộp — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh nếu cần mở lại',
+            },
+          },
           { status: 409 },
         ),
       ),
@@ -256,7 +261,9 @@ describe('Màn hợp đồng của trường (/dot/:dotId/hop-dong)', () => {
     await user.click(nutNop());
     const hop = await screen.findByRole('dialog', { name: 'Nộp hợp đồng' });
     await user.click(within(hop).getByRole('button', { name: 'Nộp' }));
-    expect(await within(hop).findByRole('alert')).toHaveTextContent('Hợp đồng đã nộp — liên hệ HCMUE nếu cần mở lại');
+    expect(await within(hop).findByRole('alert')).toHaveTextContent(
+      'Hợp đồng đã nộp — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh nếu cần mở lại',
+    );
   });
 
   it('đã nộp → chỉ xem: banner thời điểm nộp, số liệu + STK từ bản chụp, không form', async () => {

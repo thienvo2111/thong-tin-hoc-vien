@@ -118,7 +118,7 @@ export default function DangNhapCongDonVi() {
                 Đăng nhập
               </Button>
               <Text size="sm" c="dimmed" ta="center">
-                Quên mật khẩu? Liên hệ HCMUE: {congDonVi.soDienThoaiHoTro}
+                Quên mật khẩu? Liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh: {congDonVi.soDienThoaiHoTro}
               </Text>
             </Stack>
           </form>

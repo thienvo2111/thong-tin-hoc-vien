@@ -624,7 +624,10 @@ export function lyDoChanNop(ctx: NguCanhNop): LyDoChanNop[] {
   }
   if (ctx.donGia === null || ctx.donGia === undefined) {
     ds.push(
-      lyDo('chua_co_don_gia', 'Đợt chưa có đơn giá — chờ HCMUE cập nhật'),
+      lyDo(
+        'chua_co_don_gia',
+        'Đợt chưa có đơn giá — chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh cập nhật',
+      ),
     );
   }
   const soThieu = tinhTrangHoSo(ctx.hoSo).thieu.length;
@@ -679,7 +682,7 @@ function lyDoPhan4(ctx: NguCanhNop): LyDoChanNop[] {
     ds.push(
       lyDo(
         'dot_chua_cau_hinh_ngay_qd',
-        'Đợt chưa cấu hình khoảng ngày QĐ — chờ HCMUE',
+        'Đợt chưa cấu hình khoảng ngày QĐ — chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh',
       ),
     );
   } else if (ngayHopLe && (ngay_qd < ctx.qdTu || ngay_qd > ctx.qdDen)) {

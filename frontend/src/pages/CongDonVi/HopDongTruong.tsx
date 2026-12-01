@@ -12,6 +12,7 @@ import {
   Group,
   Modal,
   Paper,
+  SimpleGrid,
   Skeleton,
   Stack,
   Text,
@@ -34,7 +35,8 @@ import { NHAN_CHUONG_TRINH_NGAN, TRANG_THAI_HOP_DONG } from './hopDongNhan';
 import { HopChuyenKhoan } from './HoSoDonViChung';
 import { DanhSachLyDoChan, SoLieuHopDong, ThongTinPhan34 } from './HopDongChung';
 
-const XAC_NHAN_NOP = 'Sau khi nộp, danh sách và thông tin hợp đồng chỉ xem được. Cần sửa phải liên hệ HCMUE mở lại.';
+const XAC_NHAN_NOP =
+  'Sau khi nộp, danh sách và thông tin hợp đồng chỉ xem được. Cần sửa phải liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh mở lại.';
 
 function formTu(d: HopDongPhanHoi): HopDongForm {
   return {
@@ -48,10 +50,15 @@ function formTu(d: HopDongPhanHoi): HopDongForm {
   };
 }
 
+/** Ô nhiều dòng chiếm cả hàng của lưới 2 cột. */
+const HANG_DAY = { gridColumn: '1 / -1' } as const;
+// Nút hành động: full width trên điện thoại, vừa chữ và canh trái trên màn rộng.
+const NUT_RONG_DIEN_THOAI = { w: { base: '100%', sm: 'auto' }, style: { alignSelf: 'flex-start' } } as const;
+
 /** "Ngày QĐ từ dd/mm/yyyy đến dd/mm/yyyy" (S6) hoặc báo đợt chưa cấu hình. */
 function goiYNgayQd(d: HopDongPhanHoi): string {
   const { ngay_qd_tu: tu, ngay_qd_den: den } = d.dot;
-  if (!tu || !den) return 'Đợt chưa cấu hình khoảng ngày QĐ — chờ HCMUE';
+  if (!tu || !den) return 'Đợt chưa cấu hình khoảng ngày QĐ — chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh';
   return `Ngày QĐ từ ${dinhDangNgayLich(tu)} đến ${dinhDangNgayLich(den)}`;
 }
 
@@ -64,7 +71,7 @@ export default function HopDongTruong() {
   const khongThay = error instanceof ApiError && error.status === 404;
 
   return (
-    <Container size="sm" py="lg" px="md">
+    <Container size="lg" py="lg" px="md">
       <Stack gap="md">
         <Anchor component={Link} to="/trang-chu" size="sm">
           ← Trang chủ
@@ -125,7 +132,8 @@ function NoiDung({ dotId, data }: { dotId: string; data: HopDongPhanHoi }) {
 
       {daNop && data.nop_luc && (
         <Alert color="green" title={`Đã nộp lúc ${dinhDangNgayGio(data.nop_luc)}`}>
-          Danh sách và thông tin hợp đồng chỉ xem được. Cần sửa phải liên hệ HCMUE mở lại.
+          Danh sách và thông tin hợp đồng chỉ xem được. Cần sửa phải liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí
+          Minh mở lại.
         </Alert>
       )}
 
@@ -166,7 +174,7 @@ function HoSoVaChuyenKhoan({ data }: { data: HopDongPhanHoi }) {
             {du ? 'Đủ thông tin' : `Còn thiếu ${so_thieu} mục`}
           </Badge>
         </Group>
-        <Button component={Link} to="/ho-so-don-vi" variant="light" fullWidth justify="space-between">
+        <Button component={Link} to="/ho-so-don-vi" variant="light" justify="space-between" {...NUT_RONG_DIEN_THOAI}>
           Xem / sửa hồ sơ đơn vị
         </Button>
         <HopChuyenKhoan stk={data.chuyen_khoan?.stk ?? null} />
@@ -240,10 +248,12 @@ function FormHopDong({ dotId, data }: { dotId: string; data: HopDongPhanHoi }) {
             <Title order={2} size="h4" id="phan-3">
               Phần 3 — Người nhận bản giấy hợp đồng
             </Title>
-            <TextInput {...o('nguoi_nhan')} withAsterisk autoComplete="off" />
-            <TextInput {...o('sdt_nguoi_nhan')} withAsterisk inputMode="numeric" autoComplete="off" />
-            <Textarea {...o('dia_chi_nhan')} withAsterisk autosize minRows={2} />
-            <Textarea {...o('ghi_chu')} autosize minRows={2} />
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" verticalSpacing="sm">
+              <TextInput {...o('nguoi_nhan')} withAsterisk autoComplete="off" />
+              <TextInput {...o('sdt_nguoi_nhan')} withAsterisk inputMode="numeric" autoComplete="off" />
+              <Textarea {...o('dia_chi_nhan')} withAsterisk autosize minRows={2} style={HANG_DAY} />
+              <Textarea {...o('ghi_chu')} autosize minRows={2} style={HANG_DAY} />
+            </SimpleGrid>
           </Stack>
         </Paper>
 
@@ -258,33 +268,35 @@ function FormHopDong({ dotId, data }: { dotId: string; data: HopDongPhanHoi }) {
                   Bắt buộc với hợp đồng từ 50.000.000 đ
                 </Text>
               </div>
-              <TextInput {...o('so_qd')} withAsterisk autoComplete="off" />
-              <Controller
-                control={control}
-                name="ngay_qd"
-                render={({ field }) => (
-                  <DateInput
-                    label={NHAN_TRUONG_HOP_DONG.ngay_qd}
-                    withAsterisk
-                    description={goiYNgayQd(data)}
-                    valueFormat="DD/MM/YYYY"
-                    dateParser={docNgayGo}
-                    placeholder="dd/mm/yyyy"
-                    locale="vi"
-                    clearable
-                    popoverProps={{ withinPortal: true }}
-                    value={field.value}
-                    onChange={field.onChange}
-                    error={errors.ngay_qd?.message}
-                  />
-                )}
-              />
+              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" verticalSpacing="sm">
+                <TextInput {...o('so_qd')} withAsterisk autoComplete="off" />
+                <Controller
+                  control={control}
+                  name="ngay_qd"
+                  render={({ field }) => (
+                    <DateInput
+                      label={NHAN_TRUONG_HOP_DONG.ngay_qd}
+                      withAsterisk
+                      description={goiYNgayQd(data)}
+                      valueFormat="DD/MM/YYYY"
+                      dateParser={docNgayGo}
+                      placeholder="dd/mm/yyyy"
+                      locale="vi"
+                      clearable
+                      popoverProps={{ withinPortal: true }}
+                      value={field.value}
+                      onChange={field.onChange}
+                      error={errors.ngay_qd?.message}
+                    />
+                  )}
+                />
+              </SimpleGrid>
             </Stack>
           </Paper>
         )}
 
         {loiChung && <Alert color="red">{loiChung}</Alert>}
-        <Button type="submit" variant="default" loading={luu.isPending} fullWidth>
+        <Button type="submit" variant="default" loading={luu.isPending} {...NUT_RONG_DIEN_THOAI}>
           Lưu nháp
         </Button>
 
@@ -297,7 +309,7 @@ function FormHopDong({ dotId, data }: { dotId: string; data: HopDongPhanHoi }) {
               </Text>
             )}
             <Button
-              fullWidth
+              {...NUT_RONG_DIEN_THOAI}
               disabled={!data.co_the_nop || isDirty}
               aria-describedby={coLyDo ? 'ly-do-chan' : undefined}
               onClick={() => {

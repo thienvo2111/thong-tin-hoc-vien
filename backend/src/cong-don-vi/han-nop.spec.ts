@@ -113,7 +113,7 @@ describe('ngayVietNam / thongDiepHetHan / thongTinHan', () => {
 
   it('thông điệp hết hạn theo ngày VN dd/mm/yyyy', () => {
     expect(thongDiepHetHan(HAN_05_12)).toBe(
-      'Đã hết hạn ngày 05/12/2026 — liên hệ HCMUE để được gia hạn',
+      'Đã hết hạn ngày 05/12/2026 — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gia hạn',
     );
   });
 

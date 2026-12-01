@@ -5,6 +5,8 @@ import {
   LOI_MST,
   LOI_QHNS,
   LOI_SDT,
+  LOI_STK,
+  MUC_CHI_HO_TRO,
   NGAN_HANG_TIEP_NHAN,
   NHAN_TRUONG_HO_SO,
   TEN_TRUONG_HO_SO,
@@ -105,13 +107,46 @@ describe('kiemTraHoSo', () => {
     });
   });
 
+  // Task 4B: STK nhóm số ngăn bởi dấu chấm / gạch nối, 6–25 chữ số; khoảng trắng được bỏ.
+  const STK = ['so_tai_khoan', 'ht_so_tai_khoan', 'kt_so_tai_khoan'] as const;
+  const moiStk = (v: string) => Object.fromEntries(STK.map((k) => [k, v]));
+
+  it.each(['123456', '1'.repeat(25), '9523.2.1234567', '0123-456-789', '12 3456 7890'])('STK hợp lệ %s', (v) => {
+    expect(kiemTraHoSo(moiStk(v)).loi).toEqual({});
+  });
+
+  it.each(['12345', '1'.repeat(26), '12345a789', 'STK 123456', '1234..5678', '.123456', '123456-', '12_345_678'])(
+    'STK sai %s',
+    (v) => {
+      expect(kiemTraHoSo(moiStk(v)).loi).toEqual(Object.fromEntries(STK.map((k) => [k, LOI_STK])));
+    },
+  );
+
+  it('chuanHoaHoSo bỏ khoảng trắng trong STK (không bỏ dấu chấm/gạch nối)', () => {
+    const kq = chuanHoaHoSo({
+      so_tai_khoan: ' 9523. 2 .1234567 ',
+      ht_so_tai_khoan: '0123 456 789',
+      kt_so_tai_khoan: '  ',
+    });
+    expect(kq.so_tai_khoan).toBe('9523.2.1234567');
+    expect(kq.ht_so_tai_khoan).toBe('0123456789');
+    expect(kq.kt_so_tai_khoan).toBeNull();
+  });
+
   it('thông điệp khớp backend', () => {
-    expect([LOI_MST, LOI_QHNS, LOI_SDT, LOI_EMAIL]).toEqual([
+    expect([LOI_MST, LOI_QHNS, LOI_SDT, LOI_EMAIL, LOI_STK]).toEqual([
       'Mã số thuế gồm 10 số, hoặc dạng 0123456789-001',
       'Mã QHNS gồm đúng 7 chữ số',
       'SĐT gồm 10 số, bắt đầu bằng 0',
       'Email không hợp lệ',
+      'Số tài khoản chỉ gồm chữ số (có thể có dấu chấm, gạch nối), từ 6 đến 25 chữ số',
     ]);
+  });
+});
+
+describe('MUC_CHI_HO_TRO', () => {
+  it('khớp backend xuat-khtc.ts: HT 1.000.000, KT 500.000', () => {
+    expect(MUC_CHI_HO_TRO).toEqual({ hieu_truong: 1_000_000, ke_toan: 500_000 });
   });
 });
 

@@ -809,7 +809,8 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       const put = await putHd('truongA', dot.dHsg, PHAN_3).expect(409);
       expect(put.body.error).toMatchObject({
         code: 'CONFLICT',
-        message: 'Hợp đồng đã nộp — liên hệ HCMUE nếu cần mở lại',
+        message:
+          'Hợp đồng đã nộp — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh nếu cần mở lại',
       });
       await nop('truongA', dot.dHsg).expect(409);
     });

@@ -32,11 +32,11 @@ const HO_SO_DU: HoSoDonViDuLieu = {
   ma_qhns: '7654321',
   ma_nguon: '13',
   ht_ho_ten: 'HT Bịa',
-  ht_so_tai_khoan: '111',
+  ht_so_tai_khoan: '1111222233',
   ht_ngan_hang: 'NH Giả',
   kt_ho_ten: 'KT Bịa',
   kt_sdt: '0900000002',
-  kt_so_tai_khoan: '222',
+  kt_so_tai_khoan: '2222333344',
   kt_ngan_hang: 'NH Giả',
 };
 const HAU_CAN = {
@@ -206,7 +206,8 @@ describe('lyDoChanNop (X4, S4, S5, S6, M5)', () => {
     const HAN = new Date('2026-12-05T16:59:59.000Z');
     const HET_HAN = {
       ma: 'da_het_han',
-      thong_diep: 'Đã hết hạn ngày 05/12/2026 — liên hệ HCMUE để được gia hạn',
+      thong_diep:
+        'Đã hết hạn ngày 05/12/2026 — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gia hạn',
     };
 
     it('đúng mốc 23:59:59 giờ VN → còn hạn, nộp được', () => {
@@ -271,7 +272,8 @@ describe('lyDoChanNop (X4, S4, S5, S6, M5)', () => {
     ).toEqual([
       {
         ma: 'chua_co_don_gia',
-        thong_diep: 'Đợt chưa có đơn giá — chờ HCMUE cập nhật',
+        thong_diep:
+          'Đợt chưa có đơn giá — chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh cập nhật',
       },
     ]);
   });
@@ -356,7 +358,8 @@ describe('lyDoChanNop (X4, S4, S5, S6, M5)', () => {
     ).toEqual([
       {
         ma: 'dot_chua_cau_hinh_ngay_qd',
-        thong_diep: 'Đợt chưa cấu hình khoảng ngày QĐ — chờ HCMUE',
+        thong_diep:
+          'Đợt chưa cấu hình khoảng ngày QĐ — chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh',
       },
     ]);
   });

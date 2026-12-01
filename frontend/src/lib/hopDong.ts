@@ -32,7 +32,7 @@ export const NHAN_TRUONG_HOP_DONG: Record<TruongNhapHopDong, string> = {
   nguoi_nhan: 'Người nhận bản giấy hợp đồng',
   sdt_nguoi_nhan: 'SĐT người nhận',
   dia_chi_nhan: 'Địa chỉ nhận (số, đường, ấp, xã/phường, tỉnh)',
-  ghi_chu: 'Ghi chú cho HCMUE',
+  ghi_chu: 'Ghi chú cho Trường Đại học Sư phạm Thành phố Hồ Chí Minh',
   so_qd: 'Số QĐ chỉ định thầu',
   ngay_qd: 'Ngày QĐ',
 };

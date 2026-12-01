@@ -57,7 +57,7 @@ export default function QuanTriHopDong() {
   }
 
   return (
-    <Container size="xl" py="lg" px="md">
+    <Container size={1600} py="lg" px="md">
       <Stack gap="md">
         <Title order={1} size="h3">
           Hợp đồng
@@ -206,17 +206,17 @@ function LienKetChiTiet({ d, dotId }: { d: DongHopDongQuanTri; dotId: string }) 
 function BangHopDong({ items, dotId }: { items: DongHopDongQuanTri[]; dotId: string }) {
   return (
     <Table.ScrollContainer minWidth={1100}>
-      <Table striped withTableBorder fz="sm" aria-label="Hợp đồng theo trường">
+      <Table striped withTableBorder fz="sm" verticalSpacing="sm" aria-label="Hợp đồng theo trường">
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>Trường</Table.Th>
+            <Table.Th miw={240}>Trường</Table.Th>
             <Table.Th>Danh sách</Table.Th>
-            <Table.Th>Hợp đồng</Table.Th>
+            <Table.Th miw={200}>Hợp đồng</Table.Th>
             <Table.Th ta="right">Số người</Table.Th>
             <Table.Th ta="right">Tổng suất</Table.Th>
             <Table.Th ta="right">Giá trị</Table.Th>
-            <Table.Th>Hiệu trưởng</Table.Th>
-            <Table.Th>Kế toán</Table.Th>
+            <Table.Th miw={180}>Hiệu trưởng</Table.Th>
+            <Table.Th miw={180}>Kế toán</Table.Th>
             <Table.Th />
           </Table.Tr>
         </Table.Thead>
@@ -234,7 +234,9 @@ function BangHopDong({ items, dotId }: { items: DongHopDongQuanTri[]; dotId: str
               </Table.Td>
               <Table.Td ta="right">{d.so_nguoi}</Table.Td>
               <Table.Td ta="right">{dinhDangSuat(d.tong_suat)}</Table.Td>
-              <Table.Td ta="right">{dinhDangGiaTri(d.gia_tri)}</Table.Td>
+              <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
+                {dinhDangGiaTri(d.gia_tri)}
+              </Table.Td>
               <Table.Td>
                 <NguoiNhanTien ten={d.ht_ho_ten} stkChe={d.ht_so_tai_khoan_che} />
               </Table.Td>

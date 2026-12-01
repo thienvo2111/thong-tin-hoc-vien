@@ -15,13 +15,19 @@ export default function TrangChuTruong() {
   const { data, isLoading, isError, error, refetch, isFetching } = useDotCuaTruong();
 
   return (
-    <Container size="sm" py="lg" px="md">
+    <Container size="lg" py="lg" px="md">
       <Stack gap="md">
         <Title order={1} size="h3">
           Việc cần làm
         </Title>
 
-        <TheHoSoDonVi />
+        {/* Màn rộng: thẻ Hồ sơ + thẻ đợt xếp 2 cột (thẻ không kéo giãn theo thẻ cao hơn cùng hàng). */}
+        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md" verticalSpacing="md" style={{ alignItems: 'start' }}>
+          <TheHoSoDonVi />
+          {data?.map((the) => (
+            <TheDot key={the.dot.id} the={the} />
+          ))}
+        </SimpleGrid>
 
         {isLoading && (
           <Stack gap="md" aria-label="Đang tải">
@@ -46,10 +52,6 @@ export default function TrangChuTruong() {
             <Text c="dimmed">Chưa có đợt bồi dưỡng nào cho trường</Text>
           </Paper>
         )}
-
-        {data?.map((the) => (
-          <TheDot key={the.dot.id} the={the} />
-        ))}
       </Stack>
     </Container>
   );

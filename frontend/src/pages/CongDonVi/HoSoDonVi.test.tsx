@@ -41,14 +41,30 @@ function ngheApiHoSo() {
   return { daGoi, go: () => server.events.removeListener('request:start', nghe) };
 }
 
-const o = (nhan: RegExp) => screen.getByLabelText(nhan) as HTMLInputElement;
-const hopChuyenKhoan = () => screen.getByRole('region', { name: 'Thông tin chuyển khoản cho HCMUE' });
+// Ô chọn (Mantine Select) gắn cùng nhãn cho input và listbox → chỉ lấy ô nhập.
+const o = (nhan: RegExp) => {
+  const oNhap = screen.getAllByLabelText(nhan).filter((el) => el.tagName === 'INPUT' || el.tagName === 'TEXTAREA');
+  expect(oNhap).toHaveLength(1);
+  return oNhap[0] as HTMLInputElement;
+};
+const hopChuyenKhoan = () =>
+  screen.getByRole('region', { name: 'Thông tin chuyển khoản cho Trường Đại học Sư phạm Thành phố Hồ Chí Minh' });
 
+/** Mở form; trả nút "Lưu hồ sơ" khi đang SỬA (chưa khai). Đã có hồ sơ → chế độ XEM (trả null), dùng suaHoSo(). */
 async function moForm() {
   dangNhap('truong');
   moTrang('/ho-so-don-vi');
-  return screen.findByRole('button', { name: 'Lưu hồ sơ' });
+  await screen.findByRole('status', { name: 'Tình trạng hồ sơ' });
+  return screen.queryByRole('button', { name: 'Lưu hồ sơ' }) as HTMLElement;
 }
+
+/** Task 6: XEM → bấm "Sửa hồ sơ"; trả nút "Lưu hồ sơ". */
+async function suaHoSo(user: User) {
+  await user.click(screen.getByRole('button', { name: 'Sửa hồ sơ' }));
+  return screen.getByRole('button', { name: 'Lưu hồ sơ' });
+}
+
+const ALERT_DA_LUU = /^Đã lưu hồ sơ đơn vị lúc \d{2}:\d{2} \d{2}\/\d{2}\/\d{4}$/;
 
 async function go(user: User, nhan: RegExp, giaTri: string) {
   await user.clear(o(nhan));
@@ -153,7 +169,7 @@ describe('Form Hồ sơ đơn vị của trường (/ho-so-don-vi)', () => {
       await go(user, /^SĐT người đại diện/, '0900 000 001');
       await user.click(nut);
 
-      expect((await screen.findAllByText('Đã lưu hồ sơ đơn vị'))[0]).toBeInTheDocument();
+      expect(await screen.findByText(ALERT_DA_LUU)).toBeInTheDocument();
       const put = daGoi.find((r) => r.method === 'PUT');
       expect(put?.body).toMatchObject({
         ten_truong: DON_VI_MAU.ten,
@@ -181,7 +197,8 @@ describe('Form Hồ sơ đơn vị của trường (/ho-so-don-vi)', () => {
   it('đủ mọi ô → "Đủ thông tin"', async () => {
     dbHoSoDonVi.cuaTruong = hoSoMau({ ma_nguon: null });
     const user = userEvent.setup();
-    const nut = await moForm();
+    await moForm();
+    const nut = await suaHoSo(user);
     expect(
       within(screen.getByRole('status', { name: 'Tình trạng hồ sơ' })).getByText('Còn thiếu 1 mục'),
     ).toBeInTheDocument();
@@ -219,6 +236,11 @@ describe('Form Hồ sơ đơn vị của trường (/ho-so-don-vi)', () => {
     expect(screen.getByText('Họ tên kế toán bị từ chối (bịa)')).toBeInTheDocument();
     expect(o(/^Ngân hàng \*$/)).not.toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText('Hồ sơ đơn vị chưa hợp lệ')).toBeInTheDocument();
+    // Task 6: lỗi → vẫn SỬA, không báo đã lưu.
+    expect(screen.getByRole('button', { name: 'Lưu hồ sơ' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sửa hồ sơ' })).not.toBeInTheDocument();
+    expect(screen.queryByText(ALERT_DA_LUU)).not.toBeInTheDocument();
+    expect(o(/^Số tài khoản/)).not.toHaveAttribute('readonly');
   });
 
   it('lỗi tải → thông báo + "Thử lại" tải lại thành công', async () => {
@@ -259,6 +281,278 @@ describe('Form Hồ sơ đơn vị của trường (/ho-so-don-vi)', () => {
         .getAllByRole('link')
         .map((a) => a.textContent),
     ).toEqual(['Trang chủ', 'Hồ sơ đơn vị', 'Hướng dẫn']);
+  });
+});
+
+const VCB = 'Ngân hàng TMCP Ngoại thương Việt Nam (Vietcombank)';
+const AGRI = 'Ngân hàng Nông nghiệp và Phát triển Nông thôn Việt Nam (Agribank)';
+const LOI_STK = 'Số tài khoản chỉ gồm chữ số (có thể có dấu chấm, gạch nối), từ 6 đến 25 chữ số';
+
+/** Mở ô chọn ngân hàng, (xóa rồi) gõ từ khóa, bấm mục cần chọn. Lấy input trước khi mở để không lẫn với listbox. */
+async function chonNganHang(user: User, nhan: RegExp, tuKhoa: string, muc: string) {
+  const input = o(nhan);
+  await user.click(input);
+  if (tuKhoa) {
+    await user.clear(input);
+    await user.type(input, tuKhoa);
+  }
+  await user.click(await screen.findByRole('option', { name: muc }));
+}
+
+async function luuVaLayPut(user: User, nut: HTMLElement, daGoi: ReturnType<typeof ngheApiHoSo>['daGoi']) {
+  await user.click(nut);
+  await screen.findByText(ALERT_DA_LUU);
+  return daGoi.find((r) => r.method === 'PUT')?.body;
+}
+
+describe('Hồ sơ đơn vị — ô ngân hàng, kiểm tra STK, giới thiệu nhóm HT/KT', () => {
+  it('gõ không dấu "agri" → chỉ còn Agribank (+ "Khác") → chọn → PUT ngan_hang = tên đầy đủ', async () => {
+    const { daGoi, go: thoi } = ngheApiHoSo();
+    try {
+      const user = userEvent.setup();
+      const nut = await moForm();
+      const input = o(/^Ngân hàng \*$/);
+      await user.click(input);
+      await user.type(input, 'agri');
+      expect(await screen.findByRole('option', { name: AGRI })).toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: VCB })).not.toBeInTheDocument();
+      expect(screen.getByRole('option', { name: 'Khác (nhập tay)' })).toBeInTheDocument();
+      await user.click(screen.getByRole('option', { name: AGRI }));
+      expect(o(/^Ngân hàng \*$/)).toHaveValue(AGRI);
+      expect(screen.queryByLabelText(/^Tên ngân hàng \(nhập tay\)/)).not.toBeInTheDocument();
+      expect((await luuVaLayPut(user, nut, daGoi))?.ngan_hang).toBe(AGRI);
+    } finally {
+      thoi();
+    }
+  });
+
+  it('"Khác (nhập tay)" → hiện ô nhập tay; PUT lưu đúng chuỗi đã gõ', async () => {
+    const { daGoi, go: thoi } = ngheApiHoSo();
+    try {
+      const user = userEvent.setup();
+      const nut = await moForm();
+      await chonNganHang(user, /^Ngân hàng \*$/, '', 'Khác (nhập tay)');
+      await user.type(o(/^Tên ngân hàng \(nhập tay\)/), 'Quỹ tín dụng Bịa');
+      expect((await luuVaLayPut(user, nut, daGoi))?.ngan_hang).toBe('Quỹ tín dụng Bịa');
+    } finally {
+      thoi();
+    }
+  });
+
+  it('giá trị cũ không khớp danh sách → chế độ "Khác" giữ nguyên chuỗi; lưu lại không mất dữ liệu', async () => {
+    dbHoSoDonVi.cuaTruong = hoSoMau(); // ngan_hang 'Ngân hàng Giả', HT/KT 'Ngân hàng Giả – CN Thử'
+    const { daGoi, go: thoi } = ngheApiHoSo();
+    try {
+      const user = userEvent.setup();
+      const nutXem = await moForm();
+      expect(o(/^Ngân hàng \*$/)).toHaveValue('Khác (nhập tay)');
+      expect(o(/^Tên ngân hàng \(nhập tay\)/)).toHaveValue('Ngân hàng Giả');
+      expect(o(/^Ngân hàng \(HT\)/)).toHaveValue('Khác (nhập tay)');
+      expect(o(/^Tên ngân hàng \(HT, nhập tay\)/)).toHaveValue('Ngân hàng Giả – CN Thử');
+      expect(o(/^Chi nhánh \(HT\)/)).toHaveValue('');
+      expect(await luuVaLayPut(user, await suaHoSo(user), daGoi)).toMatchObject({
+        ngan_hang: 'Ngân hàng Giả',
+        ht_ngan_hang: 'Ngân hàng Giả – CN Thử',
+        kt_ngan_hang: 'Ngân hàng Giả – CN Thử',
+      });
+      expect(nutXem).toBeNull(); // mở trang ở chế độ XEM
+    } finally {
+      thoi();
+    }
+  });
+
+  it('HT/KT: tách "<ngân hàng> – <chi nhánh>" thành 2 ô; sửa chi nhánh / đổi ngân hàng → ghép lại vào đúng cột', async () => {
+    dbHoSoDonVi.cuaTruong = hoSoMau({ ht_ngan_hang: `${VCB} – CN An Giang`, kt_ngan_hang: `${VCB} – CN Cũ` });
+    const { daGoi, go: thoi } = ngheApiHoSo();
+    try {
+      const user = userEvent.setup();
+      await moForm();
+      expect(o(/^Ngân hàng \(HT\)/)).toHaveValue(VCB);
+      expect(o(/^Chi nhánh \(HT\)/)).toHaveValue('CN An Giang');
+      expect(screen.getByRole('group', { name: 'Ngân hàng – chi nhánh (HT)' })).toBeInTheDocument();
+
+      const nut = await suaHoSo(user);
+      await go(user, /^Chi nhánh \(HT\)/, 'CN Long Xuyên');
+      await go(user, /^Chi nhánh \(KT\)/, '');
+      await chonNganHang(user, /^Ngân hàng \(KT\)/, 'kho bac', 'Kho bạc Nhà nước');
+      expect(await luuVaLayPut(user, nut, daGoi)).toMatchObject({
+        ht_ngan_hang: `${VCB} – CN Long Xuyên`,
+        kt_ngan_hang: 'Kho bạc Nhà nước',
+      });
+    } finally {
+      thoi();
+    }
+  });
+
+  it('STK sai định dạng → thông điệp dưới đúng ô, KHÔNG gửi lên server', async () => {
+    const { daGoi, go: thoi } = ngheApiHoSo();
+    try {
+      const user = userEvent.setup();
+      const nut = await moForm();
+      await go(user, /^Số tài khoản/, '12345a789');
+      await go(user, /^STK Kế toán/, '12345');
+      await go(user, /^STK Hiệu trưởng/, '9523.2.1234567');
+      await user.click(nut);
+      expect(await screen.findAllByText(LOI_STK)).toHaveLength(2);
+      expect(o(/^Số tài khoản/)).toHaveAttribute('aria-invalid', 'true');
+      expect(o(/^STK Kế toán/)).toHaveAttribute('aria-invalid', 'true');
+      expect(o(/^STK Hiệu trưởng/)).not.toHaveAttribute('aria-invalid', 'true');
+      expect(daGoi.filter((r) => r.method === 'PUT')).toEqual([]);
+    } finally {
+      thoi();
+    }
+  });
+
+  it('STK hợp lệ → dòng "Kiểm tra lại: <STK> — <ngân hàng>"; khoảng trắng bị bỏ; STK sai → ẩn dòng', async () => {
+    dbHoSoDonVi.cuaTruong = hoSoMau({ ngan_hang: VCB });
+    const user = userEvent.setup();
+    await moForm();
+    expect(screen.getByText(`Kiểm tra lại: 0000111122223333 — ${VCB}`)).toBeInTheDocument();
+    expect(screen.getByText('Kiểm tra lại: 9999888877776666 — Ngân hàng Giả – CN Thử')).toBeInTheDocument();
+    await suaHoSo(user);
+
+    await go(user, /^Số tài khoản/, '9523 2 1234567');
+    expect(screen.getByText(`Kiểm tra lại: 952321234567 — ${VCB}`)).toBeInTheDocument();
+    await go(user, /^Số tài khoản/, 'abc');
+    expect(screen.queryByText(/^Kiểm tra lại: .* — Ngân hàng TMCP Ngoại thương/)).not.toBeInTheDocument();
+
+    await go(user, /^STK Kế toán/, '');
+    expect(screen.queryByText(/^Kiểm tra lại: 5555444433332222/)).not.toBeInTheDocument();
+  });
+
+  it('nhóm Hiệu trưởng và kế toán có lời giới thiệu Phần 5 + 2 mức tiền; nhóm khác không có', async () => {
+    await moForm();
+    const nhom = screen.getByRole('region', { name: 'Hiệu trưởng và kế toán (nhận kinh phí hỗ trợ)' });
+    expect(within(nhom).getByText(/^Để hỗ trợ Quý Thầy\/Cô trong công tác quản lý/)).toBeInTheDocument();
+    expect(
+      within(nhom).getByText(/Trường Đại học Sư phạm Thành phố Hồ Chí Minh xin gửi mức kinh phí/),
+    ).toBeInTheDocument();
+    expect(within(nhom).getByText('Hiệu trưởng: 1.000.000 VNĐ')).toBeInTheDocument();
+    expect(
+      within(nhom).getByText('Cán bộ thực hiện hợp đồng, thanh quyết toán/Kế toán: 500.000 VNĐ'),
+    ).toBeInTheDocument();
+    expect(within(nhom).getByText(/kính mong Quý Trường phối hợp cung cấp thông tin sau:$/)).toBeInTheDocument();
+    const thanhToan = screen.getByRole('region', { name: 'Thông tin thanh toán' });
+    expect(within(thanhToan).queryByText(/VNĐ/)).not.toBeInTheDocument();
+  });
+});
+
+describe('Hồ sơ đơn vị — chế độ XEM / SỬA và báo đã lưu (Task 6)', () => {
+  it('đã có hồ sơ → XEM: ô chỉ đọc (kể cả ô chọn ngân hàng), có "Sửa hồ sơ", không có Lưu / Hủy', async () => {
+    dbHoSoDonVi.cuaTruong = hoSoMau({ ngan_hang: VCB });
+    expect(await moForm()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Sửa hồ sơ' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Hủy' })).not.toBeInTheDocument();
+    for (const nhan of [
+      /^Tên trường/,
+      /^Mã QHNS/,
+      /^Số tài khoản/,
+      /^Ngân hàng \*$/,
+      /^Chi nhánh \(HT\)/,
+      /^Lưu trú/,
+    ]) {
+      expect(o(nhan)).toHaveAttribute('readonly');
+    }
+    // Hộp chuyển khoản và khung tình trạng vẫn hiện.
+    expect(within(hopChuyenKhoan()).getByText('HCMUE1234567')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Tình trạng hồ sơ' })).toBeInTheDocument();
+  });
+
+  it('chưa khai → mở thẳng SỬA: ô sửa được, có Lưu, không có Hủy / Sửa hồ sơ', async () => {
+    expect(await moForm()).toBeInTheDocument();
+    expect(o(/^Tên trường/)).not.toHaveAttribute('readonly');
+    expect(screen.queryByRole('button', { name: 'Hủy' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sửa hồ sơ' })).not.toBeInTheDocument();
+  });
+
+  it('Sửa → focus ô đầu; sửa → "Có thay đổi chưa lưu" → Lưu → Alert xanh (giờ, tình trạng, nhắc) + về XEM; đóng Alert', async () => {
+    dbHoSoDonVi.cuaTruong = hoSoMau();
+    const user = userEvent.setup();
+    await moForm();
+    const nut = await suaHoSo(user);
+    await waitFor(() => expect(o(/^Tên trường/)).toHaveFocus());
+    expect(screen.queryByText('Có thay đổi chưa lưu')).not.toBeInTheDocument();
+    await go(user, /^Địa chỉ/, 'Ấp Mới Bịa');
+    expect(screen.getByText('Có thay đổi chưa lưu')).toBeInTheDocument();
+    await user.click(nut);
+
+    const alert = await screen.findByRole('alert');
+    // updated_at của mock 2026-11-20T02:00Z → 09:00 giờ Việt Nam.
+    expect(within(alert).getByText('Đã lưu hồ sơ đơn vị lúc 09:00 20/11/2026')).toBeInTheDocument();
+    expect(within(alert).getByText('Tình trạng: Đủ thông tin.')).toBeInTheDocument();
+    expect(within(alert).getByText('Bấm "Sửa hồ sơ" nếu cần thay đổi.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sửa hồ sơ' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Lưu hồ sơ' })).not.toBeInTheDocument();
+    expect(o(/^Địa chỉ/)).toHaveValue('Ấp Mới Bịa');
+    expect(o(/^Địa chỉ/)).toHaveAttribute('readonly');
+    expect(dbHoSoDonVi.cuaTruong?.dia_chi).toBe('Ấp Mới Bịa');
+
+    await user.click(within(alert).getByRole('button', { name: 'Đóng thông báo đã lưu' }));
+    expect(screen.queryByText(ALERT_DA_LUU)).not.toBeInTheDocument();
+  });
+
+  it('lưu khi còn thiếu → Alert nêu "Còn thiếu N mục: …"', async () => {
+    dbHoSoDonVi.cuaTruong = hoSoMau({ ma_nguon: null, kt_sdt: null });
+    const user = userEvent.setup();
+    await moForm();
+    await user.click(await suaHoSo(user));
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText('Tình trạng: Còn thiếu 2 mục: Mã nguồn, SĐT Kế toán.')).toBeInTheDocument();
+  });
+
+  it('Hủy → khôi phục giá trị đã lưu, về XEM, không gửi gì', async () => {
+    dbHoSoDonVi.cuaTruong = hoSoMau();
+    const { daGoi, go: thoi } = ngheApiHoSo();
+    try {
+      const user = userEvent.setup();
+      await moForm();
+      await suaHoSo(user);
+      await go(user, /^Địa chỉ/, 'Địa chỉ đang sửa dở');
+      await go(user, /^Chi nhánh \(HT\)/, 'CN sửa dở');
+      await user.click(screen.getByRole('button', { name: 'Hủy' }));
+      expect(o(/^Địa chỉ/)).toHaveValue('Ấp Bịa, xã Thử, tỉnh Giả');
+      expect(o(/^Địa chỉ/)).toHaveAttribute('readonly');
+      expect(o(/^Tên ngân hàng \(HT, nhập tay\)/)).toHaveValue('Ngân hàng Giả – CN Thử');
+      expect(o(/^Chi nhánh \(HT\)/)).toHaveValue('');
+      expect(screen.getByRole('button', { name: 'Sửa hồ sơ' })).toBeInTheDocument();
+      expect(screen.queryByText('Có thay đổi chưa lưu')).not.toBeInTheDocument();
+      expect(daGoi.filter((r) => r.method === 'PUT')).toEqual([]);
+    } finally {
+      thoi();
+    }
+  });
+
+  it('còn thay đổi chưa lưu mà rời trang → hộp xác nhận trong trang; "Ở lại" giữ nguyên, "Rời trang" đi tiếp', async () => {
+    dbHoSoDonVi.cuaTruong = hoSoMau();
+    const user = userEvent.setup();
+    await moForm();
+    await suaHoSo(user);
+    await go(user, /^Địa chỉ/, 'Chưa lưu');
+    const menu = screen.getByRole('navigation', { name: 'Menu Cổng đơn vị' });
+    await user.click(within(menu).getByRole('link', { name: 'Trang chủ' }));
+    const hop = await screen.findByRole('dialog', { name: 'Rời trang khi chưa lưu?' });
+    await user.click(within(hop).getByRole('button', { name: 'Ở lại' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(o(/^Địa chỉ/)).toHaveValue('Chưa lưu');
+
+    await user.click(within(menu).getByRole('link', { name: 'Trang chủ' }));
+    await user.click(
+      within(await screen.findByRole('dialog', { name: 'Rời trang khi chưa lưu?' })).getByRole('button', {
+        name: 'Rời trang, bỏ thay đổi',
+      }),
+    );
+    expect(await screen.findByRole('heading', { name: 'Việc cần làm' })).toBeInTheDocument();
+  });
+
+  it('không có thay đổi → rời trang không hỏi', async () => {
+    dbHoSoDonVi.cuaTruong = hoSoMau();
+    const user = userEvent.setup();
+    await moForm();
+    await suaHoSo(user);
+    const menu = screen.getByRole('navigation', { name: 'Menu Cổng đơn vị' });
+    await user.click(within(menu).getByRole('link', { name: 'Trang chủ' }));
+    expect(await screen.findByRole('heading', { name: 'Việc cần làm' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
 

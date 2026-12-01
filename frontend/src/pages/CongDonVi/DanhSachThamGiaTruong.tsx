@@ -46,7 +46,7 @@ export default function DanhSachThamGiaTruong() {
   const khongThay = error instanceof ApiError && error.status === 404;
 
   return (
-    <Container size="sm" py="lg" px="md">
+    <Container size="lg" py="lg" px="md">
       <Stack gap="md">
         <Anchor component={Link} to="/trang-chu" size="sm">
           ← Trang chủ
@@ -82,6 +82,9 @@ export default function DanhSachThamGiaTruong() {
     </Container>
   );
 }
+
+// Nút hành động: full width trên điện thoại, vừa chữ và canh trái trên màn rộng (không giãn ~1100px).
+const NUT_RONG_DIEN_THOAI = { w: { base: '100%', sm: 'auto' }, style: { alignSelf: 'flex-start' } } as const;
 
 // 409 (dòng đang có đề nghị chờ) → giữ thông điệp server.
 const baoLoi = (err: unknown) => notifications.show({ color: 'red', message: thongDiepLoiXungDot(err) });
@@ -142,7 +145,7 @@ function NoiDung({ dotId, ds }: { dotId: string; ds: DanhSachCuaTruong }) {
           {thongBaoChiXemHetHan(ds.han_hieu_luc_ngay, SDT_HO_TRO_CONG_DON_VI)}
         </Alert>
       ) : (
-        <Button variant="default" fullWidth onClick={() => setMoDeNghi({ dong: null })}>
+        <Button variant="default" {...NUT_RONG_DIEN_THOAI} onClick={() => setMoDeNghi({ dong: null })}>
           Đề nghị thêm người
         </Button>
       )}
@@ -157,7 +160,7 @@ function NoiDung({ dotId, ds }: { dotId: string; ds: DanhSachCuaTruong }) {
             <Button
               variant="light"
               color="green"
-              fullWidth
+              {...NUT_RONG_DIEN_THOAI}
               disabled={soChuaCoYKien === 0 || dangGui}
               loading={dongYTatCa.isPending}
               onClick={() => dongYTatCa.mutate(undefined, { onError: baoLoi })}
@@ -165,18 +168,21 @@ function NoiDung({ dotId, ds }: { dotId: string; ds: DanhSachCuaTruong }) {
               Đồng ý tất cả dòng chưa có ý kiến
             </Button>
           )}
-          <Stack component="ol" gap="sm" m={0} p={0} style={{ listStyle: 'none' }} aria-label="Người tham gia">
-            {ds.dong.map((d) => (
-              <TheNguoi
-                key={d.id}
-                d={d}
-                deNghi={ds.de_nghi.find((x) => x.dong_id === d.id)}
-                khoa={dangGui}
-                chiXem={chiXem}
-                onYKien={(y) => datYKien(d, y)}
-              />
-            ))}
-          </Stack>
+          <Paper withBorder radius="md" p={0}>
+            <Stack component="ol" gap={0} m={0} p={0} style={{ listStyle: 'none' }} aria-label="Người tham gia">
+              {ds.dong.map((d, i) => (
+                <TheNguoi
+                  key={d.id}
+                  d={d}
+                  dauTien={i === 0}
+                  deNghi={ds.de_nghi.find((x) => x.dong_id === d.id)}
+                  khoa={dangGui}
+                  chiXem={chiXem}
+                  onYKien={(y) => datYKien(d, y)}
+                />
+              ))}
+            </Stack>
+          </Paper>
         </>
       )}
 
@@ -190,46 +196,49 @@ function NoiDung({ dotId, ds }: { dotId: string; ds: DanhSachCuaTruong }) {
         py="sm"
         style={{ background: tokenKhac.bg, borderTop: `1px solid ${tokenKhac.border}` }}
       >
-        <Stack gap="xs">
+        {/* Điện thoại: tổng ở trên, nút dưới (full width). Màn rộng: tổng bên trái, nút bên phải. */}
+        <Group justify="space-between" align="center" gap="xs">
           <div>
             <Text fw={600}>Tổng suất: {dinhDangSuat(ds.tong_suat)}</Text>
             <Text fw={600}>
               Giá trị tạm tính: {ds.gia_tri_tam_tinh === null ? 'chưa có đơn giá' : dinhDangTien(ds.gia_tri_tam_tinh)}
             </Text>
           </div>
-          {daNop ? (
-            <Text c="green.8" fw={600}>
-              Hợp đồng đã nộp — danh sách chỉ xem.
-            </Text>
-          ) : hetHan ? (
-            <Text c="red.8" fw={600}>
-              Đã hết hạn — danh sách chỉ xem.
-            </Text>
-          ) : daXacNhan ? (
-            <Text c="green.8" fw={600}>
-              Trường đã xác nhận danh sách này.
-            </Text>
-          ) : (
-            <>
-              <Button
-                fullWidth
-                disabled={!ds.co_the_xac_nhan || dangGui}
-                aria-describedby={ds.ly_do_khong_xac_nhan ? 'ly-do-khong-xac-nhan' : undefined}
-                onClick={() => {
-                  xacNhan.reset();
-                  setMoXacNhan(true);
-                }}
-              >
-                Xác nhận danh sách
-              </Button>
-              {ds.ly_do_khong_xac_nhan && (
-                <Text id="ly-do-khong-xac-nhan" size="sm" c="dimmed">
-                  {ds.ly_do_khong_xac_nhan} — chưa xác nhận được.
-                </Text>
-              )}
-            </>
-          )}
-        </Stack>
+          <Stack gap="xs" w={{ base: '100%', sm: 'auto' }} maw={{ sm: 480 }}>
+            {daNop ? (
+              <Text c="green.8" fw={600}>
+                Hợp đồng đã nộp — danh sách chỉ xem.
+              </Text>
+            ) : hetHan ? (
+              <Text c="red.8" fw={600}>
+                Đã hết hạn — danh sách chỉ xem.
+              </Text>
+            ) : daXacNhan ? (
+              <Text c="green.8" fw={600}>
+                Trường đã xác nhận danh sách này.
+              </Text>
+            ) : (
+              <>
+                <Button
+                  fullWidth
+                  disabled={!ds.co_the_xac_nhan || dangGui}
+                  aria-describedby={ds.ly_do_khong_xac_nhan ? 'ly-do-khong-xac-nhan' : undefined}
+                  onClick={() => {
+                    xacNhan.reset();
+                    setMoXacNhan(true);
+                  }}
+                >
+                  Xác nhận danh sách
+                </Button>
+                {ds.ly_do_khong_xac_nhan && (
+                  <Text id="ly-do-khong-xac-nhan" size="sm" c="dimmed">
+                    {ds.ly_do_khong_xac_nhan} — chưa xác nhận được.
+                  </Text>
+                )}
+              </>
+            )}
+          </Stack>
+        </Group>
       </Box>
 
       <ModalDeNghiSua
@@ -246,7 +255,9 @@ function NoiDung({ dotId, ds }: { dotId: string; ds: DanhSachCuaTruong }) {
               {thongDiepLoiChung(xacNhan.error)}
             </Alert>
           )}
-          <Text size="sm">Sau khi xác nhận, HCMUE dùng danh sách này để làm hợp đồng.</Text>
+          <Text size="sm">
+            Sau khi xác nhận, Trường Đại học Sư phạm Thành phố Hồ Chí Minh dùng danh sách này để làm hợp đồng.
+          </Text>
           <Group justify="flex-end" gap="sm">
             <Button variant="default" onClick={() => setMoXacNhan(false)}>
               Hủy
@@ -279,14 +290,18 @@ function tomTatDeNghi(dn: DeNghiCuaTruong): string {
     .join('; ');
 }
 
+/** Một người = một dòng: thông tin bên trái, Đồng ý / Không đồng ý bên phải (cùng hàng; màn hẹp chữ tự xuống dòng). */
 function TheNguoi({
   d,
+  dauTien,
   deNghi,
   khoa,
   chiXem,
   onYKien,
 }: {
   d: DongDanhSachTruong;
+  /** Dòng đầu không có đường kẻ trên. */
+  dauTien: boolean;
   /** Đề nghị mới nhất của dòng (nếu có). */
   deNghi?: DeNghiCuaTruong;
   khoa: boolean;
@@ -299,46 +314,51 @@ function TheNguoi({
   const dangCho = deNghi?.trang_thai === 'cho';
   const biTuChoi = deNghi?.trang_thai === 'tu_choi' && d.y_kien_truong === null;
   return (
-    <Paper component="li" withBorder radius="md" p="sm">
-      <Stack gap="xs">
-        <div>
-          <Group justify="space-between" wrap="nowrap" align="flex-start" gap="sm">
-            <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
-              {d.ho_ten}
-            </Text>
-            <Badge variant="light" style={{ flexShrink: 0 }}>
-              {dinhDangSuat(d.ty_le_suat)} suất
-            </Badge>
-          </Group>
-          <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-            Ngày sinh: {d.ngay_sinh ? dinhDangNgayLich(d.ngay_sinh) : '—'} · Lớp/môn: {d.lop || '—'} · Giai đoạn:{' '}
-            {NHAN_GIAI_DOAN[d.giai_doan]}
+    <Box component="li" px="sm" py={8} style={dauTien ? undefined : { borderTop: `1px solid ${tokenKhac.border}` }}>
+      <Group justify="space-between" wrap="nowrap" align="center" gap="sm">
+        <Box style={{ minWidth: 0, flex: 1 }}>
+          <Text fw={600} size="sm" style={{ overflowWrap: 'anywhere' }}>
+            {d.ho_ten}
+          </Text>
+          <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
+            {d.ngay_sinh ? dinhDangNgayLich(d.ngay_sinh) : 'Chưa có ngày sinh'} · {d.lop || '—'} ·{' '}
+            {NHAN_GIAI_DOAN[d.giai_doan]} · {dinhDangSuat(d.ty_le_suat)} suất
           </Text>
           {d.ghi_chu && (
-            <Text size="sm" c="orange.8" style={{ overflowWrap: 'anywhere' }}>
+            <Text size="xs" c="orange.8" style={{ overflowWrap: 'anywhere' }}>
               Ghi chú: {d.ghi_chu}
             </Text>
           )}
-        </div>
-        {dangCho && deNghi && (
-          <Stack gap={2}>
-            <Badge color="yellow" variant="light" style={{ alignSelf: 'flex-start' }}>
-              Đang chờ HCMUE xử lý
-            </Badge>
-            <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
-              {tomTatDeNghi(deNghi)}
+          {dangCho && deNghi && (
+            <Group gap={6} wrap="wrap" mt={2}>
+              {/* Tên trường đầy đủ dài → nhãn được xuống dòng thay vì bị cắt "…" ở màn hẹp. */}
+              <Badge
+                size="xs"
+                color="yellow"
+                variant="light"
+                tt="none"
+                h="auto"
+                py={2}
+                maw="100%"
+                styles={{ label: { whiteSpace: 'normal', textAlign: 'left' } }}
+              >
+                Đang chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh xử lý
+              </Badge>
+              <Text size="xs" style={{ overflowWrap: 'anywhere' }}>
+                {tomTatDeNghi(deNghi)}
+              </Text>
+            </Group>
+          )}
+          {biTuChoi && deNghi && (
+            <Text size="xs" c="red.8" style={{ overflowWrap: 'anywhere' }}>
+              Trường Đại học Sư phạm Thành phố Hồ Chí Minh từ chối đề nghị: {deNghi.ly_do_tu_choi}
             </Text>
-          </Stack>
-        )}
-        {biTuChoi && deNghi && (
-          <Text size="sm" c="red.8" style={{ overflowWrap: 'anywhere' }}>
-            HCMUE từ chối đề nghị: {deNghi.ly_do_tu_choi}
-          </Text>
-        )}
+          )}
+        </Box>
         {!chiXem && (
-          <Group grow gap="xs" role="group" aria-label={`Ý kiến về ${d.ho_ten}`}>
+          <Group gap={6} wrap="nowrap" role="group" aria-label={`Ý kiến về ${d.ho_ten}`} style={{ flexShrink: 0 }}>
             <Button
-              size="sm"
+              size="compact-sm"
               color="green"
               variant={dongY ? 'filled' : 'default'}
               aria-pressed={dongY}
@@ -348,7 +368,7 @@ function TheNguoi({
               Đồng ý
             </Button>
             <Button
-              size="sm"
+              size="compact-sm"
               color="red"
               variant={khongDongY ? 'filled' : 'default'}
               aria-pressed={khongDongY}
@@ -359,8 +379,8 @@ function TheNguoi({
             </Button>
           </Group>
         )}
-      </Stack>
-    </Paper>
+      </Group>
+    </Box>
   );
 }
 

@@ -490,13 +490,14 @@ describe('Đề nghị sửa danh sách - Cổng đơn vị (e2e)', () => {
       expect(res.status).toBe(409);
       expect(res.body.error).toEqual({
         code: 'CONFLICT',
-        message: 'Dòng này đã có đề nghị đang chờ HCMUE xử lý',
+        message:
+          'Dòng này đã có đề nghị đang chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh xử lý',
       });
       for (const y of ['dong_y', null, 'khong_dong_y']) {
         const r = await yKien('truongA', dongId.An, y);
         expect(r.status).toBe(409);
         expect(r.body.error.message).toBe(
-          'Dòng đang có đề nghị chờ HCMUE xử lý',
+          'Dòng đang có đề nghị chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh xử lý',
         );
       }
       expect((await dongDb(dongId.An))!.y_kien_truong).toBe('khong_dong_y');

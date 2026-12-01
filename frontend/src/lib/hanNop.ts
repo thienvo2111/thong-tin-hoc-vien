@@ -61,9 +61,12 @@ export function sdtHoTro(giaTri: string | null | undefined): string | null {
 /** SĐT hỗ trợ của Cổng đơn vị (src/content/congDonVi.ts); null khi chưa cập nhật số thật. */
 export const SDT_HO_TRO_CONG_DON_VI = sdtHoTro(congDonVi.soDienThoaiHoTro);
 
-const lienHe = (sdt: string | null) => (sdt ? `liên hệ HCMUE (${sdt})` : 'liên hệ HCMUE');
+const lienHe = (sdt: string | null) =>
+  sdt
+    ? `liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh (${sdt})`
+    : 'liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh';
 
-/** Thẻ đợt trang chủ: "Đã hết hạn ngày dd/mm – liên hệ HCMUE (SĐT)" (không SĐT → bỏ ngoặc). */
+/** Thẻ đợt trang chủ: "Đã hết hạn ngày dd/mm – liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh (SĐT)" (không SĐT → bỏ ngoặc). */
 export function nhanHetHanNgan(hanHieuLucNgay: string, sdt: string | null): string {
   const [, thang, ngay] = hanHieuLucNgay.split('-');
   return `Đã hết hạn ngày ${ngay}/${thang} – ${lienHe(sdt)}`;

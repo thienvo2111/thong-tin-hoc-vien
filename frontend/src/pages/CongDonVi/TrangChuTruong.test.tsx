@@ -179,7 +179,7 @@ describe('Trang chủ trường (/trang-chu, vai trò truong)', () => {
 });
 
 describe('Màn danh sách tham gia của trường (/dot/:dotId/danh-sach)', () => {
-  it('đang tải → mỗi người 1 thẻ: họ tên, ngày sinh, lớp/môn, giai đoạn, suất, ghi chú; cuối màn tổng suất + giá trị', async () => {
+  it('đang tải → mỗi người 1 dòng: họ tên, ngày sinh, lớp/môn, giai đoạn, suất, ghi chú; cuối màn tổng suất + giá trị', async () => {
     dbTruongDanhSach.danhSach['dot-hsg-1'] = danhSachMau();
     dangNhap('truong');
     moTrang('/dot/dot-hsg-1/danh-sach');
@@ -192,12 +192,9 @@ describe('Màn danh sách tham gia của trường (/dot/:dotId/danh-sach)', () 
     const nguoi = within(screen.getByRole('list', { name: 'Người tham gia' })).getAllByRole('listitem');
     expect(nguoi).toHaveLength(3);
     expect(within(nguoi[0]).getByText('GV Bịa An')).toBeInTheDocument();
-    expect(within(nguoi[0]).getByText('1 suất')).toBeInTheDocument();
-    expect(
-      within(nguoi[0]).getByText(/Ngày sinh: 01\/02\/1990 · Lớp\/môn: Toán 9 · Giai đoạn: Cả 2/),
-    ).toBeInTheDocument();
-    expect(within(nguoi[1]).getByText('0,5 suất')).toBeInTheDocument();
-    expect(within(nguoi[1]).getByText(/Ngày sinh: — · Lớp\/môn: — · Giai đoạn: Chỉ GĐ1/)).toBeInTheDocument();
+    // Một dòng mỗi người: "ngày sinh · lớp · giai đoạn · N suất".
+    expect(within(nguoi[0]).getByText('01/02/1990 · Toán 9 · Cả 2 · 1 suất')).toBeInTheDocument();
+    expect(within(nguoi[1]).getByText('Chưa có ngày sinh · — · Chỉ GĐ1 · 0,5 suất')).toBeInTheDocument();
     expect(within(nguoi[1]).getByText('Ghi chú: chỉ học GĐ1 (bịa)')).toBeInTheDocument();
 
     const tong = screen.getByRole('region', { name: 'Tổng cộng' });

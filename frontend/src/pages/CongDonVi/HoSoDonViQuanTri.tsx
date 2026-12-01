@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Alert, Button, Container, Group, Paper, Skeleton, Stack, Text, Title } from '@mantine/core';
+import { Alert, Button, Container, Group, Paper, SimpleGrid, Skeleton, Stack, Text, Title } from '@mantine/core';
 import { ApiError } from '@/api/client';
 import { useHoSoDonViQuanTri, type HoSoDonViPhanHoi } from '@/api/hoSoDonVi';
 import { NHOM_HO_SO, TRUONG_HO_SO, cheStk, type HoSoDonViDuLieu, type TruongHoSo } from '@/lib/hoSoDonVi';
@@ -87,12 +87,17 @@ export function NhomHoSoChiDoc({
         <Title order={capTieuDe} size="h4" id={`${idTien}-${nhom.ma}`}>
           {nhom.ten}
         </Title>
-        {TRUONG_HO_SO.filter((t) => t.nhom === nhom.ma).map((t) => (
-          <Stack key={t.ma} gap="xs">
-            <DongThongTin ma={t.ma} nhan={t.nhan} giaTri={hoSo[t.ma]} />
-            {t.ma === 'ma_qhns' && <ThongTinChuyenKhoan maQhns={hoSo.ma_qhns} />}
-          </Stack>
-        ))}
+        {/* Màn rộng: 2 cột; mục nhiều dòng (hậu cần) chiếm cả hàng. */}
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" verticalSpacing="xs">
+          {TRUONG_HO_SO.filter((t) => t.nhom === nhom.ma).map((t) => (
+            <Stack key={t.ma} gap="xs" style={t.kieu === 'textarea' ? { gridColumn: '1 / -1' } : undefined}>
+              <DongThongTin ma={t.ma} nhan={t.nhan} giaTri={hoSo[t.ma]} />
+            </Stack>
+          ))}
+        </SimpleGrid>
+        {TRUONG_HO_SO.some((t) => t.nhom === nhom.ma && t.ma === 'ma_qhns') && (
+          <ThongTinChuyenKhoan maQhns={hoSo.ma_qhns} />
+        )}
       </Stack>
     </Paper>
   ));

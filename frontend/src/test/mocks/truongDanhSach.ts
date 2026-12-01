@@ -127,7 +127,7 @@ function trangThaiSauYKien(ds: DanhSachCuaTruong): TrangThaiDanhSachTruong {
 
 /** Issue #66: thông điệp HET_HAN_DOT của backend (thongDiepHetHan). */
 export const thongDiepHetHanMau = (ngay: string) =>
-  `Đã hết hạn ngày ${ngay.split('-').reverse().join('/')} — liên hệ HCMUE để được gia hạn`;
+  `Đã hết hạn ngày ${ngay.split('-').reverse().join('/')} — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gia hạn`;
 
 function lyDoKhongXacNhan(ds: DanhSachCuaTruong): string | null {
   if (ds.da_het_han) return thongDiepHetHanMau(ds.han_hieu_luc_ngay);
@@ -180,7 +180,7 @@ export const truongDanhSachHandlers = [
     if (ds.da_het_han) return hetHan(ds);
     const { y_kien } = (await request.json()) as { y_kien: YKienTruong | null };
     if (ds.de_nghi.some((d) => d.dong_id === params.dongId && d.trang_thai === 'cho')) {
-      return xungDot('Dòng đang có đề nghị chờ HCMUE xử lý');
+      return xungDot('Dòng đang có đề nghị chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh xử lý');
     }
     const dong = ds.dong.map((d) => (d.id === params.dongId ? { ...d, y_kien_truong: y_kien } : d));
     const moi = { ...ds, dong };
@@ -227,7 +227,7 @@ export const truongDanhSachHandlers = [
       );
     }
     if (body.dong_id && ds.de_nghi.some((d) => d.dong_id === body.dong_id && d.trang_thai === 'cho')) {
-      return xungDot('Dòng này đã có đề nghị đang chờ HCMUE xử lý');
+      return xungDot('Dòng này đã có đề nghị đang chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh xử lý');
     }
     const cu = ds.dong.find((d) => d.id === body.dong_id) ?? null;
     const moi = deNghiMau({

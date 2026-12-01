@@ -187,13 +187,17 @@ describe('Màn danh sách của trường — Xác nhận danh sách (#61)', () 
     expect(chip()).toHaveTextContent('Chờ xác nhận');
   });
 
-  it('hộp xác nhận nêu HCMUE dùng danh sách làm hợp đồng → Xác nhận gửi POST xac-nhan → chip "Đã xác nhận"', async () => {
+  it('hộp xác nhận nêu Trường Đại học Sư phạm Thành phố Hồ Chí Minh dùng danh sách làm hợp đồng → Xác nhận gửi POST xac-nhan → chip "Đã xác nhận"', async () => {
     const yeuCau = ghiYeuCau();
     const user = userEvent.setup();
     moDanhSach(voiYKien(['dong_y', 'dong_y', 'dong_y']));
     await user.click(await screen.findByRole('button', { name: 'Xác nhận danh sách' }));
     const hop = await screen.findByRole('dialog', { name: 'Xác nhận danh sách' });
-    expect(within(hop).getByText('Sau khi xác nhận, HCMUE dùng danh sách này để làm hợp đồng.')).toBeInTheDocument();
+    expect(
+      within(hop).getByText(
+        'Sau khi xác nhận, Trường Đại học Sư phạm Thành phố Hồ Chí Minh dùng danh sách này để làm hợp đồng.',
+      ),
+    ).toBeInTheDocument();
     await user.click(within(hop).getByRole('button', { name: 'Xác nhận' }));
 
     await waitFor(() => expect(chip()).toHaveTextContent('Đã xác nhận'));

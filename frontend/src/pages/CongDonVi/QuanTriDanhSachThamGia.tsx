@@ -21,7 +21,7 @@ export default function QuanTriDanhSachThamGia() {
   const dot = data?.find((d) => d.id === dotId) ?? null;
 
   return (
-    <Container size="lg" py="lg">
+    <Container size={1600} py="lg" px="md">
       <Stack gap="md">
         <Title order={1} size="h3">
           Danh sách tham gia

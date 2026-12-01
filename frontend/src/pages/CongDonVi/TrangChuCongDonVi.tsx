@@ -30,7 +30,8 @@ export default function TrangChuCongDonVi() {
           <Stack gap="xs">
             <Text>{congDonVi.thongDiep}</Text>
             <Text c="dimmed" size="sm">
-              Chức năng xem danh sách tham gia và khai hồ sơ đơn vị sắp có. HCMUE sẽ thông báo khi mở.
+              Chức năng xem danh sách tham gia và khai hồ sơ đơn vị sắp có. Trường Đại học Sư phạm Thành phố Hồ Chí Minh
+              sẽ thông báo khi mở.
             </Text>
           </Stack>
         </Paper>

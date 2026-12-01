@@ -11,7 +11,7 @@ import { dbHopDong, hopDongMau, lyDo } from '@/test/mocks/hopDong';
 import { routesCongDonVi } from '@/router';
 
 // Issue #66 / ADR 0015 T1, T2: hạn nộp phía trường — chip trên thẻ đợt, chỉ xem khi hết hạn (server da_het_han),
-// 403 HET_HAN_DOT hiện thông điệp + tải lại. SĐT hỗ trợ trong content còn là chuỗi tạm → hiện "liên hệ HCMUE"
+// 403 HET_HAN_DOT hiện thông điệp + tải lại. SĐT hỗ trợ trong content còn là chuỗi tạm → hiện "liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh"
 // không số (bản có số: HanNopSdt.test.tsx). Mọi giá trị đều BỊA.
 vi.mock('react-router-dom', async (goc) => ({
   ...(await goc<typeof import('react-router-dom')>()),
@@ -62,12 +62,14 @@ describe('Trang chủ trường — chip hạn nộp', () => {
     expect(within(the).getByRole('link', { name: /Nộp hợp đồng/ })).toHaveTextContent('Chưa nộp');
   });
 
-  it('hết hạn → đỏ "Đã hết hạn ngày dd/mm – liên hệ HCMUE" (không SĐT khi chưa cấu hình); việc vẫn mở được, "Chỉ xem"', async () => {
+  it('hết hạn → đỏ "Đã hết hạn ngày dd/mm – liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh" (không SĐT khi chưa cấu hình); việc vẫn mở được, "Chỉ xem"', async () => {
     coDinhNgay();
     dbTruongDanhSach.the = [theDotMau(HET_HAN)];
     moTrang('/trang-chu');
     const the = await screen.findByRole('article', { name: 'HSG Đợt Bịa 2026' });
-    expect(within(the).getByText('Đã hết hạn ngày 02/12 – liên hệ HCMUE')).toBeInTheDocument();
+    expect(
+      within(the).getByText('Đã hết hạn ngày 02/12 – liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh'),
+    ).toBeInTheDocument();
     const viec = within(the).getByRole('list', { name: 'Việc cần làm' });
     expect(within(viec).getByRole('link', { name: 'Xem danh sách tham gia' })).toHaveAttribute(
       'href',
@@ -82,7 +84,9 @@ describe('Trang chủ trường — chip hạn nộp', () => {
     coDinhNgay('2026-11-25T03:00:00Z');
     dbTruongDanhSach.the = [theDotMau(han('2026-12-02', true))];
     moTrang('/trang-chu');
-    expect(await screen.findByText('Đã hết hạn ngày 02/12 – liên hệ HCMUE')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Đã hết hạn ngày 02/12 – liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh'),
+    ).toBeInTheDocument();
   });
 
   it('có hạn riêng → dòng "Hạn riêng của trường", chip theo hạn riêng', async () => {
@@ -110,7 +114,9 @@ describe('Màn danh sách của trường khi hết hạn', () => {
     dbTruongDanhSach.danhSach['dot-hsg-1'] = danhSachMau(HET_HAN);
     moTrang('/dot/dot-hsg-1/danh-sach');
     expect(
-      await screen.findByText('Đã hết hạn ngày 02/12/2026 — chỉ xem. Liên hệ HCMUE để được gia hạn.'),
+      await screen.findByText(
+        'Đã hết hạn ngày 02/12/2026 — chỉ xem. Liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gia hạn.',
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Người tham gia' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Đồng ý' })).not.toBeInTheDocument();
@@ -145,7 +151,9 @@ describe('Màn danh sách của trường khi hết hạn', () => {
     await user.click(await screen.findByRole('button', { name: /Đồng ý tất cả/ }));
     expect((await screen.findAllByText(thongDiepHetHanMau('2026-12-02'))).length).toBeGreaterThan(0);
     expect(
-      await screen.findByText('Đã hết hạn ngày 02/12/2026 — chỉ xem. Liên hệ HCMUE để được gia hạn.'),
+      await screen.findByText(
+        'Đã hết hạn ngày 02/12/2026 — chỉ xem. Liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gia hạn.',
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Đồng ý' })).not.toBeInTheDocument();
   });
@@ -161,7 +169,9 @@ describe('Màn hợp đồng của trường khi hết hạn', () => {
   it('da_het_han → banner chỉ xem, Phần 3 chỉ đọc, không Lưu nháp / Nộp', async () => {
     await moHopDong(hopDongMau({ ...HET_HAN, ly_do_chan: lyDo('da_het_han', 'phan_3_chua_du'), co_the_nop: false }));
     expect(
-      screen.getByText('Đã hết hạn ngày 02/12/2026 — chỉ xem. Liên hệ HCMUE để được gia hạn.'),
+      screen.getByText(
+        'Đã hết hạn ngày 02/12/2026 — chỉ xem. Liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gia hạn.',
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Thông tin hợp đồng' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Lưu nháp' })).not.toBeInTheDocument();
@@ -184,7 +194,9 @@ describe('Màn hợp đồng của trường khi hết hạn', () => {
     expect((await screen.findAllByText(thongDiepHetHanMau('2026-12-02'))).length).toBeGreaterThan(0);
     await waitFor(() =>
       expect(
-        screen.getByText('Đã hết hạn ngày 02/12/2026 — chỉ xem. Liên hệ HCMUE để được gia hạn.'),
+        screen.getByText(
+          'Đã hết hạn ngày 02/12/2026 — chỉ xem. Liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gia hạn.',
+        ),
       ).toBeInTheDocument(),
     );
     expect(screen.queryByRole('button', { name: 'Lưu nháp' })).not.toBeInTheDocument();

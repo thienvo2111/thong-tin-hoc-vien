@@ -118,7 +118,10 @@ export function ModalDeNghiSua({ opened, onClose, dotId, dong }: Props) {
     }
     gui.mutate(body, {
       onSuccess: () => {
-        notifications.show({ color: 'green', message: 'Đã gửi đề nghị — chờ HCMUE xử lý' });
+        notifications.show({
+          color: 'green',
+          message: 'Đã gửi đề nghị — chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh xử lý',
+        });
         onClose();
       },
       onError: baoLoi,
@@ -193,7 +196,7 @@ export function ModalDeNghiSua({ opened, onClose, dotId, dong }: Props) {
                 )}
               />
               <Textarea
-                label="Ghi chú cho HCMUE"
+                label="Ghi chú cho Trường Đại học Sư phạm Thành phố Hồ Chí Minh"
                 autosize
                 minRows={2}
                 {...register('ly_do')}
@@ -202,7 +205,8 @@ export function ModalDeNghiSua({ opened, onClose, dotId, dong }: Props) {
             </>
           )}
           <Text size="xs" c="dimmed">
-            HCMUE xem và áp dụng hoặc từ chối đề nghị; danh sách chỉ đổi khi được áp dụng.
+            Trường Đại học Sư phạm Thành phố Hồ Chí Minh xem và áp dụng hoặc từ chối đề nghị; danh sách chỉ đổi khi được
+            áp dụng.
           </Text>
           <Group justify="flex-end" gap="sm">
             <Button variant="default" onClick={onClose}>

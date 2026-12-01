@@ -44,12 +44,12 @@ export function HopChuyenKhoan({ stk }: { stk: string | null }) {
       p="sm"
       bg="var(--mantine-color-blue-0)"
       role="region"
-      aria-label="Thông tin chuyển khoản cho HCMUE"
+      aria-label="Thông tin chuyển khoản cho Trường Đại học Sư phạm Thành phố Hồ Chí Minh"
       aria-live="polite"
     >
       <Stack gap={4}>
         <Text fw={600} size="sm">
-          Thông tin chuyển khoản cho HCMUE
+          Thông tin chuyển khoản cho Trường Đại học Sư phạm Thành phố Hồ Chí Minh
         </Text>
         {stk ? (
           <>

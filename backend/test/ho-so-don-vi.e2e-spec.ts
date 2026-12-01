@@ -351,6 +351,34 @@ describe('Hồ sơ đơn vị - Cổng đơn vị (e2e)', () => {
       ]);
     });
 
+    // Task 4B: STK chỉ chữ số (+ dấu chấm/gạch nối giữa nhóm), 6–25 chữ số.
+    it.each([
+      ['so_tai_khoan', '12345a789'],
+      ['ht_so_tai_khoan', '12345'],
+      ['kt_so_tai_khoan', '1'.repeat(26)],
+    ])('STK sai %s=%s → 400 đúng tên cột', async (field, v) => {
+      const f = await loi400({ [field]: v }, field);
+      expect(f).toEqual([
+        {
+          field,
+          message:
+            'Số tài khoản chỉ gồm chữ số (có thể có dấu chấm, gạch nối), từ 6 đến 25 chữ số',
+        },
+      ]);
+    });
+
+    it('STK có khoảng trắng / dấu chấm → nhận, lưu đã bỏ khoảng trắng', async () => {
+      const res = await put(token.truongA, {
+        ...DU,
+        so_tai_khoan: ' 9523. 2 .1234567 ',
+        ht_so_tai_khoan: '0123 456 789',
+      }).expect(200);
+      expect(res.body.ho_so.so_tai_khoan).toBe('9523.2.1234567');
+      expect(res.body.ho_so.ht_so_tai_khoan).toBe('0123456789');
+      await put(token.truongA, DU).expect(200);
+      truocKhi = await hang(ids.tA);
+    });
+
     it('quá dài → đúng trường (text 255, textarea 2000)', async () => {
       const f = await loi400(
         { dia_chi: 'a'.repeat(256), luu_tru: 'b'.repeat(2001) },

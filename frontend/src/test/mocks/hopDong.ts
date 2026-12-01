@@ -16,15 +16,15 @@ import { hoSoMau } from './hoSoDonVi';
 
 export const LY_DO: Record<MaLyDoChanNop, string> = {
   da_nop: 'Hợp đồng đã nộp',
-  da_het_han: 'Đã hết hạn ngày 05/12/2026 — liên hệ HCMUE để được gia hạn',
+  da_het_han: 'Đã hết hạn ngày 05/12/2026 — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gia hạn',
   danh_sach_chua_xac_nhan: 'Danh sách chưa được xác nhận',
-  chua_co_don_gia: 'Đợt chưa có đơn giá — chờ HCMUE cập nhật',
+  chua_co_don_gia: 'Đợt chưa có đơn giá — chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh cập nhật',
   ho_so_chua_du: 'Hồ sơ đơn vị còn thiếu 3 mục',
   thieu_hau_can: 'Trường là điểm học trực tiếp: cần khai đủ mục Hậu cần cơ sở trong Hồ sơ đơn vị',
   phan_3_chua_du: 'Phần 3 (người nhận bản giấy hợp đồng) còn thiếu hoặc sai',
   thieu_so_qd: 'Hợp đồng từ 50.000.000 đ cần số QĐ chỉ định thầu',
   thieu_ngay_qd: 'Hợp đồng từ 50.000.000 đ cần ngày QĐ chỉ định thầu',
-  dot_chua_cau_hinh_ngay_qd: 'Đợt chưa cấu hình khoảng ngày QĐ — chờ HCMUE',
+  dot_chua_cau_hinh_ngay_qd: 'Đợt chưa cấu hình khoảng ngày QĐ — chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh',
   ngay_qd_ngoai_khoang: 'Ngày QĐ phải từ 01/11/2026 đến 30/11/2026',
 };
 
@@ -207,7 +207,7 @@ const hetHan = (hd: HopDongPhanHoi) =>
   loi(
     403,
     'HET_HAN_DOT',
-    `Đã hết hạn ngày ${hd.han_hieu_luc_ngay.split('-').reverse().join('/')} — liên hệ HCMUE để được gia hạn`,
+    `Đã hết hạn ngày ${hd.han_hieu_luc_ngay.split('-').reverse().join('/')} — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gia hạn`,
   );
 
 const MA_PHAN_3_4: MaLyDoChanNop[] = ['phan_3_chua_du', 'thieu_so_qd', 'thieu_ngay_qd'];
@@ -234,7 +234,11 @@ export const hopDongHandlers = [
     const hd = dbHopDong.truong[dotId];
     if (!hd) return khongThay();
     if (hd.trang_thai_hop_dong === 'da_nop') {
-      return loi(409, 'CONFLICT', 'Hợp đồng đã nộp — liên hệ HCMUE nếu cần mở lại');
+      return loi(
+        409,
+        'CONFLICT',
+        'Hợp đồng đã nộp — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh nếu cần mở lại',
+      );
     }
     if (hd.da_het_han) return hetHan(hd);
     const nhap = (await request.json()) as NhapHopDong;
@@ -261,7 +265,11 @@ export const hopDongHandlers = [
     const hd = dbHopDong.truong[dotId];
     if (!hd) return khongThay();
     if (hd.trang_thai_hop_dong === 'da_nop') {
-      return loi(409, 'CONFLICT', 'Hợp đồng đã nộp — liên hệ HCMUE nếu cần mở lại');
+      return loi(
+        409,
+        'CONFLICT',
+        'Hợp đồng đã nộp — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh nếu cần mở lại',
+      );
     }
     if (hd.da_het_han) return hetHan(hd);
     if (hd.ly_do_chan.length) {

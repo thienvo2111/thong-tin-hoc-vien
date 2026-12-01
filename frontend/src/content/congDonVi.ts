@@ -28,7 +28,7 @@ export const congDonVi: NoiDungCongDonVi = {
     {
       tieuDe: 'Đăng nhập',
       noiDung:
-        'Nhập tên tài khoản và mật khẩu tạm do HCMUE cấp. Tên tài khoản của trường là mã trường viết thường, không có khoảng trắng.',
+        'Nhập tên tài khoản và mật khẩu tạm do Trường Đại học Sư phạm Thành phố Hồ Chí Minh cấp. Tên tài khoản của trường là mã trường viết thường, không có khoảng trắng.',
     },
     {
       tieuDe: 'Đổi mật khẩu lần đầu',
@@ -48,7 +48,7 @@ export const congDonVi: NoiDungCongDonVi = {
     {
       tieuDe: 'Liên hệ hỗ trợ',
       noiDung:
-        'Quên mật khẩu hoặc gặp sự cố khi sử dụng, đơn vị liên hệ HCMUE qua số điện thoại hỗ trợ ghi ở trang đăng nhập.',
+        'Quên mật khẩu hoặc gặp sự cố khi sử dụng, đơn vị liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh qua số điện thoại hỗ trợ ghi ở trang đăng nhập.',
     },
   ],
 };

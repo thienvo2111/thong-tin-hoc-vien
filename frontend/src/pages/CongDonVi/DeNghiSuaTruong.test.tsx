@@ -79,7 +79,7 @@ describe('Trường — đề nghị sửa / bớt từ nút Không đồng ý (
     expect(chip()).toHaveTextContent('Chờ xác nhận');
   });
 
-  it('Sửa: chỉ gửi trường đã đổi + loai/dong_id + ghi chú; sau đó dòng "Đang chờ HCMUE xử lý", nút ý kiến bị khóa', async () => {
+  it('Sửa: chỉ gửi trường đã đổi + loai/dong_id + ghi chú; sau đó dòng "Đang chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh xử lý", nút ý kiến bị khóa', async () => {
     const yeuCau = ghiYeuCau();
     const user = userEvent.setup();
     await moDanhSach();
@@ -88,7 +88,10 @@ describe('Trường — đề nghị sửa / bớt từ nút Không đồng ý (
     await user.clear(hoTen);
     await user.type(hoTen, '  GV Bịa An Đúng ');
     await chonGiaiDoan(user, hop, 'Chỉ GĐ2');
-    await user.type(within(hop).getByRole('textbox', { name: 'Ghi chú cho HCMUE' }), 'Sai chính tả (bịa)');
+    await user.type(
+      within(hop).getByRole('textbox', { name: 'Ghi chú cho Trường Đại học Sư phạm Thành phố Hồ Chí Minh' }),
+      'Sai chính tả (bịa)',
+    );
     await user.click(within(hop).getByRole('button', { name: 'Gửi đề nghị' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -105,7 +108,7 @@ describe('Trường — đề nghị sửa / bớt từ nút Không đồng ý (
       },
     ]);
     const the = theNguoi('GV Bịa An');
-    expect(within(the).getByText('Đang chờ HCMUE xử lý')).toBeInTheDocument();
+    expect(within(the).getByText('Đang chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh xử lý')).toBeInTheDocument();
     expect(within(the).getByText('Họ tên: GV Bịa An → GV Bịa An Đúng; Giai đoạn: Cả 2 → Chỉ GĐ2')).toBeInTheDocument();
     expect(nut('GV Bịa An', 'Đồng ý')).toBeDisabled();
     expect(nut('GV Bịa An', 'Không đồng ý')).toBeDisabled();
@@ -118,7 +121,10 @@ describe('Trường — đề nghị sửa / bớt từ nút Không đồng ý (
     const user = userEvent.setup();
     await moDanhSach();
     const hop = await moKhongDongY(user);
-    await user.type(within(hop).getByRole('textbox', { name: 'Ghi chú cho HCMUE' }), 'chỉ ghi chú');
+    await user.type(
+      within(hop).getByRole('textbox', { name: 'Ghi chú cho Trường Đại học Sư phạm Thành phố Hồ Chí Minh' }),
+      'chỉ ghi chú',
+    );
     await user.click(within(hop).getByRole('button', { name: 'Gửi đề nghị' }));
     expect(await within(hop).findByRole('alert')).toHaveTextContent('Chưa thay đổi thông tin nào');
     expect(yeuCau).toEqual([]);
@@ -157,7 +163,12 @@ describe('Trường — đề nghị sửa / bớt từ nút Không đồng ý (
     server.use(
       http.post(`${URL_DOT}/de-nghi`, () =>
         HttpResponse.json(
-          { error: { code: 'CONFLICT', message: 'Dòng này đã có đề nghị đang chờ HCMUE xử lý' } },
+          {
+            error: {
+              code: 'CONFLICT',
+              message: 'Dòng này đã có đề nghị đang chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh xử lý',
+            },
+          },
           { status: 409 },
         ),
       ),
@@ -168,7 +179,9 @@ describe('Trường — đề nghị sửa / bớt từ nút Không đồng ý (
     await user.click(within(hop).getByRole('radio', { name: 'Bớt người này (không tham gia học)' }));
     await user.type(within(hop).getByRole('textbox', { name: /^Lý do/ }), 'x');
     await user.click(within(hop).getByRole('button', { name: 'Gửi đề nghị' }));
-    expect(await within(hop).findByRole('alert')).toHaveTextContent('Dòng này đã có đề nghị đang chờ HCMUE xử lý');
+    expect(await within(hop).findByRole('alert')).toHaveTextContent(
+      'Dòng này đã có đề nghị đang chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh xử lý',
+    );
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
@@ -269,15 +282,17 @@ describe('Trường — trạng thái đề nghị trên từng dòng (#62)', ()
       }),
     );
     const the = theNguoi('GV Bịa An');
-    expect(within(the).getByText('Đang chờ HCMUE xử lý')).toBeInTheDocument();
+    expect(within(the).getByText('Đang chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh xử lý')).toBeInTheDocument();
     expect(within(the).getByText('Họ tên: GV Bịa An → GV Bịa An Sửa')).toBeInTheDocument();
     expect(nut('GV Bịa An', 'Đồng ý')).toBeDisabled();
     expect(nut('GV Bịa An', 'Không đồng ý')).toBeDisabled();
-    expect(within(theNguoi('GV Bịa Bình')).queryByText('Đang chờ HCMUE xử lý')).not.toBeInTheDocument();
+    expect(
+      within(theNguoi('GV Bịa Bình')).queryByText('Đang chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh xử lý'),
+    ).not.toBeInTheDocument();
     expect(nut('GV Bịa Bình', 'Không đồng ý')).toBeEnabled();
   });
 
-  it('đề nghị bị từ chối + dòng chưa có ý kiến → "HCMUE từ chối đề nghị: <lý do>", nút ý kiến mở lại', async () => {
+  it('đề nghị bị từ chối + dòng chưa có ý kiến → "Trường Đại học Sư phạm Thành phố Hồ Chí Minh từ chối đề nghị: <lý do>", nút ý kiến mở lại', async () => {
     await moDanhSach(
       danhSachMau({
         de_nghi: [
@@ -289,7 +304,11 @@ describe('Trường — trạng thái đề nghị trên từng dòng (#62)', ()
         ],
       }),
     );
-    expect(within(theNguoi('GV Bịa An')).getByText('HCMUE từ chối đề nghị: Đúng theo hồ sơ (bịa)')).toBeInTheDocument();
+    expect(
+      within(theNguoi('GV Bịa An')).getByText(
+        'Trường Đại học Sư phạm Thành phố Hồ Chí Minh từ chối đề nghị: Đúng theo hồ sơ (bịa)',
+      ),
+    ).toBeInTheDocument();
     expect(nut('GV Bịa An', 'Đồng ý')).toBeEnabled();
   });
 
@@ -301,7 +320,7 @@ describe('Trường — trạng thái đề nghị trên từng dòng (#62)', ()
         de_nghi: [deNghiMau({ trang_thai: 'tu_choi', ly_do_tu_choi: 'Đúng theo hồ sơ (bịa)' })],
       }),
     );
-    expect(screen.queryByText(/HCMUE từ chối đề nghị/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Trường Đại học Sư phạm Thành phố Hồ Chí Minh từ chối đề nghị/)).not.toBeInTheDocument();
   });
 
   it('còn đề nghị chờ → Xác nhận tắt với lý do server "Còn đề nghị sửa đang chờ"', async () => {
@@ -321,7 +340,12 @@ describe('Trường — trạng thái đề nghị trên từng dòng (#62)', ()
     server.use(
       http.put(`${URL_DOT}/danh-sach/:dongId/y-kien`, () =>
         HttpResponse.json(
-          { error: { code: 'CONFLICT', message: 'Dòng đang có đề nghị chờ HCMUE xử lý' } },
+          {
+            error: {
+              code: 'CONFLICT',
+              message: 'Dòng đang có đề nghị chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh xử lý',
+            },
+          },
           { status: 409 },
         ),
       ),
@@ -329,6 +353,9 @@ describe('Trường — trạng thái đề nghị trên từng dòng (#62)', ()
     const user = userEvent.setup();
     await moDanhSach();
     await user.click(nut('GV Bịa An', 'Đồng ý'));
-    expect((await screen.findAllByText('Dòng đang có đề nghị chờ HCMUE xử lý')).length).toBeGreaterThan(0);
+    expect(
+      (await screen.findAllByText('Dòng đang có đề nghị chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh xử lý'))
+        .length,
+    ).toBeGreaterThan(0);
   });
 });

@@ -8,6 +8,7 @@ import {
   Group,
   Modal,
   Paper,
+  SimpleGrid,
   Skeleton,
   Stack,
   Text,
@@ -34,7 +35,7 @@ export default function HopDongQuanTri() {
   const khongThay = error instanceof ApiError && error.status === 404;
 
   return (
-    <Container size="md" py="lg" px="md">
+    <Container size="xl" py="lg" px="md">
       <Stack gap="md">
         <div>
           <Button component={Link} to="/quan-tri/danh-sach-tham-gia" variant="subtle" size="compact-sm" px={0}>
@@ -77,50 +78,60 @@ function NoiDung({ dotId, donViId, data }: { dotId: string; donViId: string; dat
 
   return (
     <>
-      <Paper withBorder radius="md" p="md" role="status" aria-label="Trạng thái hợp đồng">
-        <Stack gap="xs">
-          <Group gap="xs">
-            <Badge color={hd.mau} variant="light">
-              Hợp đồng: {hd.nhan}
-            </Badge>
-            <Badge color={ds.mau} variant="light">
-              Danh sách: {ds.nhan}
-            </Badge>
-          </Group>
-          {/* Issue #66 / T1, T3: hạn hiệu lực (chỉ xem) — gia hạn riêng ở bảng Tiến độ đợt. */}
-          <Text size="sm">
-            Hạn hiệu lực: {dinhDangNgayLich(data.han_hieu_luc_ngay)}
-            {data.han_rieng ? ` (hạn riêng; hạn đợt ${dinhDangNgayLich(data.dot.han_nop_ngay)})` : ' (theo hạn đợt)'}
-            {data.da_het_han && !daNop ? ' — đã hết hạn' : ''}
-          </Text>
-          {daNop && data.nop_luc && (
-            <Text size="sm">
-              Nộp lúc {dinhDangNgayGio(data.nop_luc)}
-              {data.nop_boi ? ` bởi ${data.nop_boi.ho_ten} (${data.nop_boi.ten_dang_nhap})` : ''}
-            </Text>
-          )}
-          {!daNop && data.ly_do_chan.length > 0 && <DanhSachLyDoChan lyDo={data.ly_do_chan} />}
-          {daNop && (
-            <Group>
-              <Button color="orange" variant="light" onClick={() => setMoLai(true)}>
-                Mở lại hợp đồng
-              </Button>
-            </Group>
+      {/* Màn rộng (≥ md): trái = trạng thái, số liệu, Phần 3–4; phải = hồ sơ đơn vị. Điện thoại: 1 cột như cũ. */}
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg" verticalSpacing="md" style={{ alignItems: 'start' }}>
+        <Stack gap="md">
+          <Paper withBorder radius="md" p="md" role="status" aria-label="Trạng thái hợp đồng">
+            <Stack gap="xs">
+              <Group gap="xs" justify="space-between" align="flex-start">
+                <Group gap="xs">
+                  <Badge color={hd.mau} variant="light">
+                    Hợp đồng: {hd.nhan}
+                  </Badge>
+                  <Badge color={ds.mau} variant="light">
+                    Danh sách: {ds.nhan}
+                  </Badge>
+                </Group>
+                {/* Đặt ngay hàng trạng thái để dễ thấy. */}
+                {daNop && (
+                  <Button color="orange" onClick={() => setMoLai(true)}>
+                    Mở lại hợp đồng
+                  </Button>
+                )}
+              </Group>
+              {/* Issue #66 / T1, T3: hạn hiệu lực (chỉ xem) — gia hạn riêng ở bảng Tiến độ đợt. */}
+              <Text size="sm">
+                Hạn hiệu lực: {dinhDangNgayLich(data.han_hieu_luc_ngay)}
+                {data.han_rieng
+                  ? ` (hạn riêng; hạn đợt ${dinhDangNgayLich(data.dot.han_nop_ngay)})`
+                  : ' (theo hạn đợt)'}
+                {data.da_het_han && !daNop ? ' — đã hết hạn' : ''}
+              </Text>
+              {daNop && data.nop_luc && (
+                <Text size="sm">
+                  Nộp lúc {dinhDangNgayGio(data.nop_luc)}
+                  {data.nop_boi ? ` bởi ${data.nop_boi.ho_ten} (${data.nop_boi.ten_dang_nhap})` : ''}
+                </Text>
+              )}
+              {!daNop && data.ly_do_chan.length > 0 && <DanhSachLyDoChan lyDo={data.ly_do_chan} />}
+            </Stack>
+          </Paper>
+
+          <SoLieuHopDong data={data} />
+          <ThongTinPhan34 data={data} />
+        </Stack>
+
+        <Stack gap="md">
+          <Title order={2} size="h4">
+            {daNop ? 'Hồ sơ đơn vị (bản chụp lúc nộp)' : 'Hồ sơ đơn vị hiện tại'}
+          </Title>
+          {hoSo ? (
+            <NhomHoSoChiDoc hoSo={hoSo} idTien="hd" capTieuDe={3} />
+          ) : (
+            <Text c="dimmed">Trường chưa khai hồ sơ đơn vị.</Text>
           )}
         </Stack>
-      </Paper>
-
-      <SoLieuHopDong data={data} />
-      <ThongTinPhan34 data={data} />
-
-      <Title order={2} size="h4">
-        {daNop ? 'Hồ sơ đơn vị (bản chụp lúc nộp)' : 'Hồ sơ đơn vị hiện tại'}
-      </Title>
-      {hoSo ? (
-        <NhomHoSoChiDoc hoSo={hoSo} idTien="hd" capTieuDe={3} />
-      ) : (
-        <Text c="dimmed">Trường chưa khai hồ sơ đơn vị.</Text>
-      )}
+      </SimpleGrid>
 
       <ModalMoLai
         opened={moLai}

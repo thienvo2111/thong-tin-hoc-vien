@@ -110,7 +110,8 @@ export interface HopDongQuanTri extends HopDongPhanHoi {
 
 export const KHONG_THAY_HOP_DONG =
   'Không tìm thấy hợp đồng của trường cho đợt này';
-export const DA_NOP_LIEN_HE = 'Hợp đồng đã nộp — liên hệ HCMUE nếu cần mở lại';
+export const DA_NOP_LIEN_HE =
+  'Hợp đồng đã nộp — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh nếu cần mở lại';
 const CHUA_NOP = 'Hợp đồng chưa nộp';
 
 const KEM = {
@@ -574,7 +575,7 @@ export class HopDongService {
   private donViCua(user: AuthenticatedUser): string {
     if (!user.don_vi_id) {
       throw new ForbiddenAppException(
-        'Tài khoản trường chưa gắn đơn vị — liên hệ HCMUE để được gắn trường',
+        'Tài khoản trường chưa gắn đơn vị — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gắn trường',
       );
     }
     return user.don_vi_id;

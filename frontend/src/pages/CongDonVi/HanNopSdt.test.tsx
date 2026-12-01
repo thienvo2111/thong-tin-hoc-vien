@@ -28,18 +28,24 @@ function moTrang(duongDan: string) {
 }
 
 describe('Hết hạn — có SĐT hỗ trợ', () => {
-  it('trang chủ: "Đã hết hạn ngày dd/mm – liên hệ HCMUE (SĐT)"', async () => {
+  it('trang chủ: "Đã hết hạn ngày dd/mm – liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh (SĐT)"', async () => {
     dbTruongDanhSach.the = [theDotMau(HET_HAN)];
     moTrang('/trang-chu');
     const the = await screen.findByRole('article', { name: 'HSG Đợt Bịa 2026' });
-    expect(within(the).getByText('Đã hết hạn ngày 02/12 – liên hệ HCMUE (0900 000 000)')).toBeInTheDocument();
+    expect(
+      within(the).getByText(
+        'Đã hết hạn ngày 02/12 – liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh (0900 000 000)',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('màn danh sách: banner kèm SĐT', async () => {
     dbTruongDanhSach.danhSach['dot-hsg-1'] = danhSachMau(HET_HAN);
     moTrang('/dot/dot-hsg-1/danh-sach');
     expect(
-      await screen.findByText('Đã hết hạn ngày 02/12/2026 — chỉ xem. Liên hệ HCMUE (0900 000 000) để được gia hạn.'),
+      await screen.findByText(
+        'Đã hết hạn ngày 02/12/2026 — chỉ xem. Liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh (0900 000 000) để được gia hạn.',
+      ),
     ).toBeInTheDocument();
   });
 });

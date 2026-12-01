@@ -136,7 +136,7 @@ export class HoSoDonViService {
   private donViCua(user: AuthenticatedUser): string {
     if (!user.don_vi_id) {
       throw new ForbiddenAppException(
-        'Tài khoản trường chưa gắn đơn vị — liên hệ HCMUE để được gắn trường',
+        'Tài khoản trường chưa gắn đơn vị — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gắn trường',
       );
     }
     return user.don_vi_id;

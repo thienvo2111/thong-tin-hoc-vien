@@ -53,7 +53,7 @@ export function soNgayConLai(han: Date, now: Date): number {
 
 /** Thông điệp khi thao tác sau hạn (lỗi HET_HAN_DOT, lý do chặn nộp, lý do không xác nhận). */
 export function thongDiepHetHan(han: Date): string {
-  return `Đã hết hạn ngày ${hienThi(ngayVietNam(han))} — liên hệ HCMUE để được gia hạn`;
+  return `Đã hết hạn ngày ${hienThi(ngayVietNam(han))} — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gia hạn`;
 }
 
 /** Các trường về hạn trả cho trường / Quản trị (ISO cho thời điểm, 'YYYY-MM-DD' giờ VN cho ngày). */

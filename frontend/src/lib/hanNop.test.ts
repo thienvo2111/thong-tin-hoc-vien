@@ -71,16 +71,20 @@ describe('SĐT hỗ trợ + thông điệp hết hạn', () => {
   });
 
   it('nhãn ngắn trang chủ có / không SĐT', () => {
-    expect(nhanHetHanNgan(NGAY, '0900 000 000')).toBe('Đã hết hạn ngày 05/12 – liên hệ HCMUE (0900 000 000)');
-    expect(nhanHetHanNgan(NGAY, null)).toBe('Đã hết hạn ngày 05/12 – liên hệ HCMUE');
+    expect(nhanHetHanNgan(NGAY, '0900 000 000')).toBe(
+      'Đã hết hạn ngày 05/12 – liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh (0900 000 000)',
+    );
+    expect(nhanHetHanNgan(NGAY, null)).toBe(
+      'Đã hết hạn ngày 05/12 – liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh',
+    );
   });
 
   it('banner chỉ xem có / không SĐT', () => {
     expect(thongBaoChiXemHetHan(NGAY, '0900 000 000')).toBe(
-      'Đã hết hạn ngày 05/12/2026 — chỉ xem. Liên hệ HCMUE (0900 000 000) để được gia hạn.',
+      'Đã hết hạn ngày 05/12/2026 — chỉ xem. Liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh (0900 000 000) để được gia hạn.',
     );
     expect(thongBaoChiXemHetHan(NGAY, null)).toBe(
-      'Đã hết hạn ngày 05/12/2026 — chỉ xem. Liên hệ HCMUE để được gia hạn.',
+      'Đã hết hạn ngày 05/12/2026 — chỉ xem. Liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gia hạn.',
     );
   });
 

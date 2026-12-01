@@ -21,7 +21,7 @@ export class ToiChuongTrinhService {
   async cuaToi(user: AuthenticatedUser): Promise<ChuongTrinhCuaToi> {
     if (!user.don_vi_id) {
       throw new ForbiddenAppException(
-        'Tài khoản chưa gắn đơn vị — liên hệ HCMUE để được gắn đơn vị',
+        'Tài khoản chưa gắn đơn vị — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gắn đơn vị',
       );
     }
     const phamVi = await this.scope.getAccessibleDonViIds(user);

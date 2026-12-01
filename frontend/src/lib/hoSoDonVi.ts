@@ -11,7 +11,7 @@ export const NHOM_HO_SO: readonly { ma: NhomHoSo; ten: string }[] = [
   { ma: 'hau_can', ten: 'Hậu cần cơ sở (dùng khi trường là điểm học trực tiếp)' },
 ];
 
-export type DinhDangTruong = 'mst' | 'qhns' | 'sdt' | 'email';
+export type DinhDangTruong = 'mst' | 'qhns' | 'sdt' | 'email' | 'stk';
 
 export interface DinhNghiaTruong {
   ma: string;
@@ -48,7 +48,7 @@ export const TRUONG_HO_SO = [
   text('nguoi_dai_dien', 'don_vi', 'Người đại diện trên hợp đồng'),
   text('sdt_dai_dien', 'don_vi', 'SĐT người đại diện', { dinh_dang: 'sdt' }),
   text('email_hoa_don', 'don_vi', 'Email nhận hóa đơn', { dinh_dang: 'email' }),
-  text('so_tai_khoan', 'thanh_toan', 'Số tài khoản'),
+  text('so_tai_khoan', 'thanh_toan', 'Số tài khoản', { dinh_dang: 'stk' }),
   text('ngan_hang', 'thanh_toan', 'Ngân hàng'),
   text('chi_nhanh', 'thanh_toan', 'Chi nhánh'),
   text('kho_bac', 'thanh_toan', 'Kho bạc'),
@@ -56,11 +56,11 @@ export const TRUONG_HO_SO = [
   text('ma_qhns', 'thanh_toan', 'Mã QHNS', { goi_y: 'Đúng 7 chữ số', dinh_dang: 'qhns' }),
   text('ma_nguon', 'thanh_toan', 'Mã nguồn'),
   text('ht_ho_ten', 'ht_kt', 'Họ tên Hiệu trưởng'),
-  text('ht_so_tai_khoan', 'ht_kt', 'STK Hiệu trưởng'),
+  text('ht_so_tai_khoan', 'ht_kt', 'STK Hiệu trưởng', { dinh_dang: 'stk' }),
   text('ht_ngan_hang', 'ht_kt', 'Ngân hàng – chi nhánh (HT)'),
   text('kt_ho_ten', 'ht_kt', 'Họ tên Kế toán'),
   text('kt_sdt', 'ht_kt', 'SĐT Kế toán', { dinh_dang: 'sdt' }),
-  text('kt_so_tai_khoan', 'ht_kt', 'STK Kế toán'),
+  text('kt_so_tai_khoan', 'ht_kt', 'STK Kế toán', { dinh_dang: 'stk' }),
   text('kt_ngan_hang', 'ht_kt', 'Ngân hàng – chi nhánh (KT)'),
   text('dau_moi_csvc', 'hau_can', 'Đầu mối CSVC/kỹ thuật (họ tên, SĐT)'),
   textarea('muc_dap_ung_csvc', 'hau_can', 'Mức đáp ứng CSVC'),
@@ -86,16 +86,25 @@ export const LOI_MST = 'Mã số thuế gồm 10 số, hoặc dạng 0123456789-
 export const LOI_QHNS = 'Mã QHNS gồm đúng 7 chữ số';
 export const LOI_SDT = 'SĐT gồm 10 số, bắt đầu bằng 0';
 export const LOI_EMAIL = 'Email không hợp lệ';
+export const LOI_STK = 'Số tài khoản chỉ gồm chữ số (có thể có dấu chấm, gạch nối), từ 6 đến 25 chữ số';
 export const loiDoDai = (toiDa: number) => `Tối đa ${toiDa} ký tự`;
 
 /** SĐT 10 số bắt đầu bằng 0 — dùng chung hồ sơ đơn vị và Phần 3 hợp đồng (issue #64). */
 export const MAU_SDT = /^0\d{9}$/;
+
+/**
+ * STK: nhóm chữ số ngăn bởi dấu chấm / gạch nối (tài khoản Kho bạc có dấu chấm), tổng 6–25 chữ số.
+ * Khoảng trắng bỏ trước khi kiểm (chuanHoaHoSo, và cả giá trị cũ trong DB ở kiemTraHoSo).
+ */
+export const MAU_STK = /^(?=(?:\D*\d){6,25}\D*$)\d+(?:[.-]\d+)*$/;
+export const boKhoangTrang = (v: string) => v.replace(/\s/g, '');
 
 const MAU: Record<DinhDangTruong, { mau: RegExp; loi: string }> = {
   mst: { mau: /^\d{10}(-\d{3})?$/, loi: LOI_MST },
   qhns: { mau: /^\d{7}$/, loi: LOI_QHNS },
   sdt: { mau: MAU_SDT, loi: LOI_SDT },
   email: { mau: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, loi: LOI_EMAIL },
+  stk: { mau: MAU_STK, loi: LOI_STK },
 };
 
 /** 1 ô chữ: trim (+ NFC); '' / không phải chuỗi → null; SĐT bỏ dấu cách/dấu chấm. Dùng chung với hợp đồng. */
@@ -108,7 +117,10 @@ export function chuanHoaChuoi(tho: unknown, laSdt = false): string | null {
 /** chuanHoaChuoi từng ô. Khóa vắng → null. */
 export function chuanHoaHoSo(input: HoSoDauVao): HoSoDonViDuLieu {
   const kq = {} as HoSoDonViDuLieu;
-  for (const t of TRUONG_HO_SO) kq[t.ma] = chuanHoaChuoi(input[t.ma], t.dinh_dang === 'sdt');
+  for (const t of TRUONG_HO_SO) {
+    const v = chuanHoaChuoi(input[t.ma], t.dinh_dang === 'sdt');
+    kq[t.ma] = v !== null && t.dinh_dang === 'stk' ? boKhoangTrang(v) : v;
+  }
   return kq;
 }
 
@@ -123,7 +135,8 @@ export function kiemTraHoSo(hoSo: HoSoDauVao): { loi: Partial<Record<TruongHoSo,
       continue;
     }
     const dd = t.dinh_dang ? MAU[t.dinh_dang] : null;
-    if (dd && !dd.mau.test(v)) loi[t.ma] = dd.loi;
+    const kiem = t.dinh_dang === 'stk' ? boKhoangTrang(v) : v;
+    if (dd && !dd.mau.test(kiem)) loi[t.ma] = dd.loi;
   }
   return { loi };
 }
@@ -139,6 +152,9 @@ export function tinhTrangHoSo(hoSo: HoSoDauVao | null): { du: boolean; thieu: Tr
   }).map((t) => t.ma);
   return { du: thieu.length === 0, thieu };
 }
+
+/** Mức kinh phí hỗ trợ phối hợp (đồng) — khớp MUC_CHI_HO_TRO ở backend/src/cong-don-vi/xuat-khtc.ts. */
+export const MUC_CHI_HO_TRO = { hieu_truong: 1_000_000, ke_toan: 500_000 } as const;
 
 export const DON_VI_TIEP_NHAN = 'Trường Đại học Sư phạm Thành phố Hồ Chí Minh';
 export const NGAN_HANG_TIEP_NHAN = 'Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)';

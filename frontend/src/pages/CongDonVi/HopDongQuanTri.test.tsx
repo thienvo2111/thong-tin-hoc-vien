@@ -256,6 +256,10 @@ describe('Quản trị xem hợp đồng — hạn hiệu lực (issue #66)', ()
     expect(
       within(tt).getByText('Hạn hiệu lực: 05/12/2026 (hạn riêng; hạn đợt 31/12/2026) — đã hết hạn'),
     ).toBeInTheDocument();
-    expect(within(tt).getByText('Đã hết hạn ngày 05/12/2026 — liên hệ HCMUE để được gia hạn')).toBeInTheDocument();
+    expect(
+      within(tt).getByText(
+        'Đã hết hạn ngày 05/12/2026 — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gia hạn',
+      ),
+    ).toBeInTheDocument();
   });
 });

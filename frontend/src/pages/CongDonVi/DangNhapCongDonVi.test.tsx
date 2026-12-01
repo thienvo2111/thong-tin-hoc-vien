@@ -43,7 +43,9 @@ describe('Cổng đơn vị — Đăng nhập', () => {
     expect(screen.queryByText(/MOET/)).not.toBeInTheDocument();
     expect(screen.queryByText(/ngày sinh/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: 'Số điện thoại' })).not.toBeInTheDocument();
-    expect(screen.getByText(/Quên mật khẩu\? Liên hệ HCMUE/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Quên mật khẩu\? Liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh/),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Hướng dẫn/ })).toHaveAttribute('href', '/huong-dan');
   });
 

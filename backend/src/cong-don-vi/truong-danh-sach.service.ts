@@ -115,8 +115,10 @@ export interface DanhSachCuaTruong extends ThongTinHan {
 }
 
 const KHONG_THAY_DONG = 'Không tìm thấy dòng danh sách';
-export const DONG_DA_CO_DE_NGHI = 'Dòng này đã có đề nghị đang chờ HCMUE xử lý';
-const DONG_DANG_CHO_DE_NGHI = 'Dòng đang có đề nghị chờ HCMUE xử lý';
+export const DONG_DA_CO_DE_NGHI =
+  'Dòng này đã có đề nghị đang chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh xử lý';
+const DONG_DANG_CHO_DE_NGHI =
+  'Dòng đang có đề nghị chờ Trường Đại học Sư phạm Thành phố Hồ Chí Minh xử lý';
 
 const CHON_DOT = {
   id: true,
@@ -588,7 +590,7 @@ export class TruongDanhSachService {
   private donViCua(user: AuthenticatedUser): string {
     if (!user.don_vi_id) {
       throw new ForbiddenAppException(
-        'Tài khoản trường chưa gắn đơn vị — liên hệ HCMUE để được gắn trường',
+        'Tài khoản trường chưa gắn đơn vị — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gắn trường',
       );
     }
     return user.don_vi_id;

@@ -6,6 +6,7 @@ import {
   LOI_MST,
   LOI_QHNS,
   LOI_SDT,
+  LOI_STK,
   LOI_TRUONG_LA,
   NGAN_HANG_TIEP_NHAN,
   NHOM_HO_SO,
@@ -199,6 +200,58 @@ describe('kiemTraHoSo', () => {
   it('quá dài báo lỗi độ dài trước lỗi định dạng', () => {
     expect(kiemTraHoSo({ ma_qhns: '1'.repeat(300) }).loi).toEqual({
       ma_qhns: 'Tối đa 255 ký tự',
+    });
+  });
+
+  // Task 4B: STK (trường, HT, KT) — cùng bộ ca với frontend/src/lib/hoSoDonVi.test.ts.
+  describe('số tài khoản', () => {
+    const STK = ['so_tai_khoan', 'ht_so_tai_khoan', 'kt_so_tai_khoan'];
+    const moiStk = (v: string) => Object.fromEntries(STK.map((k) => [k, v]));
+
+    it.each([
+      '123456',
+      '1'.repeat(25),
+      '9523.2.1234567',
+      '0123-456-789',
+      '12 3456 7890',
+    ])('hợp lệ: %s', (v) => {
+      expect(kiemTraHoSo(moiStk(v)).loi).toEqual({});
+    });
+
+    it.each([
+      '12345',
+      '1'.repeat(26),
+      '12345a789',
+      'STK 123456',
+      '1234..5678',
+      '.123456',
+      '123456-',
+      '12_345_678',
+    ])('sai: %s → LOI_STK ở cả 3 ô', (v) => {
+      expect(kiemTraHoSo(moiStk(v)).loi).toEqual(
+        Object.fromEntries(STK.map((k) => [k, LOI_STK])),
+      );
+    });
+
+    it('chuanHoaHoSo bỏ mọi khoảng trắng của STK, giữ dấu chấm/gạch nối', () => {
+      const kq = chuanHoaHoSo({
+        so_tai_khoan: ' 9523. 2 .1234567 ',
+        ht_so_tai_khoan: '0123 456 789',
+        kt_so_tai_khoan: '  ',
+      });
+      expect(kq.so_tai_khoan).toBe('9523.2.1234567');
+      expect(kq.ht_so_tai_khoan).toBe('0123456789');
+      expect(kq.kt_so_tai_khoan).toBeNull();
+    });
+
+    it('giá trị cũ trong DB có khoảng trắng vẫn hợp lệ (kiểm sau khi bỏ khoảng trắng)', () => {
+      expect(kiemTraHoSo({ so_tai_khoan: '0123 4567 89' }).loi).toEqual({});
+    });
+
+    it('thông điệp', () => {
+      expect(LOI_STK).toBe(
+        'Số tài khoản chỉ gồm chữ số (có thể có dấu chấm, gạch nối), từ 6 đến 25 chữ số',
+      );
     });
   });
 });

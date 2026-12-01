@@ -87,7 +87,7 @@ export function DanhSachTheoTruong({
               <Table striped withTableBorder fz="sm" aria-label="Tổng hợp theo trường">
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>Trường</Table.Th>
+                    <Table.Th miw={240}>Trường</Table.Th>
                     <Table.Th>Mã</Table.Th>
                     <Table.Th ta="right">Số người</Table.Th>
                     <Table.Th ta="right">Tổng suất</Table.Th>
@@ -99,7 +99,7 @@ export function DanhSachTheoTruong({
                   {data.tong_hop.map((t) => (
                     <Table.Tr key={t.don_vi_id}>
                       <Table.Td>{t.ten_don_vi}</Table.Td>
-                      <Table.Td>{t.ma_don_vi}</Table.Td>
+                      <Table.Td style={{ whiteSpace: 'nowrap' }}>{t.ma_don_vi}</Table.Td>
                       <Table.Td ta="right">{t.so_nguoi}</Table.Td>
                       <Table.Td ta="right">{dinhDangSuat(t.tong_suat)}</Table.Td>
                       <Table.Td>
@@ -201,13 +201,13 @@ export function DanhSachTheoTruong({
               <Table striped withTableBorder fz="sm" aria-label={`Danh sách ${truong.ten_don_vi}`}>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>Họ tên</Table.Th>
+                    <Table.Th miw={180}>Họ tên</Table.Th>
                     <Table.Th>Ngày sinh</Table.Th>
                     <Table.Th>Giới tính</Table.Th>
                     <Table.Th>Lớp</Table.Th>
                     <Table.Th>Giai đoạn</Table.Th>
                     <Table.Th ta="right">Suất</Table.Th>
-                    <Table.Th>Ghi chú</Table.Th>
+                    <Table.Th miw={160}>Ghi chú</Table.Th>
                     <Table.Th>Ý kiến trường</Table.Th>
                     <Table.Th />
                   </Table.Tr>
@@ -216,10 +216,12 @@ export function DanhSachTheoTruong({
                   {dongCuaTruong.map((d) => (
                     <Table.Tr key={d.id}>
                       <Table.Td>{d.ho_ten}</Table.Td>
-                      <Table.Td>{d.ngay_sinh ? dinhDangNgayLich(d.ngay_sinh) : ''}</Table.Td>
+                      <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                        {d.ngay_sinh ? dinhDangNgayLich(d.ngay_sinh) : ''}
+                      </Table.Td>
                       <Table.Td>{d.gioi_tinh}</Table.Td>
                       <Table.Td>{d.lop}</Table.Td>
-                      <Table.Td>{NHAN_GIAI_DOAN[d.giai_doan]}</Table.Td>
+                      <Table.Td style={{ whiteSpace: 'nowrap' }}>{NHAN_GIAI_DOAN[d.giai_doan]}</Table.Td>
                       <Table.Td ta="right">{dinhDangSuat(d.ty_le_suat)}</Table.Td>
                       <Table.Td>{d.ghi_chu}</Table.Td>
                       <Table.Td>
