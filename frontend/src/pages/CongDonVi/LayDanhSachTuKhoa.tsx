@@ -58,9 +58,9 @@ export function LayDanhSachTuKhoa({ dot }: { dot: DotTrienKhai }) {
           Lấy danh sách từ khóa
         </Title>
         <Text fz="sm" c="dimmed">
-          Chụp từ ghi danh các khóa NLS của đợt: học đủ giai đoạn = 1 suất, học 1 giai đoạn = 0,5 suất (theo phân lớp,
-          không theo điểm danh). Sửa ghi danh sau khi chụp không tự đổi danh sách — chụp lại nếu cần. Trường đã nộp hợp
-          đồng giữ nguyên.
+          Chụp từ ghi danh các khóa NLS của đợt, chỉ lấy người đã truy cập (đã đăng nhập ít nhất 1 lần): học đủ giai
+          đoạn = 1 suất, học 1 giai đoạn = 0,5 suất (theo phân lớp, không theo điểm danh). Sửa ghi danh sau khi chụp
+          không tự đổi danh sách — chụp lại nếu cần. Trường đã nộp hợp đồng giữ nguyên.
         </Text>
         {coKhoa ? (
           <Text fz="sm">
@@ -172,7 +172,11 @@ function KetQuaXemTruoc({ xt }: { xt: XemTruocChup }) {
         </Text>
       )}
       <Text fz="sm">
-        Bỏ qua: {bo_qua.chua_phan_lop} người chưa phân lớp, {bo_qua.ngoai_pham_vi.length} người ngoài phạm vi,{' '}
+        Đối chiếu Thống kê: {xt.tong_ghi_danh} người ghi danh (Tham gia), {xt.da_truy_cap} người đã truy cập.
+      </Text>
+      <Text fz="sm">
+        Bỏ qua: {bo_qua.chua_truy_cap} người chưa truy cập, {bo_qua.tu_choi} người bị từ chối ghi danh,{' '}
+        {bo_qua.chua_phan_lop} người chưa phân lớp, {bo_qua.ngoai_pham_vi.length} người ngoài phạm vi,{' '}
         {bo_qua.trung_khoa} người ghi danh nhiều khóa (gộp 1 dòng).
       </Text>
       {bo_qua.ngoai_pham_vi.length > 0 && (

@@ -93,6 +93,8 @@ export interface HocVienChup {
   don_vi: DonViHocVien;
   /** doi_tuong_hoc_vien; nhân viên không xếp lớp (DOI_TUONG_KHONG_XEP_LOP). */
   doi_tuong?: string | null;
+  /** Tài khoản đã đăng nhập ít nhất 1 lần (như "Đã truy cập" ở Thống kê). Thiếu = coi như đã truy cập. */
+  da_truy_cap?: boolean;
 }
 
 export interface DangKyChup {
@@ -124,6 +126,10 @@ export interface NgoaiPhamVi {
 }
 
 export interface BoQua {
+  /** Số người chưa từng đăng nhập (chưa truy cập) — không vào danh sách. */
+  chua_truy_cap: number;
+  /** Số người đã truy cập nhưng mọi ghi danh của đợt đều bị từ chối. */
+  tu_choi: number;
   /** Số người không có dòng vì chưa được phân lớp giai đoạn học nào (ở mọi khóa của đợt). */
   chua_phan_lop: number;
   /** M6: đơn vị công tác không phải trường đang hoạt động trong phạm vi Sở của đợt. */
@@ -135,6 +141,12 @@ export interface BoQua {
 export interface KetQuaChup {
   dong: DongChup[];
   bo_qua: BoQua;
+  /**
+   * Đối chiếu với Thống kê: tong_ghi_danh = số người có ghi danh khóa của đợt (kể cả bị từ chối) = "Tham gia";
+   * da_truy_cap = tong_ghi_danh − chua_truy_cap = "Đã truy cập" = dòng + tu_choi + chua_phan_lop + ngoài phạm vi.
+   */
+  tong_ghi_danh: number;
+  da_truy_cap: number;
   /** Số dòng nhân viên chưa phân lớp đã đưa vào danh sách (1 suất/người) — đã nằm trong `dong`. */
   nhan_vien_chua_phan_lop: number;
 }
@@ -206,7 +218,7 @@ function ungVienCua(
 }
 
 /**
- * Chụp danh sách NLS: mỗi học viên tối đa 1 dòng. Bỏ ghi danh tu_choi (kể cả còn phân lớp cũ), bỏ người chưa
+ * Chụp danh sách NLS: mỗi học viên tối đa 1 dòng. Bỏ người chưa truy cập (chưa từng đăng nhập), bỏ ghi danh tu_choi (kể cả còn phân lớp cũ), bỏ người chưa
  * phân lớp giai đoạn học nào — trừ nhân viên (không xếp lớp): vẫn 1 dòng Cả 2, ghi chú GHI_CHU_NHAN_VIEN —, bỏ
  * người ngoài phạm vi (M6). Trùng khóa → giữ ghi danh suất cao hơn (bằng nhau →
  * khóa bắt đầu sớm hơn), ghi chú "Cũng ghi danh khóa …". Khóa > 2 giai đoạn học phải chặn TRƯỚC (khoaQuaNhieuGiaiDoan).
@@ -219,24 +231,42 @@ export function lapBanChup(
   const khoaTheoId = new Map(khoa.map((k) => [k.id, k]));
   const theoHocVien = new Map<
     string,
-    { hoc_vien: HocVienChup; ung_vien: UngVien[] }
+    { hoc_vien: HocVienChup; ung_vien: UngVien[]; con_hieu_luc: boolean }
   >();
   for (const dk of dangKy) {
     const k = khoaTheoId.get(dk.khoa_id);
-    if (!k || dk.trang_thai === 'tu_choi') continue;
+    if (!k) continue;
     const nhom = theoHocVien.get(dk.hoc_vien.id) ?? {
       hoc_vien: dk.hoc_vien,
       ung_vien: [],
+      con_hieu_luc: false,
     };
     theoHocVien.set(dk.hoc_vien.id, nhom);
+    if (dk.trang_thai === 'tu_choi') continue;
+    nhom.con_hieu_luc = true;
     const uv = ungVienCua(k, dk);
     if (uv) nhom.ung_vien.push({ ...uv, khoa: k, dang_ky: dk });
   }
 
-  const bo_qua: BoQua = { chua_phan_lop: 0, ngoai_pham_vi: [], trung_khoa: 0 };
+  const bo_qua: BoQua = {
+    chua_truy_cap: 0,
+    tu_choi: 0,
+    chua_phan_lop: 0,
+    ngoai_pham_vi: [],
+    trung_khoa: 0,
+  };
   const dong: DongChup[] = [];
   let nhan_vien_chua_phan_lop = 0;
-  for (const { hoc_vien: hv, ung_vien } of theoHocVien.values()) {
+  for (const { hoc_vien: hv, ung_vien, con_hieu_luc } of theoHocVien.values()) {
+    // 2026-12-01: chỉ người đã truy cập (đăng nhập ≥ 1 lần) mới vào danh sách — khớp "Đã truy cập" ở Thống kê.
+    if (hv.da_truy_cap === false) {
+      bo_qua.chua_truy_cap++;
+      continue;
+    }
+    if (!con_hieu_luc) {
+      bo_qua.tu_choi++;
+      continue;
+    }
     // Nhân viên không được xếp lớp → vẫn thành dòng (Cả 2, 1 suất); người khác chưa phân lớp → bỏ qua.
     const laNhanVien = ung_vien.length === 0 && !phaiXepLop(hv.doi_tuong);
     if (ung_vien.length === 0 && !laNhanVien) {
@@ -289,7 +319,13 @@ export function lapBanChup(
       a.don_vi_ten.localeCompare(b.don_vi_ten, 'vi') ||
       a.ho_ten.localeCompare(b.ho_ten, 'vi'),
   );
-  return { dong, bo_qua, nhan_vien_chua_phan_lop };
+  return {
+    dong,
+    bo_qua,
+    tong_ghi_danh: theoHocVien.size,
+    da_truy_cap: theoHocVien.size - bo_qua.chua_truy_cap,
+    nhan_vien_chua_phan_lop,
+  };
 }
 
 function thongTinCaNhan(hv: HocVienChup) {

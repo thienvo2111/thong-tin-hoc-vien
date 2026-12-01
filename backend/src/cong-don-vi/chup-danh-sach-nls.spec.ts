@@ -183,6 +183,8 @@ describe('lapBanChup', () => {
       PHAM_VI,
     );
     expect(bo_qua).toEqual({
+      chua_truy_cap: 0,
+      tu_choi: 0,
       chua_phan_lop: 0,
       ngoai_pham_vi: [],
       trung_khoa: 0,
@@ -243,7 +245,7 @@ describe('lapBanChup', () => {
     expect(bo_qua.chua_phan_lop).toBe(2);
   });
 
-  it('ghi danh tu_choi bị bỏ kể cả còn phân lớp; không đếm vào chưa phân lớp', () => {
+  it('ghi danh tu_choi bị bỏ kể cả còn phân lớp; đếm vào từ chối, không vào chưa phân lớp', () => {
     const { dong, bo_qua } = lapBanChup(
       [K1],
       [dk('hv5', K1, ['g1', 'g2'], { trang_thai: 'tu_choi' })],
@@ -251,6 +253,92 @@ describe('lapBanChup', () => {
     );
     expect(dong).toEqual([]);
     expect(bo_qua.chua_phan_lop).toBe(0);
+    expect(bo_qua.tu_choi).toBe(1);
+  });
+
+  // 2026-12-01: danh sách chỉ gồm người đã truy cập — khớp "Đã truy cập" ở Thống kê.
+  describe('chỉ người đã truy cập', () => {
+    const chuaTruyCap = (d: DangKyChup): DangKyChup => ({
+      ...d,
+      hoc_vien: { ...d.hoc_vien, da_truy_cap: false },
+    });
+
+    it('chưa truy cập → không thành dòng dù đã phân lớp; đếm theo người', () => {
+      const { dong, bo_qua } = lapBanChup(
+        [K1, K2],
+        [
+          chuaTruyCap(dk('hv1', K1, ['g1', 'g2'])),
+          chuaTruyCap(dk('hv1', K2, ['h1'])),
+          dk('hv2', K1, ['g1']),
+        ],
+        PHAM_VI,
+      );
+      expect(dong.map((d) => d.hoc_vien_id)).toEqual(['hv2']);
+      expect(bo_qua.chua_truy_cap).toBe(1);
+      expect(bo_qua.trung_khoa).toBe(0);
+    });
+
+    it('nhân viên chưa truy cập → không thành dòng', () => {
+      const d = dk('nv', K1, []);
+      const { dong, bo_qua, nhan_vien_chua_phan_lop } = lapBanChup(
+        [K1],
+        [
+          {
+            ...d,
+            hoc_vien: {
+              ...d.hoc_vien,
+              doi_tuong: 'nhan_vien',
+              da_truy_cap: false,
+            },
+          },
+        ],
+        PHAM_VI,
+      );
+      expect(dong).toEqual([]);
+      expect(nhan_vien_chua_phan_lop).toBe(0);
+      expect(bo_qua.chua_truy_cap).toBe(1);
+    });
+
+    it('chưa truy cập và bị từ chối → chỉ tính chưa truy cập', () => {
+      const { bo_qua } = lapBanChup(
+        [K1],
+        [chuaTruyCap(dk('hv1', K1, ['g1'], { trang_thai: 'tu_choi' }))],
+        PHAM_VI,
+      );
+      expect(bo_qua.chua_truy_cap).toBe(1);
+      expect(bo_qua.tu_choi).toBe(0);
+    });
+
+    it('đối chiếu: tổng ghi danh = Tham gia; đã truy cập = dòng + từ chối + chưa phân lớp + ngoài phạm vi', () => {
+      const kq = lapBanChup(
+        [K1],
+        [
+          dk('a', K1, ['g1', 'g2']),
+          dk('b', K1, ['g1']),
+          chuaTruyCap(dk('c', K1, ['g1'])),
+          dk('d', K1, ['g1'], { trang_thai: 'tu_choi' }),
+          dk('e', K1, []),
+          dk('f', K1, ['g1'], { don_vi: PHONG }),
+        ],
+        PHAM_VI,
+      );
+      expect(kq.tong_ghi_danh).toBe(6);
+      expect(kq.da_truy_cap).toBe(5);
+      const { bo_qua } = kq;
+      expect(
+        kq.dong.length +
+          bo_qua.tu_choi +
+          bo_qua.chua_phan_lop +
+          bo_qua.ngoai_pham_vi.length,
+      ).toBe(kq.da_truy_cap);
+      expect(bo_qua).toEqual(
+        expect.objectContaining({
+          chua_truy_cap: 1,
+          tu_choi: 1,
+          chua_phan_lop: 1,
+        }),
+      );
+    });
   });
 
   it('ghi danh cho_duyet / da_duyet có phân lớp vẫn thành dòng', () => {
@@ -305,6 +393,8 @@ describe('lapBanChup', () => {
       PHAM_VI,
     );
     expect(bo_qua).toEqual({
+      chua_truy_cap: 0,
+      tu_choi: 0,
       chua_phan_lop: 1,
       ngoai_pham_vi: [],
       trung_khoa: 0,
@@ -369,6 +459,8 @@ describe('lapBanChup', () => {
         expect.objectContaining({ giai_doan: 'chi_gd1', ghi_chu: null }),
       );
       expect(bo_qua).toEqual({
+        chua_truy_cap: 0,
+        tu_choi: 0,
         chua_phan_lop: 0,
         ngoai_pham_vi: [],
         trung_khoa: 0,
@@ -379,7 +471,15 @@ describe('lapBanChup', () => {
   it('danh sách rỗng', () => {
     expect(lapBanChup([], [], PHAM_VI)).toEqual({
       dong: [],
-      bo_qua: { chua_phan_lop: 0, ngoai_pham_vi: [], trung_khoa: 0 },
+      bo_qua: {
+        chua_truy_cap: 0,
+        tu_choi: 0,
+        chua_phan_lop: 0,
+        ngoai_pham_vi: [],
+        trung_khoa: 0,
+      },
+      tong_ghi_danh: 0,
+      da_truy_cap: 0,
       nhan_vien_chua_phan_lop: 0,
     });
   });

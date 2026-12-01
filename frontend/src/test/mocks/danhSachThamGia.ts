@@ -134,6 +134,8 @@ export function xemTruocChupMau(): XemTruocChup {
       tr3,
     ],
     bo_qua: {
+      chua_truy_cap: 3,
+      tu_choi: 1,
       chua_phan_lop: 4,
       ngoai_pham_vi: [
         {
@@ -145,6 +147,8 @@ export function xemTruocChupMau(): XemTruocChup {
       ],
       trung_khoa: 1,
     },
+    tong_ghi_danh: 14,
+    da_truy_cap: 11,
     nhan_vien_chua_phan_lop: 2,
     truong_bi_xoa: [tr3],
   };

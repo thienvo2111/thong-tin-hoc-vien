@@ -250,6 +250,10 @@ export interface NguoiNgoaiPhamVi {
 }
 
 export interface BoQuaChup {
+  /** Chưa từng đăng nhập — không vào danh sách. */
+  chua_truy_cap: number;
+  /** Đã truy cập nhưng mọi ghi danh của đợt bị từ chối. */
+  tu_choi: number;
   chua_phan_lop: number;
   ngoai_pham_vi: NguoiNgoaiPhamVi[];
   trung_khoa: number;
@@ -262,6 +266,9 @@ export interface XemTruocChup {
   tong_suat: number;
   truong: TruongXemTruocChup[];
   bo_qua: BoQuaChup;
+  /** Đối chiếu Thống kê: "Tham gia" (mọi người có ghi danh) và "Đã truy cập". */
+  tong_ghi_danh: number;
+  da_truy_cap: number;
   /** Nhân viên chưa phân lớp đã vào bản chụp (1 suất/người, đã tính trong so_dong). */
   nhan_vien_chua_phan_lop: number;
   /** Trường chưa nộp đang có dòng nhưng bản chụp mới không có ai. */

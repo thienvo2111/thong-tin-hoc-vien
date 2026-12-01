@@ -178,7 +178,19 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
     return l.id;
   }
 
-  async function taoHocVien(ma: string, donViId: string) {
+  /** Tài khoản học viên đã/chưa đăng nhập — bản chụp chỉ lấy người đã truy cập. */
+  function taiKhoanHocVien(hocVienId: string, daTruyCap: boolean) {
+    return {
+      ten_dang_nhap: `cdsn${hocVienId.replace(/-/g, '')}`,
+      ho_ten: 'GV Bịa',
+      vai_tro: 'hoc_vien' as const,
+      hoc_vien_id: hocVienId,
+      mat_khau_hash: 'khong-dung',
+      dang_nhap_lan_cuoi: daTruyCap ? new Date() : null,
+    };
+  }
+
+  async function taoHocVien(ma: string, donViId: string, daTruyCap = true) {
     const h = await prisma.hoc_vien.create({
       data: {
         nguon_tao: 'import_moet',
@@ -197,6 +209,7 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
     });
     hocVienIds.push(h.id);
     hv[ma] = h.id;
+    await prisma.nguoi_dung.create({ data: taiKhoanHocVien(h.id, daTruyCap) });
     return h.id;
   }
 
@@ -252,6 +265,8 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
       await taoLop(khoa.k4, g, `Lớp K4-${t}`);
     }
 
+    // hv9: đã phân lớp nhưng chưa từng đăng nhập → không vào danh sách (chưa truy cập).
+    await taoHocVien('hv9', ids.tA, false);
     for (const [ma, dv] of [
       ['hv1', ids.tA],
       ['hv2', ids.tA],
@@ -278,6 +293,10 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
     ]);
     await ghiDanh('hv7', khoa.k1, [[gd.k1G1, lop.l1]]);
     await ghiDanh('hv7', khoa.k2, [[gd.k2G1, lop.l3]]);
+    await ghiDanh('hv9', khoa.k1, [
+      [gd.k1G1, lop.l1],
+      [gd.k1G2, lop.l2],
+    ]);
   });
 
   afterAll(async () => {
@@ -312,6 +331,9 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
       await prisma.dot_trien_khai.deleteMany({ where: { id: { in: dotIds } } });
     }
     if (hocVienIds.length > 0) {
+      await prisma.nguoi_dung.deleteMany({
+        where: { hoc_vien_id: { in: hocVienIds } },
+      });
       await prisma.hoc_vien.deleteMany({ where: { id: { in: hocVienIds } } });
     }
     for (const u of nguoiDung) {
@@ -567,6 +589,8 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
           }),
         ],
         bo_qua: {
+          chua_truy_cap: 1,
+          tu_choi: 1,
           chua_phan_lop: 1,
           ngoai_pham_vi: [
             {
@@ -578,6 +602,8 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
           ],
           trung_khoa: 1,
         },
+        tong_ghi_danh: 8,
+        da_truy_cap: 7,
         nhan_vien_chua_phan_lop: 0,
         truong_bi_xoa: [],
       });
@@ -719,7 +745,7 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
         khoa_ids: [khoa.k1, khoa.k2],
         so_truong: 2,
         so_dong: 4,
-        so_bo_qua: 2,
+        so_bo_qua: 4,
         nhan_vien_chua_phan_lop: 0,
         giu_nguyen_da_nop: [],
       });
@@ -945,6 +971,9 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
       }));
       hocVienIds.push(...hvLon.map((h) => h.id));
       await prisma.hoc_vien.createMany({ data: hvLon });
+      await prisma.nguoi_dung.createMany({
+        data: hvLon.map((h) => taiKhoanHocVien(h.id, true)),
+      });
       const dkLon = hvLon.map((h) => ({
         id: randomUUID(),
         hoc_vien_id: h.id,

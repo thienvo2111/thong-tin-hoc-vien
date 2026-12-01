@@ -95,8 +95,11 @@ describe('Lấy danh sách từ khóa (đợt NLS)', () => {
     ).toEqual(['Trường THCS&THPT Mẫu Hai', '2', '1', '1,5', 'Có đề nghị chờ']);
 
     expect(
+      screen.getByText('Đối chiếu Thống kê: 14 người ghi danh (Tham gia), 11 người đã truy cập.'),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText(
-        'Bỏ qua: 4 người chưa phân lớp, 1 người ngoài phạm vi, 1 người ghi danh nhiều khóa (gộp 1 dòng).',
+        'Bỏ qua: 3 người chưa truy cập, 1 người bị từ chối ghi danh, 4 người chưa phân lớp, 1 người ngoài phạm vi, 1 người ghi danh nhiều khóa (gộp 1 dòng).',
       ),
     ).toBeInTheDocument();
     expect(

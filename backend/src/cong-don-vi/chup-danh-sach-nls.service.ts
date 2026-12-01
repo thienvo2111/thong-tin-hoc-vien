@@ -54,6 +54,9 @@ export interface XemTruocChup {
   /** Mọi trường bị ảnh hưởng: có dòng trong bản chụp mới hoặc đang có dòng trong đợt. */
   truong: TruongXemTruoc[];
   bo_qua: BoQua;
+  /** Đối chiếu Thống kê: "Tham gia" / "Đã truy cập" của các khóa trong đợt. */
+  tong_ghi_danh: number;
+  da_truy_cap: number;
   /** Nhân viên chưa phân lớp đã vào danh sách (đã tính trong so_dong). */
   nhan_vien_chua_phan_lop: number;
   /** Trường chưa nộp đang có dòng nhưng bản chụp mới không có ai → danh sách thành rỗng. */
@@ -143,6 +146,8 @@ export class ChupDanhSachNlsService {
       tong_suat: tongSuat(chup.dong),
       truong,
       bo_qua: chup.bo_qua,
+      tong_ghi_danh: chup.tong_ghi_danh,
+      da_truy_cap: chup.da_truy_cap,
       nhan_vien_chua_phan_lop: chup.nhan_vien_chua_phan_lop,
       truong_bi_xoa: truong.filter(
         (t) => t.so_dong_moi === 0 && t.so_dong_cu > 0 && !t.da_nop,
@@ -183,7 +188,10 @@ export class ChupDanhSachNlsService {
     await this.danhSach.ghiTuChoiTuDong(kq.tuChoi);
 
     const so_bo_qua =
-      chup.bo_qua.chua_phan_lop + chup.bo_qua.ngoai_pham_vi.length;
+      chup.bo_qua.chua_truy_cap +
+      chup.bo_qua.tu_choi +
+      chup.bo_qua.chua_phan_lop +
+      chup.bo_qua.ngoai_pham_vi.length;
     // Không ghi họ tên vào nhật ký (PII).
     await this.nhatKy.ghi({
       hanh_dong: 'lay_danh_sach_tu_khoa',
@@ -304,7 +312,8 @@ export class ChupDanhSachNlsService {
 
   private async docDangKy(khoaIds: string[]): Promise<DangKyChup[]> {
     const ds = await this.prisma.dang_ky_hoc.findMany({
-      where: { khoa_id: { in: khoaIds }, trang_thai: { not: 'tu_choi' } },
+      // Lấy cả ghi danh tu_choi để đếm đối chiếu "Tham gia" (Thống kê đếm mọi ghi danh); quy tắc thuần tự bỏ.
+      where: { khoa_id: { in: khoaIds } },
       select: {
         khoa_id: true,
         trang_thai: true,
@@ -318,6 +327,7 @@ export class ChupDanhSachNlsService {
             gioi_tinh: true,
             ma_dinh_danh_moet: true,
             doi_tuong: true,
+            nguoi_dung_account: { select: { dang_nhap_lan_cuoi: true } },
             don_vi_cong_tac: {
               select: {
                 id: true,
@@ -345,6 +355,7 @@ export class ChupDanhSachNlsService {
         ma_dinh_danh_moet: hv.ma_dinh_danh_moet,
         don_vi: hv.don_vi_cong_tac,
         doi_tuong: hv.doi_tuong,
+        da_truy_cap: hv.nguoi_dung_account?.dang_nhap_lan_cuoi != null,
       },
       phan_lop: dk.phan_lop_giai_doan.map((p) => ({
         giai_doan_id: p.giai_doan_id,
