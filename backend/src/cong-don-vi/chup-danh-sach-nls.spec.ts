@@ -6,9 +6,7 @@ import {
   LY_DO_KHONG_PHAI_TRUONG,
   LY_DO_NGOAI_SO,
   LY_DO_NGUNG_HOAT_DONG,
-  QuaNhieuGiaiDoanHocError,
   giaiDoanThamGia,
-  khoaQuaNhieuGiaiDoan,
   lapBanChup,
   lyDoNgoaiPhamVi,
   ngaySinhTuHocVien,
@@ -41,11 +39,13 @@ describe('giaiDoanThamGia', () => {
     expect(giaiDoanThamGia(1, [3])).toBeNull();
   });
 
-  it('> 2 giai đoạn học → lỗi, không đoán', () => {
-    expect(() => giaiDoanThamGia(3, [0, 1, 2])).toThrow(
-      QuaNhieuGiaiDoanHocError,
-    );
-    expect(() => giaiDoanThamGia(3, [])).toThrow(QuaNhieuGiaiDoanHocError);
+  it('> 2 giai đoạn học → không chặn: đủ = Cả 2, có GĐ đầu = Chỉ GĐ1, còn lại = Chỉ GĐ2', () => {
+    expect(giaiDoanThamGia(3, [0, 1, 2])).toBe('ca_hai');
+    expect(giaiDoanThamGia(3, [0, 2])).toBe('chi_gd1');
+    expect(giaiDoanThamGia(3, [0])).toBe('chi_gd1');
+    expect(giaiDoanThamGia(3, [1, 2])).toBe('chi_gd2');
+    expect(giaiDoanThamGia(3, [2])).toBe('chi_gd2');
+    expect(giaiDoanThamGia(3, [])).toBeNull();
   });
 });
 
@@ -157,19 +157,6 @@ function dk(
     ...con,
   };
 }
-
-describe('khoaQuaNhieuGiaiDoan', () => {
-  it('liệt kê mã khóa > 2 giai đoạn học', () => {
-    const k3: KhoaChup = {
-      ...K1,
-      id: 'k3',
-      ma_khoa: 'K3',
-      giai_doan_hoc: ['a', 'b', 'c'],
-    };
-    expect(khoaQuaNhieuGiaiDoan([K1, K2, k3, K0])).toEqual(['K3']);
-    expect(khoaQuaNhieuGiaiDoan([K1, K2])).toEqual([]);
-  });
-});
 
 describe('lapBanChup', () => {
   it('NLS: đủ / chỉ GĐ1 / chỉ GĐ2 → vẫn 1 suất mỗi người, giữ giai đoạn, thông tin cá nhân và mã lớp', () => {

@@ -539,12 +539,11 @@ describe('Chụp danh sách NLS từ khóa - Cổng đơn vị (e2e)', () => {
       }
     });
 
-    it('khóa > 2 giai đoạn học → 400 nêu mã khóa, không ghi gì', async () => {
+    it('khóa > 2 giai đoạn học → không chặn (NLS 1 suất/người), xem trước không ghi gì', async () => {
       await ganKhoa(dot.nls2, [khoa.k4]).expect(200);
-      for (const res of [await xemTruoc(dot.nls2), await chup(dot.nls2)]) {
-        expect(res.status).toBe(400);
-        expect(res.body.error.message).toContain(maKhoa.k4);
-      }
+      const res = await xemTruoc(dot.nls2);
+      expect(res.status).toBe(200);
+      expect(res.body.tong_suat).toBe(res.body.so_dong);
       expect(
         await prisma.danh_sach_tham_gia.count({
           where: { dot_trien_khai_id: dot.nls2 },

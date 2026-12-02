@@ -697,8 +697,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
         ...HO_SO,
         stk_chuyen_khoan: 'HCMUE7654321',
         don_vi_tiep_nhan: 'Trường Đại học Sư phạm Thành phố Hồ Chí Minh',
-        ngan_hang_tiep_nhan:
-          'Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank) - Chi nhánh Gia Định',
+        ngan_hang_tiep_nhan: 'Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)',
       });
       expect(res.body.ban_chup_ho_so.chup_luc).toEqual(expect.any(String));
       const hd = await hopDong(dot.dHsg, ids.tA);

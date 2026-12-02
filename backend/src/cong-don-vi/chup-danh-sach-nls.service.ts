@@ -12,7 +12,6 @@ import {
   DangKyChup,
   KetQuaChup,
   KhoaChup,
-  khoaQuaNhieuGiaiDoan,
   lapBanChup,
   ngaySinhTuHocVien,
   tongHopTheoTruong,
@@ -291,14 +290,6 @@ export class ChupDanhSachNlsService {
       thoi_gian_bat_dau: ngaySangChuoi(k.thoi_gian_bat_dau) as string,
       giai_doan_hoc: k.giai_doan.map((g) => g.id),
     }));
-    const quaNhieu = khoaQuaNhieuGiaiDoan(khoaChup);
-    if (quaNhieu.length > 0) {
-      const message = `Khóa có hơn 2 giai đoạn học, không chụp được (chưa có cách tính giai đoạn tham gia): ${quaNhieu.join(', ')}`;
-      throw new ValidationException(
-        message,
-        quaNhieu.map((ma) => ({ field: 'khoa_ids', message: ma })),
-      );
-    }
     const khoa_ids = khoa.map((k) => k.id);
     const [dangKy, phamVi] = await Promise.all([
       this.docDangKy(khoa_ids),

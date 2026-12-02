@@ -195,7 +195,9 @@ export function tinhTrangHoSo(hoSo: HoSoDauVao | null): { du: boolean; thieu: Tr
 export const MUC_CHI_HO_TRO = { hieu_truong: 1_000_000, ke_toan: 500_000 } as const;
 
 export const DON_VI_TIEP_NHAN = 'Trường Đại học Sư phạm Thành phố Hồ Chí Minh';
-export const NGAN_HANG_TIEP_NHAN = 'Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank) - Chi nhánh Gia Định';
+export const NGAN_HANG_TIEP_NHAN = 'Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)';
+/** Mã ngân hàng của PVcomBank như hiển thị trên hệ thống Kho bạc (trường chọn khi chuyển khoản). */
+export const MA_NGAN_HANG_KHO_BAC = '01360002 - NHTMCP Đại chúng Việt Nam HSC';
 
 /** U2: STK chuyển khoản cho HCMUE = 'HCMUE' + 7 số QHNS — suy ra, không lưu. */
 export function stkChuyenKhoan(maQhns: string | null | undefined): string | null {

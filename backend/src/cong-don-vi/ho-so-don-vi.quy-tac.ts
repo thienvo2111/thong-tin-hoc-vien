@@ -273,7 +273,7 @@ function tinhTrangTheo(
 
 export const DON_VI_TIEP_NHAN = 'Trường Đại học Sư phạm Thành phố Hồ Chí Minh';
 export const NGAN_HANG_TIEP_NHAN =
-  'Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank) - Chi nhánh Gia Định';
+  'Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)';
 
 /** U2: STK chuyển khoản cho HCMUE = 'HCMUE' + 7 số QHNS — suy ra, không lưu. */
 export function stkChuyenKhoan(

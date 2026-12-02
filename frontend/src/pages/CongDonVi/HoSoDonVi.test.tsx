@@ -133,8 +133,9 @@ describe('Form Hồ sơ đơn vị của trường (/ho-so-don-vi)', () => {
     await user.type(o(/^Mã QHNS/), '7');
     const hop = hopChuyenKhoan();
     expect(within(hop).getByText('HCMUE1234567')).toBeInTheDocument();
+    expect(within(hop).getByText('Ngân hàng: Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)')).toBeInTheDocument();
     expect(
-      within(hop).getByText('Ngân hàng: Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank) - Chi nhánh Gia Định'),
+      within(hop).getByText('Mã ngân hàng hiển thị trên Kho bạc: 01360002 - NHTMCP Đại chúng Việt Nam HSC'),
     ).toBeInTheDocument();
     expect(within(hop).getByText('Chủ tài khoản: Trường Đại học Sư phạm Thành phố Hồ Chí Minh')).toBeInTheDocument();
     expect(within(hop).getByText('Kiểm tra kỹ: sai mã QHNS là chuyển nhầm tài khoản')).toBeInTheDocument();

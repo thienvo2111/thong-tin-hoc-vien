@@ -1,6 +1,12 @@
 import { Badge, Paper, Stack, Text } from '@mantine/core';
 import type { HoSoDonViPhanHoi } from '@/api/hoSoDonVi';
-import { DON_VI_TIEP_NHAN, NGAN_HANG_TIEP_NHAN, NHAN_TRUONG_HO_SO, stkChuyenKhoan } from '@/lib/hoSoDonVi';
+import {
+  DON_VI_TIEP_NHAN,
+  MA_NGAN_HANG_KHO_BAC,
+  NGAN_HANG_TIEP_NHAN,
+  NHAN_TRUONG_HO_SO,
+  stkChuyenKhoan,
+} from '@/lib/hoSoDonVi';
 
 // Issue #63: phần dùng chung giữa form của trường, trang chủ trường và màn Quản trị xem hồ sơ.
 
@@ -60,6 +66,7 @@ export function HopChuyenKhoan({ stk }: { stk: string | null }) {
               </Text>
             </Text>
             <Text size="sm">Ngân hàng: {NGAN_HANG_TIEP_NHAN}</Text>
+            <Text size="sm">Mã ngân hàng hiển thị trên Kho bạc: {MA_NGAN_HANG_KHO_BAC}</Text>
             <Text size="sm">Chủ tài khoản: {DON_VI_TIEP_NHAN}</Text>
             <Text size="xs" c="orange.9">
               Kiểm tra kỹ: sai mã QHNS là chuyển nhầm tài khoản

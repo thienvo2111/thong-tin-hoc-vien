@@ -10,32 +10,19 @@ import {
 } from './quy-tac-hop-dong';
 import { phaiXepLop } from '../common/utils/doi-tuong-khao-sat.util';
 
-/** Enum giai_doan_tham_gia chỉ biểu diễn được tối đa 2 giai đoạn học. */
-export const SO_GIAI_DOAN_HOC_TOI_DA = 2;
 /** Cột danh_sach_tham_gia.lop là VARCHAR(100). */
 export const DO_DAI_LOP_TOI_DA = 100;
 
-export class QuaNhieuGiaiDoanHocError extends Error {
-  constructor(public readonly soGiaiDoanHoc: number) {
-    super(
-      `Khóa có ${soGiaiDoanHoc} giai đoạn học — chỉ chụp được khóa có tối đa ${SO_GIAI_DOAN_HOC_TOI_DA} giai đoạn học`,
-    );
-    this.name = 'QuaNhieuGiaiDoanHocError';
-  }
-}
-
 /**
  * ADR 0015 S1 cho NLS: `cacGiaiDoanDaHoc` = chỉ số (0 = giai đoạn học đầu tiên theo thu_tu) các giai đoạn học
- * học viên được phân lớp. Không học giai đoạn nào → null (không thành dòng). Khóa 1 giai đoạn học: học → Cả 2.
- * Khóa 2 giai đoạn học: cả hai → Cả 2; chỉ GĐ1 / chỉ GĐ2. > 2 giai đoạn học → QuaNhieuGiaiDoanHocError.
+ * học viên được phân lớp. Chỉ để ghi xem — suất NLS luôn 1. Không học giai đoạn nào → null (không thành dòng).
+ * Học đủ mọi giai đoạn học → Cả 2; chưa đủ mà có giai đoạn đầu → Chỉ GĐ1; còn lại → Chỉ GĐ2.
+ * Khóa > 2 giai đoạn học dùng cùng luật (2026-12-02: bỏ chặn vì suất NLS không còn theo giai đoạn).
  */
 export function giaiDoanThamGia(
   soGiaiDoanHoc: number,
   cacGiaiDoanDaHoc: readonly number[],
 ): GiaiDoanThamGia | null {
-  if (soGiaiDoanHoc > SO_GIAI_DOAN_HOC_TOI_DA) {
-    throw new QuaNhieuGiaiDoanHocError(soGiaiDoanHoc);
-  }
   const daHoc = new Set(
     cacGiaiDoanDaHoc.filter((i) => i >= 0 && i < soGiaiDoanHoc),
   );
@@ -155,14 +142,6 @@ export interface KetQuaChup {
 /** Ghi chú dòng nhân viên: không xếp lớp đợt này nhưng vẫn vào danh sách để trường xác nhận + làm hợp đồng. */
 export const GHI_CHU_NHAN_VIEN = 'Nhân viên – chưa phân lớp';
 
-/** Mã các khóa có > 2 giai đoạn học — cả thao tác bị từ chối, không đoán. */
-export function khoaQuaNhieuGiaiDoan(khoa: readonly KhoaChup[]): string[] {
-  return khoa
-    .filter((k) => k.giai_doan_hoc.length > SO_GIAI_DOAN_HOC_TOI_DA)
-    .map((k) => k.ma_khoa)
-    .sort((a, b) => a.localeCompare(b));
-}
-
 export const LY_DO_KHONG_PHAI_TRUONG = 'Đơn vị công tác không phải trường';
 export const LY_DO_NGUNG_HOAT_DONG = 'Trường đã ngưng hoạt động';
 export const LY_DO_NGOAI_SO = 'Trường không thuộc phạm vi Sở của đợt';
@@ -225,7 +204,7 @@ function ungVienCua(
  * Chụp danh sách NLS: mỗi học viên tối đa 1 dòng. Bỏ người chưa truy cập (chưa từng đăng nhập), bỏ ghi danh tu_choi (kể cả còn phân lớp cũ), bỏ người chưa
  * phân lớp giai đoạn học nào — trừ nhân viên (không xếp lớp): vẫn 1 dòng Cả 2, ghi chú GHI_CHU_NHAN_VIEN —, bỏ
  * người ngoài phạm vi (M6). Trùng khóa → giữ ghi danh phủ nhiều giai đoạn hơn (bằng nhau →
- * khóa bắt đầu sớm hơn), ghi chú "Cũng ghi danh khóa …". Khóa > 2 giai đoạn học phải chặn TRƯỚC (khoaQuaNhieuGiaiDoan).
+ * khóa bắt đầu sớm hơn), ghi chú "Cũng ghi danh khóa …".
  */
 export function lapBanChup(
   khoa: readonly KhoaChup[],

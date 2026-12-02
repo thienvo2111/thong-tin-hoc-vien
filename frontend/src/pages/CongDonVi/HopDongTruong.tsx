@@ -252,6 +252,8 @@ function FormHopDong({ dotId, data }: { dotId: string; data: HopDongPhanHoi }) {
                       label={NHAN_TRUONG_HOP_DONG.ngay_qd}
                       withAsterisk
                       description={goiYNgayQd(data)}
+                      // Gợi ý dưới ô để 2 ô Phần 4 thẳng hàng.
+                      inputWrapperOrder={['label', 'input', 'description', 'error']}
                       valueFormat="DD/MM/YYYY"
                       dateParser={docNgayGo}
                       placeholder="dd/mm/yyyy"
