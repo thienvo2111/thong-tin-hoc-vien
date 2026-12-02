@@ -210,7 +210,9 @@ describe('Màn hợp đồng của trường (/dot/:dotId/hop-dong)', () => {
     expect(screen.queryByRole('button', { name: 'Lưu nháp' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Nộp hợp đồng' })).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.getByText('Người Nhận Bịa')).toBeInTheDocument();
+    // Phần 3 xem ở Hồ sơ đơn vị (bản chụp lúc nộp), không lặp ở màn hợp đồng.
+    expect(screen.queryByText('Người Nhận Bịa')).not.toBeInTheDocument();
+    expect(screen.getByText(/Bản chụp lúc nộp/)).toBeInTheDocument();
   });
 
   it('server 400 khi Nộp → hiện danh sách lý do server trả trong hộp xác nhận', async () => {

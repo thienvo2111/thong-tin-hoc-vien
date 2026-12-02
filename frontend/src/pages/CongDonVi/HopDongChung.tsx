@@ -1,6 +1,6 @@
 import { Paper, SimpleGrid, Stack, Text } from '@mantine/core';
 import type { HopDongPhanHoi, LyDoChanNop } from '@/api/hopDong';
-import { NHAN_PHAN_3, NHAN_TRUONG_HOP_DONG } from '@/lib/hopDong';
+import { NHAN_TRUONG_HOP_DONG } from '@/lib/hopDong';
 import { dinhDangNgayLich } from '@/lib/ngayLich';
 import { dinhDangSuat } from './danhSachThamGiaNhan';
 import { dinhDangGiaTri } from './hopDongNhan';
@@ -38,35 +38,26 @@ export function DanhSachLyDoChan({ id, lyDo }: { id?: string; lyDo: LyDoChanNop[
   );
 }
 
-/** Phần 3–4 + cờ điểm học trực tiếp, chỉ xem. */
-export function ThongTinPhan34({ data }: { data: HopDongPhanHoi }) {
+/** Phần 4 (quyết định chỉ định thầu), chỉ xem. Phần 3 + điểm học trực tiếp nằm ở Hồ sơ đơn vị. */
+export function ThongTinPhan4({ data }: { data: HopDongPhanHoi }) {
   const coPhan4 = data.can_phan_4 || !!data.phan_4.so_qd || !!data.phan_4.ngay_qd;
+  if (!coPhan4) return null;
   return (
     <Paper withBorder radius="md" p="md" component="section" aria-label="Thông tin hợp đồng">
-      {/* Màn rộng: 2 cột; cờ điểm học, địa chỉ và ghi chú chiếm cả hàng. */}
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" verticalSpacing="xs">
-        <DongChiXem nhan="Trường là điểm học trực tiếp" giaTri={data.diem_hoc_truc_tiep ? 'Có' : 'Không'} caHang />
-        <DongChiXem nhan={NHAN_PHAN_3.nguoi_nhan} giaTri={data.phan_3.nguoi_nhan} />
-        <DongChiXem nhan={NHAN_PHAN_3.sdt_nguoi_nhan} giaTri={data.phan_3.sdt_nguoi_nhan} />
-        <DongChiXem nhan={NHAN_PHAN_3.dia_chi_nhan} giaTri={data.phan_3.dia_chi_nhan} caHang />
-        <DongChiXem nhan={NHAN_PHAN_3.ghi_chu} giaTri={data.phan_3.ghi_chu} caHang />
-        {coPhan4 && (
-          <>
-            <DongChiXem nhan={NHAN_TRUONG_HOP_DONG.so_qd} giaTri={data.phan_4.so_qd} />
-            <DongChiXem
-              nhan={NHAN_TRUONG_HOP_DONG.ngay_qd}
-              giaTri={data.phan_4.ngay_qd ? dinhDangNgayLich(data.phan_4.ngay_qd) : null}
-            />
-          </>
-        )}
+        <DongChiXem nhan={NHAN_TRUONG_HOP_DONG.so_qd} giaTri={data.phan_4.so_qd} />
+        <DongChiXem
+          nhan={NHAN_TRUONG_HOP_DONG.ngay_qd}
+          giaTri={data.phan_4.ngay_qd ? dinhDangNgayLich(data.phan_4.ngay_qd) : null}
+        />
       </SimpleGrid>
     </Paper>
   );
 }
 
-function DongChiXem({ nhan, giaTri, caHang }: { nhan: string; giaTri: string | null; caHang?: boolean }) {
+function DongChiXem({ nhan, giaTri }: { nhan: string; giaTri: string | null }) {
   return (
-    <div style={caHang ? { gridColumn: '1 / -1' } : undefined}>
+    <div>
       <Text size="xs" c="dimmed">
         {nhan}
       </Text>

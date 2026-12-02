@@ -31,7 +31,7 @@ import { chuoiSangNgay, dinhDangNgayLich, docNgayGo } from '@/lib/ngayLich';
 import { formSangNhap, hopDongSchema, type HopDongForm } from '@/schemas/hopDong';
 import { NHAN_CHUONG_TRINH_NGAN, TRANG_THAI_HOP_DONG } from './hopDongNhan';
 import { HopChuyenKhoan } from './HoSoDonViChung';
-import { DanhSachLyDoChan, SoLieuHopDong, ThongTinPhan34 } from './HopDongChung';
+import { DanhSachLyDoChan, SoLieuHopDong, ThongTinPhan4 } from './HopDongChung';
 
 const XAC_NHAN_NOP =
   'Sau khi nộp, danh sách và thông tin hợp đồng chỉ xem được. Cần sửa phải liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh mở lại.';
@@ -134,7 +134,7 @@ function NoiDung({ dotId, data }: { dotId: string; data: HopDongPhanHoi }) {
       <HoSoVaChuyenKhoan data={data} />
 
       {daNop || hetHan ? (
-        <ThongTinPhan34 data={data} />
+        <ThongTinPhan4 data={data} />
       ) : (
         <FormHopDong key={data.nop_luc ?? 'nhap'} dotId={dotId} data={data} />
       )}

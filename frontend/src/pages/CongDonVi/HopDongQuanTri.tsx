@@ -22,7 +22,7 @@ import { loiFieldsThanhMap, thongDiepLoiChung, thongDiepLoiXungDot } from '@/lib
 import { dinhDangNgayGio } from '@/lib/ngay';
 import { dinhDangNgayLich } from '@/lib/ngayLich';
 import { TRANG_THAI_DANH_SACH, TRANG_THAI_HOP_DONG } from './hopDongNhan';
-import { DanhSachLyDoChan, SoLieuHopDong, ThongTinPhan34 } from './HopDongChung';
+import { DanhSachLyDoChan, SoLieuHopDong, ThongTinPhan4 } from './HopDongChung';
 import { NhomHoSoChiDoc } from './HoSoDonViQuanTri';
 
 const TOI_DA_LY_DO = 500;
@@ -118,7 +118,7 @@ function NoiDung({ dotId, donViId, data }: { dotId: string; donViId: string; dat
           </Paper>
 
           <SoLieuHopDong data={data} />
-          <ThongTinPhan34 data={data} />
+          <ThongTinPhan4 data={data} />
         </Stack>
 
         <Stack gap="md">

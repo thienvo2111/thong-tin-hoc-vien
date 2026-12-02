@@ -173,10 +173,31 @@ describe('Màn hợp đồng của trường khi hết hạn', () => {
         'Đã hết hạn ngày 02/12/2026 — chỉ xem. Liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh để được gia hạn.',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Thông tin hợp đồng' })).toBeInTheDocument();
+    // Dưới 50 triệu không có Phần 4; Phần 3 khai ở Hồ sơ đơn vị → không còn khối thông tin hợp đồng.
+    expect(screen.queryByRole('region', { name: 'Thông tin hợp đồng' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Người nhận bản giấy hợp đồng/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Trường là điểm học trực tiếp')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Lưu nháp' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Nộp hợp đồng' })).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('hết hạn, hợp đồng từ 50 triệu → khối chỉ xem chỉ có Phần 4, không có Phần 3', async () => {
+    await moHopDong(
+      hopDongMau({
+        ...HET_HAN,
+        gia_tri: 50_000_000,
+        can_phan_4: true,
+        phan_4: { so_qd: '12/QĐ-BIA', ngay_qd: '2026-11-15' },
+        ly_do_chan: lyDo('da_het_han'),
+        co_the_nop: false,
+      }),
+    );
+    const khoi = screen.getByRole('region', { name: 'Thông tin hợp đồng' });
+    expect(within(khoi).getByText('12/QĐ-BIA')).toBeInTheDocument();
+    expect(within(khoi).getByText('15/11/2026')).toBeInTheDocument();
+    expect(within(khoi).queryByText(/Người nhận/)).not.toBeInTheDocument();
+    expect(within(khoi).queryByText('Trường là điểm học trực tiếp')).not.toBeInTheDocument();
   });
 
   // Từ 50.000.000 đ mới có Phần 4 để lưu nháp (Phần 3 khai ở Hồ sơ đơn vị).
