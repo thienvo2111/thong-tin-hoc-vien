@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hướng dẫn Sở và Phòng trên Cổng đơn vị</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: một cột đọc ~68ch, mục lục đầu trang, các bước đánh số (là quy trình thật), hộp lưu ý theo mức độ. */
+:root {
+  --bg: #f7f8fb; --surface: #ffffff; --fg: #1b2333; --muted: #5a6478; --line: #dde2ec;
+  --brand: #123f8c; --brand-soft: #e6edfa;
+  --ok: #1d7a46; --ok-soft: #e4f4ea; --warn: #9a5b00; --warn-soft: #fdf1dc; --bad: #b42323; --bad-soft: #fbe7e7;
+  --kbd-bg: #eef1f7;
+  --font-body: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151d; --surface: #181e29; --fg: #e6e9f0; --muted: #9aa3b5; --line: #2a3242;
+    --brand: #8fb3f5; --brand-soft: #1c2a44;
+    --ok: #6fd39a; --ok-soft: #16301f; --warn: #f0b35a; --warn-soft: #33270f; --bad: #f08a8a; --bad-soft: #3a1b1b;
+    --kbd-bg: #232b3a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151d; --surface: #181e29; --fg: #e6e9f0; --muted: #9aa3b5; --line: #2a3242;
+  --brand: #8fb3f5; --brand-soft: #1c2a44;
+  --ok: #6fd39a; --ok-soft: #16301f; --warn: #f0b35a; --warn-soft: #33270f; --bad: #f08a8a; --bad-soft: #3a1b1b;
+  --kbd-bg: #232b3a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.65; margin: 0; }
+.wrap {
+  max-width: 760px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px;
+}
+header.doc { display: grid; gap: 10px; border-bottom: 2px solid var(--brand); padding-bottom: 20px; }
+.eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); font-weight: 600; margin: 0; }
+h1 { font-size: clamp(26px, 6vw, 34px); line-height: 1.2; margin: 0; text-wrap: balance; }
+h2 { font-size: 22px; line-height: 1.3; margin: 0; text-wrap: balance; scroll-margin-top: 16px; }
+h3 { font-size: 17px; margin: 0; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 68ch; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+section { display: grid; gap: 14px; min-width: 0; }
+section > p, section li { max-width: 68ch; }
+nav.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; }
+nav.toc h2 { font-size: 15px; margin-bottom: 8px; color: var(--muted); font-weight: 600; }
+nav.toc ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+nav.toc a { color: var(--brand); text-decoration: none; }
+nav.toc a:hover, nav.toc a:focus-visible { text-decoration: underline; }
+a { color: var(--brand); }
+a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 2px; }
+ol.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 12px; }
+ol.steps > li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; }
+ol.steps > li::before {
+  content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--brand); color: var(--surface);
+  font-weight: 700; font-size: 14px; display: grid; place-items: center; margin-top: 1px;
+}
+ol.steps > li > div { min-width: 0; display: grid; gap: 6px; }
+ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.ui { font-family: var(--font-body); font-weight: 600; font-size: .92em; background: var(--kbd-bg); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; white-space: nowrap; }
+.path { font-family: var(--font-mono); font-size: .86em; background: var(--kbd-bg); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
+.badge { display: inline-block; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 1px 10px; white-space: nowrap; }
+.b-ok { background: var(--ok-soft); color: var(--ok); }
+.b-warn { background: var(--warn-soft); color: var(--warn); }
+.b-bad { background: var(--bad-soft); color: var(--bad); }
+.b-info { background: var(--brand-soft); color: var(--brand); }
+.note { border-radius: 10px; padding: 12px 16px; display: grid; gap: 6px; border: 1px solid var(--line); background: var(--surface); }
+.note strong:first-child { display: block; }
+.note.tip { border-color: transparent; background: var(--brand-soft); }
+.note.warn { border-color: transparent; background: var(--warn-soft); }
+.note.bad { border-color: transparent; background: var(--bad-soft); }
+.note.tip strong:first-child { color: var(--brand); }
+.note.warn strong:first-child { color: var(--warn); }
+.note.bad strong:first-child { color: var(--bad); }
+.note.pc { border: 2px solid var(--brand); background: var(--surface); }
+.note.pc strong:first-child { color: var(--brand); font-size: 17px; }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.quote { font-style: italic; color: var(--muted); }
+footer.doc { border-top: 1px solid var(--line); padding-top: 16px; font-size: 14px; color: var(--muted); display: grid; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+html { scroll-behavior: smooth; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="doc">
+  <p class="eyebrow">Cổng đơn vị – Bồi dưỡng giáo viên · Dành cho Sở GD&amp;ĐT và Phòng</p>
+  <h1>Hướng dẫn theo dõi tiến độ các trường</h1>
+  <p class="lead">Sở và Phòng dùng Cổng đơn vị để theo dõi các trường trong phạm vi quản lý: trường nào đã xác nhận danh sách giáo viên, đã nộp thông tin hợp đồng, còn chậm hoặc quá hạn. Tài khoản Sở/Phòng chỉ xem, không sửa dữ liệu của trường.</p>
+  <div class="meta">
+    <span>Địa chỉ: <b class="path">https://hopdongboiduong.hcmue.edu.vn</b></span>
+    <span>Phạm vi: <b>Sở thấy mọi trường thuộc Sở; Phòng thấy trường thuộc Phòng</b></span>
+  </div>
+</header>
+
+<div class="note pc" role="note">
+  <strong>Nên xem trên máy tính</strong>
+  <p>Bảng tiến độ có nhiều cột (số giáo viên, suất, giá trị, trạng thái danh sách, hợp đồng, hạn) và có thể tới hàng trăm trường. Trên <strong>máy tính</strong>, bảng hiện đủ cột để so sánh và lọc nhanh; trên điện thoại bảng chuyển thành từng thẻ, khó đối chiếu.</p>
+  <p>Khi nhắc các trường, Sở/Phòng cũng nên khuyên trường <strong>dùng máy tính</strong> để kiểm tra danh sách và khai hồ sơ, tránh nhầm số tài khoản, số CCCD.</p>
+</div>
+
+<nav class="toc" aria-label="Mục lục">
+  <h2>Nội dung</h2>
+  <ol>
+    <li><a href="#dang-nhap">Đăng nhập</a></li>
+    <li><a href="#trang-chu">Trang chủ: tiến độ các trường</a></li>
+    <li><a href="#danh-sach">Xem danh sách giáo viên của một trường</a></li>
+    <li><a href="#danh-muc">Danh mục trường</a></li>
+    <li><a href="#nls">Nhóm menu NLS</a></li>
+    <li><a href="#pham-vi">Sở/Phòng xem được gì</a></li>
+  </ol>
+</nav>
+
+<section id="dang-nhap">
+  <h2>1. Đăng nhập</h2>
+  <ol class="steps">
+    <li><div><p>Mở <span class="path">https://hopdongboiduong.hcmue.edu.vn</span>, nhập <span class="ui">Tên tài khoản</span> và <span class="ui">Mật khẩu</span> Trường ĐHSP TP.HCM cấp, bấm <span class="ui">Đăng nhập</span>.</p></div></li>
+    <li><div><p>Lần đầu: đặt <span class="ui">Mật khẩu mới</span> (ít nhất 8 ký tự, có chữ và số), nhập lại, bấm <span class="ui">Đổi mật khẩu</span>.</p></div></li>
+  </ol>
+  <p>Trang <span class="path">boiduongnls.hcmue.edu.vn</span> dành cho học viên; tài khoản Sở/Phòng đăng nhập ở đó sẽ được chỉ sang Cổng đơn vị. Quên mật khẩu: liên hệ Trường ĐHSP TP.HCM.</p>
+</section>
+
+<section id="trang-chu">
+  <h2>2. Trang chủ: tiến độ các trường</h2>
+  <p>Menu: <span class="ui">Trang chủ</span>, nhóm <span class="ui">NLS</span> (nếu có), <span class="ui">Danh mục trường</span>, <span class="ui">Hướng dẫn</span>. Trang chủ <span class="quote">“Tiến độ các trường”</span> có một thẻ cho mỗi đợt bồi dưỡng có trường trong phạm vi:</p>
+  <ul class="plain">
+    <li>Dòng tóm tắt dạng <span class="quote">“N trường · a đã xác nhận DS · b đã nộp HĐ · c quá hạn”</span>, tổng suất và tổng giá trị.</li>
+    <li>Bấm vào thẻ đợt để mở bảng tiến độ của đợt đó.</li>
+  </ul>
+  <h3>Bảng tiến độ</h3>
+  <p>Mỗi trường một dòng với các cột <span class="ui">Trường</span>, <span class="ui">Số GV</span>, <span class="ui">Tổng suất</span>, <span class="ui">Giá trị</span>, <span class="ui">Danh sách</span>, <span class="ui">Hợp đồng</span>, <span class="ui">Hạn</span>, <span class="ui">Thao tác gần nhất</span>.</p>
+  <ul class="plain">
+    <li>Lọc nhanh: <span class="ui">Tất cả</span>, <span class="ui">Chưa xác nhận DS</span>, <span class="ui">Báo sai lệch</span>, <span class="ui">Chưa nộp HĐ</span>, <span class="ui">Quá hạn</span>; ô <span class="ui">Tìm trường</span> theo tên hoặc mã.</li>
+  </ul>
+  <div class="tbl"><table>
+    <thead><tr><th>Trạng thái</th><th>Ý nghĩa</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-info">Chờ xác nhận</span></td><td>Trường chưa xác nhận danh sách giáo viên.</td></tr>
+      <tr><td><span class="badge b-warn">Báo sai lệch</span></td><td>Trường báo có người sai thông tin hoặc thiếu/thừa người; đang chờ Trường ĐHSP TP.HCM xử lý.</td></tr>
+      <tr><td><span class="badge b-ok">Đã xác nhận</span></td><td>Trường đã xác nhận danh sách.</td></tr>
+      <tr><td>Hợp đồng: Chưa nộp / Đã nộp</td><td>Đã nộp = trường hoàn thành phần việc trên cổng.</td></tr>
+      <tr><td><span class="badge b-bad">Quá hạn</span></td><td>Đã qua hạn nộp mà trường chưa nộp hợp đồng.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note tip"><strong>Sở/Phòng giúp được gì</strong><p>Lọc <span class="ui">Chưa xác nhận DS</span>, <span class="ui">Chưa nộp HĐ</span> hoặc <span class="ui">Quá hạn</span> để nhắc các trường, kèm lời khuyên làm trên máy tính. Trường cần gia hạn thì liên hệ Trường ĐHSP TP.HCM; Sở/Phòng không gia hạn trên cổng.</p></div>
+</section>
+
+<section id="danh-sach">
+  <h2>3. Xem danh sách giáo viên của một trường</h2>
+  <p>Trong bảng tiến độ, bấm <span class="ui">Xem danh sách GV</span>. Trang ghi <span class="badge b-info">Chỉ xem</span> với các cột <span class="ui">Họ tên</span>, <span class="ui">Ngày sinh</span>, <span class="ui">Giới tính</span>, <span class="ui">Lớp/môn</span>, <span class="ui">Giai đoạn</span>, <span class="ui">Suất</span>, <span class="ui">Ghi chú</span>, <span class="ui">Ý kiến trường</span>; cuối trang là tổng số giáo viên, tổng suất và giá trị. Bấm <span class="ui">← Về bảng tiến độ</span> để quay lại.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Chương trình</th><th>Cách tính suất</th></tr></thead>
+    <tbody>
+      <tr><td>NLS (năng lực số)</td><td><strong>Mỗi người 1 suất</strong>, không phụ thuộc học mấy giai đoạn. Danh sách gồm giáo viên đã đăng nhập trang học ít nhất 1 lần; nhân viên không xếp lớp có ghi chú “Nhân viên – chưa phân lớp”.</td></tr>
+      <tr><td>HSG (bồi dưỡng học sinh giỏi)</td><td>Học cả 2 giai đoạn = 1 suất; chỉ một giai đoạn = 0,5 suất.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="danh-muc">
+  <h2>4. Danh mục trường</h2>
+  <p>Menu <span class="ui">Danh mục trường</span>: tra cứu trường, lọc theo <span class="ui">Tỉnh/thành</span>, ô <span class="ui">Tìm theo tên trường</span>.</p>
+  <div class="note warn"><strong>Không dùng nút “Sửa địa bàn”</strong><p>Nút này hiện trên màn hình nhưng chỉ Quản trị Trường ĐHSP TP.HCM mới lưu được. Thông tin trường cần sửa thì báo Trường ĐHSP TP.HCM.</p></div>
+</section>
+
+<section id="nls">
+  <h2>5. Nhóm menu NLS</h2>
+  <p>Đơn vị có học viên bồi dưỡng năng lực số thấy thêm nhóm <span class="ui">NLS</span> gồm <span class="ui">Tổng quan</span>, <span class="ui">Học viên</span>, <span class="ui">Khóa</span>, <span class="ui">Báo cáo</span>: cùng các màn hình Sở/Phòng đã dùng trên trang năng lực số trước đây, dữ liệu theo phạm vi quản lý như cũ.</p>
+</section>
+
+<section id="pham-vi">
+  <h2>6. Sở/Phòng xem được gì</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Xem được</th><th>Không hiển thị cho Sở/Phòng</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Trạng thái danh sách và hợp đồng, hạn nộp, số giáo viên, suất, giá trị hợp đồng, danh sách giáo viên của từng trường trong phạm vi</td>
+        <td>Thông tin thanh toán của trường (tài khoản, kho bạc, mã QHNS), số tài khoản và số CCCD của Hiệu trưởng/Kế toán, người nhận bản giấy hợp đồng, quyết định chỉ định thầu, thông tin liên hệ trong hồ sơ</td>
+      </tr>
+    </tbody>
+  </table></div>
+  <p>Trường ngoài phạm vi của Sở/Phòng không xuất hiện trên cổng.</p>
+</section>
+
+<footer class="doc">
+  <p>Cần hỗ trợ: liên hệ cán bộ Trường ĐHSP TP.HCM phụ trách đợt bồi dưỡng.</p>
+  <p>Tài liệu áp dụng cho Cổng đơn vị tại <span class="path">https://hopdongboiduong.hcmue.edu.vn</span>, cập nhật ngày 02/12/2026.</p>
+</footer>
+</div>
+</body>
+</html>

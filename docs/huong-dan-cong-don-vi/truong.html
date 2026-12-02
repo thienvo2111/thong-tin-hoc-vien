@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hướng dẫn Trường dùng Cổng đơn vị</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: một cột đọc ~68ch, mục lục đầu trang, các bước đánh số (là quy trình thật), hộp lưu ý theo mức độ. */
+:root {
+  --bg: #f7f8fb; --surface: #ffffff; --fg: #1b2333; --muted: #5a6478; --line: #dde2ec;
+  --brand: #123f8c; --brand-soft: #e6edfa;
+  --ok: #1d7a46; --ok-soft: #e4f4ea; --warn: #9a5b00; --warn-soft: #fdf1dc; --bad: #b42323; --bad-soft: #fbe7e7;
+  --kbd-bg: #eef1f7;
+  --font-body: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151d; --surface: #181e29; --fg: #e6e9f0; --muted: #9aa3b5; --line: #2a3242;
+    --brand: #8fb3f5; --brand-soft: #1c2a44;
+    --ok: #6fd39a; --ok-soft: #16301f; --warn: #f0b35a; --warn-soft: #33270f; --bad: #f08a8a; --bad-soft: #3a1b1b;
+    --kbd-bg: #232b3a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151d; --surface: #181e29; --fg: #e6e9f0; --muted: #9aa3b5; --line: #2a3242;
+  --brand: #8fb3f5; --brand-soft: #1c2a44;
+  --ok: #6fd39a; --ok-soft: #16301f; --warn: #f0b35a; --warn-soft: #33270f; --bad: #f08a8a; --bad-soft: #3a1b1b;
+  --kbd-bg: #232b3a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.65; margin: 0; }
+.wrap {
+  max-width: 760px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px;
+}
+header.doc { display: grid; gap: 10px; border-bottom: 2px solid var(--brand); padding-bottom: 20px; }
+.eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); font-weight: 600; margin: 0; }
+h1 { font-size: clamp(26px, 6vw, 34px); line-height: 1.2; margin: 0; text-wrap: balance; }
+h2 { font-size: 22px; line-height: 1.3; margin: 0; text-wrap: balance; scroll-margin-top: 16px; }
+h3 { font-size: 17px; margin: 0; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 68ch; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+section { display: grid; gap: 14px; min-width: 0; }
+section > p, section li { max-width: 68ch; }
+nav.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; }
+nav.toc h2 { font-size: 15px; margin-bottom: 8px; color: var(--muted); font-weight: 600; }
+nav.toc ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+nav.toc a { color: var(--brand); text-decoration: none; }
+nav.toc a:hover, nav.toc a:focus-visible { text-decoration: underline; }
+a { color: var(--brand); }
+a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 2px; }
+ol.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 12px; }
+ol.steps > li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; }
+ol.steps > li::before {
+  content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--brand); color: var(--surface);
+  font-weight: 700; font-size: 14px; display: grid; place-items: center; margin-top: 1px;
+}
+ol.steps > li > div { min-width: 0; display: grid; gap: 6px; }
+ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.ui { font-family: var(--font-body); font-weight: 600; font-size: .92em; background: var(--kbd-bg); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; white-space: nowrap; }
+.path { font-family: var(--font-mono); font-size: .86em; background: var(--kbd-bg); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
+.badge { display: inline-block; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 1px 10px; white-space: nowrap; }
+.b-ok { background: var(--ok-soft); color: var(--ok); }
+.b-warn { background: var(--warn-soft); color: var(--warn); }
+.b-bad { background: var(--bad-soft); color: var(--bad); }
+.b-info { background: var(--brand-soft); color: var(--brand); }
+.note { border-radius: 10px; padding: 12px 16px; display: grid; gap: 6px; border: 1px solid var(--line); background: var(--surface); }
+.note strong:first-child { display: block; }
+.note.tip { border-color: transparent; background: var(--brand-soft); }
+.note.warn { border-color: transparent; background: var(--warn-soft); }
+.note.bad { border-color: transparent; background: var(--bad-soft); }
+.note.tip strong:first-child { color: var(--brand); }
+.note.warn strong:first-child { color: var(--warn); }
+.note.bad strong:first-child { color: var(--bad); }
+.note.pc { border: 2px solid var(--brand); background: var(--surface); }
+.note.pc strong:first-child { color: var(--brand); font-size: 17px; }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.quote { font-style: italic; color: var(--muted); }
+footer.doc { border-top: 1px solid var(--line); padding-top: 16px; font-size: 14px; color: var(--muted); display: grid; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+html { scroll-behavior: smooth; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="doc">
+  <p class="eyebrow">Cổng đơn vị – Bồi dưỡng giáo viên · Dành cho Trường</p>
+  <h1>Hướng dẫn xác nhận danh sách và khai thông tin hợp đồng</h1>
+  <p class="lead">Thầy/Cô dùng Cổng đơn vị để kiểm tra danh sách giáo viên của trường tham gia bồi dưỡng, khai Hồ sơ đơn vị một lần và nộp thông tin làm hợp đồng với Trường Đại học Sư phạm Thành phố Hồ Chí Minh (Trường ĐHSP TP.HCM).</p>
+  <div class="meta">
+    <span>Địa chỉ: <b class="path">https://hopdongboiduong.hcmue.edu.vn</b></span>
+    <span>Tên tài khoản: <b>mã trường, viết thường</b></span>
+  </div>
+</header>
+
+<div class="note pc" role="note">
+  <strong>Nên làm trên máy tính</strong>
+  <p>Thầy/Cô nên mở Cổng đơn vị trên <strong>máy tính (laptop hoặc máy bàn)</strong> để kiểm tra danh sách và khai thông tin:</p>
+  <ul class="plain">
+    <li>Danh sách có thể tới hàng chục, hàng trăm giáo viên. Màn hình rộng hiện được nhiều người cùng lúc, dễ đối chiếu họ tên, ngày sinh, lớp với hồ sơ của trường.</li>
+    <li>Hồ sơ đơn vị có nhiều số dài: số tài khoản, mã số thuế, số CCCD, mã QHNS. Gõ và soát trên bàn phím máy tính ít nhầm hơn.</li>
+    <li>Thầy/Cô có thể mở file danh sách của trường bên cạnh để so từng dòng.</li>
+  </ul>
+  <p>Điện thoại chỉ nên dùng để xem nhanh trạng thái, hạn nộp.</p>
+</div>
+
+<nav class="toc" aria-label="Mục lục">
+  <h2>Nội dung</h2>
+  <ol>
+    <li><a href="#tong-quan">Việc cần làm và thứ tự</a></li>
+    <li><a href="#dang-nhap">Đăng nhập lần đầu</a></li>
+    <li><a href="#trang-chu">Trang chủ của trường</a></li>
+    <li><a href="#ho-so">Khai Hồ sơ đơn vị</a></li>
+    <li><a href="#danh-sach">Kiểm tra và xác nhận danh sách</a></li>
+    <li><a href="#hop-dong">Thông tin hợp đồng</a></li>
+    <li><a href="#nop">Nộp hợp đồng</a></li>
+    <li><a href="#han">Hạn nộp</a></li>
+    <li><a href="#hoi-dap">Câu hỏi thường gặp</a></li>
+  </ol>
+</nav>
+
+<section id="tong-quan">
+  <h2>1. Việc cần làm và thứ tự</h2>
+  <ol class="steps">
+    <li><div><strong>Đăng nhập</strong><p>Bằng tài khoản và mật khẩu tạm Trường ĐHSP TP.HCM gửi riêng cho trường, rồi đặt mật khẩu mới.</p></div></li>
+    <li><div><strong>Khai Hồ sơ đơn vị</strong><p>Thông tin đơn vị, thanh toán, Hiệu trưởng và Kế toán, người nhận bản giấy hợp đồng, và thông tin lớp học trực tiếp (nếu có). Khai một lần, dùng cho mọi chương trình (HSG, NLS).</p></div></li>
+    <li><div><strong>Kiểm tra danh sách giáo viên</strong><p>Bấm <span class="ui">Đồng ý</span> hoặc <span class="ui">Không đồng ý</span> từng người, gửi đề nghị sửa nếu sai, rồi <span class="ui">Xác nhận danh sách</span>.</p></div></li>
+    <li><div><strong>Thông tin hợp đồng</strong><p>Chỉ hợp đồng <strong>từ 50.000.000 đ</strong> mới cần khai thêm Phần 4 (quyết định chỉ định thầu).</p></div></li>
+    <li><div><strong>Nộp hợp đồng</strong><p>Trước hạn nộp của đợt (23:59 giờ Việt Nam ngày hạn).</p></div></li>
+  </ol>
+  <div class="note tip"><strong>Có thể làm theo thứ tự khác</strong><p>Hồ sơ đơn vị lưu được bất cứ lúc nào, kể cả khi chưa đủ. Chỉ bước <span class="ui">Nộp hợp đồng</span> đòi danh sách đã xác nhận và Hồ sơ đơn vị đã đủ thông tin.</p></div>
+</section>
+
+<section id="dang-nhap">
+  <h2>2. Đăng nhập lần đầu</h2>
+  <ol class="steps">
+    <li><div><p>Mở <span class="path">https://hopdongboiduong.hcmue.edu.vn</span> trên trình duyệt máy tính (Chrome, Edge, Cốc Cốc…).</p></div></li>
+    <li><div><p>Nhập <span class="ui">Tên tài khoản</span> (mã trường, viết thường) và <span class="ui">Mật khẩu</span> tạm, bấm <span class="ui">Đăng nhập</span>.</p></div></li>
+    <li><div><p>Lần đầu, hệ thống yêu cầu đặt mật khẩu mới. Điền <span class="ui">Mật khẩu mới</span> và <span class="ui">Nhập lại mật khẩu mới</span>, rồi bấm <span class="ui">Đổi mật khẩu</span>. Mật khẩu mới cần ít nhất 8 ký tự, có cả chữ và số.</p></div></li>
+    <li><div><p>Ghi nhớ mật khẩu mới cho lần sau. Nhiều thầy cô cùng làm cho trường thì dùng chung tài khoản này.</p></div></li>
+  </ol>
+  <div class="note warn"><strong>Lưu ý</strong>
+    <ul class="plain">
+      <li>Nhập sai mật khẩu 5 lần, tài khoản tạm khóa 15 phút.</li>
+      <li>Trang <span class="path">boiduongnls.hcmue.edu.vn</span> là trang dành cho học viên. Tài khoản trường đăng nhập ở đó sẽ được chỉ sang Cổng đơn vị.</li>
+      <li>Cổng không có chức năng tự lấy lại mật khẩu. Quên mật khẩu: liên hệ Trường ĐHSP TP.HCM để được cấp mật khẩu tạm mới.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="trang-chu">
+  <h2>3. Trang chủ của trường</h2>
+  <p>Menu trên cùng gồm <span class="ui">Trang chủ</span>, <span class="ui">Hồ sơ đơn vị</span>, <span class="ui">Hướng dẫn</span>, và nhóm <span class="ui">NLS</span> (<span class="ui">Tổng quan</span>, <span class="ui">Học viên</span>, <span class="ui">Báo cáo</span>) nếu trường có giáo viên học năng lực số. Trang chủ có:</p>
+  <ul class="plain">
+    <li><strong>Thẻ “Hồ sơ đơn vị”</strong> trên cùng, nhãn <span class="badge b-bad">Chưa khai</span>, <span class="badge b-warn">Còn thiếu N mục</span> hoặc <span class="badge b-ok">Đủ thông tin</span>, và nút <span class="ui">Xem / sửa hồ sơ đơn vị</span>.</li>
+    <li><strong>Mỗi đợt bồi dưỡng một thẻ</strong> (nhãn HSG hoặc NLS): trạng thái danh sách và hợp đồng, hạn nộp, <span class="ui">Số người</span>, <span class="ui">Tổng suất</span>, <span class="ui">Giá trị tạm tính</span>, và 4 việc: <span class="ui">Xem danh sách tham gia</span>, <span class="ui">Xác nhận danh sách</span>, <span class="ui">Thông tin hợp đồng</span>, <span class="ui">Nộp hợp đồng</span>.</li>
+    <li><strong>Hạn</strong> hiện dạng <span class="badge b-info">Còn N ngày</span> (chuyển cam khi còn 3 ngày trở xuống), <span class="badge b-warn">Hạn cuối hôm nay</span> hoặc <span class="badge b-bad">Đã hết hạn</span>. Trường được gia hạn riêng thấy thêm dòng <span class="quote">“Hạn riêng của trường”</span>.</li>
+  </ul>
+  <p>Chưa có thẻ đợt nào nghĩa là danh sách của trường chưa được đưa lên: trang ghi <span class="quote">“Chưa có đợt bồi dưỡng nào cho trường”</span>.</p>
+</section>
+
+<section id="ho-so">
+  <h2>4. Khai Hồ sơ đơn vị</h2>
+  <p>Mở menu <span class="ui">Hồ sơ đơn vị</span>. Hồ sơ <strong>khai một lần, dùng cho mọi chương trình</strong> và sửa được bất cứ lúc nào, kể cả sau hạn nộp. Có 5 nhóm:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Nhóm</th><th>Các ô</th></tr></thead>
+    <tbody>
+      <tr><td>Thông tin đơn vị</td><td>Tên trường (ghi đúng tên để đi kho bạc), Địa chỉ, Mã số thuế, Người đại diện trên hợp đồng, SĐT người đại diện, Email nhận hóa đơn</td></tr>
+      <tr><td>Thông tin thanh toán</td><td>Số tài khoản, Ngân hàng, Chi nhánh, Kho bạc, MST đăng ký tại Kho bạc, Mã QHNS, Mã nguồn</td></tr>
+      <tr><td>Hiệu trưởng và kế toán (nhận kinh phí hỗ trợ)</td><td>Hiệu trưởng: Họ tên, MST (số CCCD), STK, Ngân hàng – chi nhánh. Kế toán: Họ tên, SĐT, MST (số CCCD), STK, Ngân hàng – chi nhánh</td></tr>
+      <tr><td>Thông tin Thầy/Cô phụ trách nhận bản giấy hợp đồng hoặc tài liệu học tập</td><td>Người nhận, SĐT người nhận, Địa chỉ nhận (số nhà, đường, ấp, xã/phường, tỉnh); Ghi chú (không bắt buộc)</td></tr>
+      <tr><td>Thông tin tổ chức lớp học trực tiếp<br><small>(chỉ khi trường có tổ chức học trực tiếp)</small></td><td>Đánh dấu ô <span class="ui">Trường là điểm học trực tiếp</span> thì mới hiện và phải điền: Đầu mối CSVC/kỹ thuật (họ tên, SĐT), Mức đáp ứng CSVC, Lưu trú gần trường (kèm SĐT), Di chuyển từ TP.HCM (kèm SĐT)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Kinh phí hỗ trợ phối hợp</h3>
+  <p>Trường ĐHSP TP.HCM gửi kinh phí hỗ trợ cho Hiệu trưởng (1.000.000 VNĐ) và cán bộ thực hiện hợp đồng, thanh quyết toán/Kế toán (500.000 VNĐ). Vì vậy nhóm này cần đúng họ tên, số CCCD và tài khoản của từng người.</p>
+
+  <h3>Mức đáp ứng cơ sở vật chất (nếu là điểm học trực tiếp)</h3>
+  <p>Ghi rõ phòng học có wifi không, số chỗ ngồi đáp ứng, âm thanh, ổ cắm điện cho học viên dùng laptop. Không có ổ cắm điện thì ghi rõ để giảng viên chuẩn bị thêm.</p>
+
+  <h3>Định dạng cần đúng</h3>
+  <ul class="plain">
+    <li><strong>MST Hiệu trưởng, MST Kế toán</strong>: là <strong>số CCCD, đúng 12 chữ số</strong>.</li>
+    <li><strong>Mã số thuế</strong> (cả MST kho bạc): 10 số, hoặc 13 số có gạch nối dạng <span class="path">0123456789-001</span>.</li>
+    <li><strong>Mã QHNS</strong>: đúng 7 chữ số.</li>
+    <li><strong>Số điện thoại</strong>: 10 số, bắt đầu bằng 0.</li>
+    <li><strong>Số tài khoản</strong>: chỉ gồm chữ số (có thể có dấu chấm, gạch nối), từ 6 đến 25 chữ số; dưới ô hiện lại số đã gõ để Thầy/Cô soát.</li>
+  </ul>
+
+  <div class="note tip"><strong>Thông tin chuyển khoản</strong>
+    <p>Gõ đủ 7 số Mã QHNS, ngay bên dưới hiện thông tin để trường chuyển kinh phí:</p>
+    <ul class="plain">
+      <li>Số tài khoản: <span class="path">HCMUE</span> + 7 số QHNS của trường (ví dụ QHNS 1234567 → <span class="path">HCMUE1234567</span>)</li>
+      <li>Ngân hàng: Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)</li>
+      <li>Mã ngân hàng hiển thị trên Kho bạc: 01360002 - NHTMCP Đại chúng Việt Nam HSC</li>
+      <li>Chủ tài khoản: Trường Đại học Sư phạm Thành phố Hồ Chí Minh</li>
+    </ul>
+    <p><strong>Kiểm tra kỹ: sai mã QHNS là chuyển nhầm tài khoản.</strong></p>
+  </div>
+  <ol class="steps">
+    <li><div><p>Điền các ô. Chưa điền đủ vẫn lưu được; ô có dấu <strong>*</strong> cần điền để hồ sơ “Đủ thông tin”.</p></div></li>
+    <li><div><p>Bấm <span class="ui">Lưu hồ sơ</span>. Thấy <span class="quote">“Đã lưu hồ sơ đơn vị lúc …”</span> là đã lưu. Đầu trang hiện còn thiếu những mục nào.</p></div></li>
+  </ol>
+</section>
+
+<section id="danh-sach">
+  <h2>5. Kiểm tra và xác nhận danh sách</h2>
+  <p>Ở thẻ đợt trên Trang chủ, bấm <span class="ui">Xem danh sách tham gia</span>. Mỗi giáo viên một dòng: họ tên, ngày sinh, lớp/môn, giai đoạn tham gia, số suất, ghi chú. Cuối trang có <span class="ui">Tổng suất</span> và <span class="ui">Giá trị tạm tính</span> (= tổng suất × đơn giá của đợt).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Chương trình</th><th>Cách tính suất</th></tr></thead>
+    <tbody>
+      <tr><td>NLS (năng lực số)</td><td><strong>Mỗi người 1 suất</strong>, không phụ thuộc học mấy giai đoạn. Cột giai đoạn chỉ để xem.</td></tr>
+      <tr><td>HSG (bồi dưỡng học sinh giỏi)</td><td>Học cả 2 giai đoạn = 1 suất; chỉ GĐ1 hoặc chỉ GĐ2 = 0,5 suất.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note"><strong>Danh sách NLS gồm ai</strong>
+    <ul class="plain">
+      <li>Giáo viên của trường ghi danh khóa NLS và <strong>đã đăng nhập trang học ít nhất 1 lần</strong>.</li>
+      <li>Nhân viên của trường tham gia nhưng không xếp lớp: có ghi chú <span class="quote">“Nhân viên – chưa phân lớp”</span>, vẫn tính 1 suất.</li>
+      <li>Thiếu người thì dùng <span class="ui">Đề nghị thêm người</span>; có người không học thì <span class="ui">Không đồng ý</span> → <span class="ui">Bớt người này</span>.</li>
+    </ul>
+  </div>
+
+  <h3>Với từng giáo viên</h3>
+  <ul class="plain">
+    <li><strong>Thông tin đúng:</strong> bấm <span class="ui">Đồng ý</span>. Bấm lại lần nữa là bỏ ý kiến.</li>
+    <li><strong>Thông tin sai, hoặc người này không tham gia học:</strong> bấm <span class="ui">Không đồng ý</span>. Hộp đề nghị mở ra, chọn một trong hai:
+      <ul class="plain">
+        <li><span class="ui">Sửa thông tin</span>: sửa đúng các ô sai (Họ và tên, Ngày sinh dd/mm/yyyy, Giới tính, Lớp/môn, Giai đoạn tham gia), có thể thêm ghi chú.</li>
+        <li><span class="ui">Bớt người này (không tham gia học)</span>: bắt buộc ghi <span class="ui">Lý do</span>.</li>
+      </ul>
+      Bấm <span class="ui">Gửi đề nghị</span>.</li>
+    <li><strong>Thiếu người:</strong> bấm <span class="ui">Đề nghị thêm người</span> ở đầu danh sách và điền thông tin người đó.</li>
+    <li><strong>Đồng ý nhanh:</strong> <span class="ui">Đồng ý tất cả dòng chưa có ý kiến</span> chỉ áp cho các dòng chưa chọn gì; dòng đã <span class="ui">Không đồng ý</span> giữ nguyên. Chỉ bấm sau khi đã soát hết danh sách.</li>
+  </ul>
+  <div class="note"><strong>Trường không sửa trực tiếp danh sách</strong>
+    <p>Mọi thay đổi đi qua đề nghị. Trường ĐHSP TP.HCM xem rồi <strong>áp dụng</strong> (danh sách đổi, dòng thành Đồng ý) hoặc <strong>từ chối</strong> (Thầy/Cô thấy lý do từ chối, dòng về chưa có ý kiến). Khi đề nghị đang chờ, dòng đó ghi <span class="badge b-warn">Đang chờ Trường ĐHSP TP.HCM xử lý</span> và tạm khóa nút Đồng ý/Không đồng ý.</p>
+  </div>
+
+  <h3>Trạng thái danh sách</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Trạng thái</th><th>Nghĩa là</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-info">Chờ xác nhận</span></td><td>Trường chưa xác nhận, hoặc danh sách vừa được sửa và trường cần xem lại.</td></tr>
+      <tr><td><span class="badge b-warn">Báo sai lệch</span></td><td>Còn dòng Không đồng ý hoặc còn đề nghị đang chờ xử lý.</td></tr>
+      <tr><td><span class="badge b-ok">Đã xác nhận</span></td><td>Trường đã xác nhận; danh sách này dùng để làm hợp đồng.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Xác nhận danh sách</h3>
+  <ol class="steps">
+    <li><div><p>Khi mọi dòng đã <span class="ui">Đồng ý</span> và không còn đề nghị chờ, nút <span class="ui">Xác nhận danh sách</span> cuối trang bật lên.</p></div></li>
+    <li><div><p>Bấm nút, đọc hộp xác nhận rồi bấm <span class="ui">Xác nhận</span>.</p></div></li>
+  </ol>
+  <p>Nút còn tắt thì dưới nút ghi lý do (ví dụ còn dòng chưa Đồng ý, hoặc còn đề nghị đang chờ).</p>
+</section>
+
+<section id="hop-dong">
+  <h2>6. Thông tin hợp đồng</h2>
+  <p>Ở thẻ đợt, bấm <span class="ui">Thông tin hợp đồng</span>. Đầu trang có <span class="ui">Số người</span>, <span class="ui">Tổng suất</span>, <span class="ui">Đơn giá</span>, <span class="ui">Giá trị</span>, tình trạng Hồ sơ đơn vị và thông tin chuyển khoản.</p>
+  <ul class="plain">
+    <li><strong>Người nhận bản giấy hợp đồng</strong> và <strong>thông tin lớp học trực tiếp</strong> khai ở <span class="ui">Hồ sơ đơn vị</span> (mục 4), không khai ở đây. Bấm <span class="ui">Mở Hồ sơ đơn vị</span> nếu cần sửa.</li>
+    <li><strong>Phần 4 — Quyết định chỉ định thầu</strong>: chỉ hiện khi giá trị hợp đồng <strong>từ 50.000.000 đ</strong>. Cần <span class="ui">Số QĐ chỉ định thầu</span> và <span class="ui">Ngày QĐ</span>; ngày QĐ phải nằm trong khoảng ghi ngay dưới ô (tính cả ngày đầu và ngày cuối). Bấm <span class="ui">Lưu nháp</span> để lưu.</li>
+    <li>Hợp đồng dưới 50.000.000 đ không có gì để khai thêm ở màn này: đủ điều kiện là nộp được.</li>
+  </ul>
+</section>
+
+<section id="nop">
+  <h2>7. Nộp hợp đồng</h2>
+  <ol class="steps">
+    <li><div><p>Nếu có Phần 4: bấm <span class="ui">Lưu nháp</span> trước.</p></div></li>
+    <li><div><p>Bấm <span class="ui">Nộp hợp đồng</span>, đọc hộp xác nhận rồi bấm <span class="ui">Nộp</span>. Thấy <span class="quote">“Đã nộp hợp đồng”</span> là xong.</p></div></li>
+  </ol>
+  <div class="note bad"><strong>Nút Nộp còn tắt? Đọc mục “Chưa nộp được:” ngay phía trên</strong>
+    <ul class="plain">
+      <li>“Danh sách chưa được xác nhận” → làm mục 5.</li>
+      <li>“Hồ sơ đơn vị còn thiếu N mục” → làm mục 4 (gồm cả người nhận bản giấy, và thông tin lớp học trực tiếp nếu đã đánh dấu).</li>
+      <li>“Hợp đồng từ 50.000.000 đ cần số QĐ chỉ định thầu” / “… cần ngày QĐ chỉ định thầu” / “Ngày QĐ phải từ … đến …” → làm Phần 4.</li>
+      <li>“Đợt chưa có đơn giá” hoặc “Đợt chưa cấu hình khoảng ngày QĐ”: việc của Trường ĐHSP TP.HCM, trường chờ.</li>
+      <li>“Đã hết hạn ngày …”: liên hệ Trường ĐHSP TP.HCM để được gia hạn.</li>
+    </ul>
+  </div>
+  <div class="note warn"><strong>Sau khi nộp</strong>
+    <p>Danh sách và thông tin hợp đồng chỉ xem được. Hợp đồng giữ bản chụp Hồ sơ đơn vị lúc nộp, nên sửa hồ sơ sau này không làm đổi hợp đồng đã nộp. Cần sửa: liên hệ Trường ĐHSP TP.HCM để được <strong>mở lại hợp đồng</strong>.</p>
+  </div>
+</section>
+
+<section id="han">
+  <h2>8. Hạn nộp</h2>
+  <ul class="plain">
+    <li>Hạn tính đến <strong>23:59 giờ Việt Nam</strong> ngày hạn ghi trên thẻ đợt. Trường được gia hạn riêng thì theo <span class="quote">“Hạn riêng của trường”</span>.</li>
+    <li>Sau hạn, danh sách và hợp đồng của đợt đó <strong>chỉ xem</strong>: không bấm Đồng ý/Không đồng ý, không gửi đề nghị, không lưu nháp, không nộp được.</li>
+    <li><strong>Hồ sơ đơn vị không bị khóa</strong> theo hạn.</li>
+  </ul>
+</section>
+
+<section id="hoi-dap">
+  <h2>9. Câu hỏi thường gặp</h2>
+  <ul class="plain">
+    <li><strong>Dùng điện thoại được không?</strong> Được, nhưng nên dùng máy tính khi kiểm tra danh sách và khai hồ sơ để dễ soát, tránh gõ nhầm số.</li>
+    <li><strong>Danh sách NLS sao có người “Chỉ GĐ1”?</strong> Cột giai đoạn chỉ để xem; NLS mỗi người vẫn 1 suất.</li>
+    <li><strong>Danh sách NLS thiếu một giáo viên đang học?</strong> Có thể giáo viên đó chưa từng đăng nhập trang học. Dùng <span class="ui">Đề nghị thêm người</span>.</li>
+    <li><strong>“0,5 suất” là gì?</strong> Chỉ có ở HSG: giáo viên chỉ học một trong hai giai đoạn.</li>
+    <li><strong>Vì sao danh sách đã xác nhận lại về “Chờ xác nhận”?</strong> Danh sách của trường vừa được sửa. Thầy/Cô xem lại dòng bị sửa và xác nhận lại.</li>
+    <li><strong>Đã nộp nhưng phát hiện sai?</strong> Liên hệ Trường ĐHSP TP.HCM để mở lại hợp đồng, sửa rồi nộp lại.</li>
+    <li><strong>Quên mật khẩu, bị khóa tài khoản?</strong> Liên hệ Trường ĐHSP TP.HCM để được cấp mật khẩu tạm mới. Bị khóa do nhập sai 5 lần thì chờ 15 phút.</li>
+  </ul>
+</section>
+
+<footer class="doc">
+  <p>Cần hỗ trợ: liên hệ cán bộ Trường ĐHSP TP.HCM phụ trách đợt bồi dưỡng của trường.</p>
+  <p>Tài liệu áp dụng cho Cổng đơn vị tại <span class="path">https://hopdongboiduong.hcmue.edu.vn</span>, cập nhật ngày 02/12/2026.</p>
+</footer>
+</div>
+</body>
+</html>
