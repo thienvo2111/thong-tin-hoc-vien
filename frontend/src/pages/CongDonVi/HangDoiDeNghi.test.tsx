@@ -274,3 +274,36 @@ describe('Quản trị — danh sách theo trường hiện đề nghị chờ (
     expect(within(hang('GV Bịa Chín')).queryByText('Có đề nghị chờ')).not.toBeInTheDocument();
   });
 });
+
+describe('Đề nghị — mã nhận diện để Quản trị tìm đúng người', () => {
+  it('dòng NLS: Mã MOET + nút Chép + link hồ sơ học viên; dòng HSG: mã gốc, không link; thêm người: không có mã', async () => {
+    vi.stubEnv('VITE_SITE_URL', 'https://nls.bia.test/');
+    const user = userEvent.setup();
+    const ds = hangDoiMau();
+    ds[0] = { ...ds[0], dong_hien_tai: { ...ds[0].dong_hien_tai!, ma_goc: 'HSG-007', ma_moet: null, hoc_vien_id: null } };
+    ds[1] = {
+      ...ds[1],
+      dong_hien_tai: { ...ds[1].dong_hien_tai!, ma_moet: '09100012345', ma_goc: null, hoc_vien_id: 'hv-bia-1' },
+    };
+    const vung = await moTrang(user);
+    dbDeNghiSua.ds = ds;
+    await user.click(within(vung).getByRole('radio', { name: 'Đã áp dụng' }));
+    await user.click(within(vung).getByRole('radio', { name: 'Chờ xử lý' }));
+
+    const the = await within(vung).findAllByRole('listitem');
+    const nls = the.find((t) => within(t).queryByText(/09100012345/))!;
+    expect(within(nls).getByText('09100012345')).toBeInTheDocument();
+    expect(within(nls).getByRole('button', { name: 'Chép Mã MOET' })).toBeInTheDocument();
+    expect(within(nls).getByRole('link', { name: /Mở hồ sơ học viên/ })).toHaveAttribute(
+      'href',
+      'https://nls.bia.test/admin/hoc-vien/hv-bia-1',
+    );
+
+    const hsg = the.find((t) => within(t).queryByText('HSG-007'))!;
+    expect(within(hsg).getByText(/Mã:/)).toBeInTheDocument();
+    expect(within(hsg).queryByRole('link', { name: /Mở hồ sơ học viên/ })).not.toBeInTheDocument();
+
+    const them = the.find((t) => within(t).queryByText(/GV Bịa Mới/))!;
+    expect(within(them).queryByLabelText('Mã nhận diện')).not.toBeInTheDocument();
+  });
+});

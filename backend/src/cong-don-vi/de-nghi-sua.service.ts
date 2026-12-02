@@ -40,11 +40,14 @@ export interface MucDeNghi {
   don_vi: { id: string; ten: string };
   loai: LoaiDeNghi;
   dong_id: string | null;
-  /** Giá trị hiện tại của dòng (null nếu thêm người hoặc dòng đã bị xóa). hoc_vien_id: dòng NLS (Y2). */
+  /** Giá trị hiện tại của dòng (null nếu thêm người hoặc dòng đã bị xóa). hoc_vien_id: dòng NLS (Y2).
+   * ma_moet (dòng NLS) / ma_goc (dòng HSG nạp Excel): để Quản trị tìm đúng người, không phải gõ họ tên. */
   dong_hien_tai:
     | (BanChupDongDeNghi & {
         y_kien_truong: YKienTruong | null;
         hoc_vien_id: string | null;
+        ma_moet: string | null;
+        ma_goc: string | null;
       })
     | null;
   gia_tri: GiaTriDeNghi;
@@ -65,7 +68,7 @@ const DONG_KHAC_TRUONG =
   'Dòng đã chuyển sang trường khác — hãy Từ chối đề nghị';
 
 const KEM = {
-  dong: true,
+  dong: { include: { hoc_vien: { select: { ma_dinh_danh_moet: true } } } },
   don_vi: { select: { id: true, ten_don_vi: true } },
   gui_boi_user: { select: { id: true, ho_ten: true, ten_dang_nhap: true } },
   xu_ly_boi_user: { select: { id: true, ho_ten: true } },
@@ -86,6 +89,8 @@ function toMuc(d: DeNghiDayDu): MucDeNghi {
           ...banChupDongDeNghi(d.dong),
           y_kien_truong: d.dong.y_kien_truong as YKienTruong | null,
           hoc_vien_id: d.dong.hoc_vien_id,
+          ma_moet: d.dong.hoc_vien?.ma_dinh_danh_moet ?? null,
+          ma_goc: d.dong.ma_goc,
         }
       : null,
     gia_tri: d.gia_tri as GiaTriDeNghi,

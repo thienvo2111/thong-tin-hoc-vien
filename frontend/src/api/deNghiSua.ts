@@ -9,8 +9,16 @@ export interface MucDeNghi {
   don_vi: { id: string; ten: string };
   loai: LoaiDeNghi;
   dong_id: string | null;
-  /** Giá trị hiện tại của dòng; null khi thêm người hoặc dòng đã bị xóa. hoc_vien_id: dòng NLS (issue #69). */
-  dong_hien_tai: (BanChupDong & { y_kien_truong: YKienTruong | null; hoc_vien_id?: string | null }) | null;
+  /** Giá trị hiện tại của dòng; null khi thêm người hoặc dòng đã bị xóa. hoc_vien_id: dòng NLS (issue #69).
+   * ma_moet (NLS) / ma_goc (HSG): mã để Quản trị tìm đúng người. */
+  dong_hien_tai:
+    | (BanChupDong & {
+        y_kien_truong: YKienTruong | null;
+        hoc_vien_id?: string | null;
+        ma_moet?: string | null;
+        ma_goc?: string | null;
+      })
+    | null;
   gia_tri: GiaTriDeNghi;
   gia_tri_cu: BanChupDong | null;
   ly_do: string | null;

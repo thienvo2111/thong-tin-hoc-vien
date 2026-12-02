@@ -287,6 +287,31 @@ describe('Đồng bộ ngược hồ sơ học viên NLS - Cổng đơn vị (e2
     });
   });
 
+  describe('Hàng đợi đề nghị — mã nhận diện', () => {
+    it('dòng NLS trả kèm mã MOET của học viên + hoc_vien_id (để Quản trị tìm đúng người)', async () => {
+      const id = await guiDeNghi({
+        loai: 'sua',
+        dong_id: dong.d2,
+        gia_tri: { ho_ten: ten('Xem Mã') },
+      });
+      const res = await http()
+        .get(`/cong-don-vi/dot-trien-khai/${dotId}/de-nghi?trang_thai=cho`)
+        .set(auth(token.quanTri))
+        .expect(200);
+      const muc = res.body.items.find((m: { id: string }) => m.id === id);
+      expect(muc.dong_hien_tai).toMatchObject({
+        hoc_vien_id: hv.h2,
+        ma_moet: `DBHSh2${suf}`,
+        ma_goc: null,
+      });
+      await http()
+        .post(`/cong-don-vi/de-nghi-sua/${id}/tu-choi`)
+        .set(auth(token.quanTri))
+        .send({ ly_do: 'Dọn test (bịa)' })
+        .expect(200);
+    });
+  });
+
   describe('Áp dụng đề nghị sửa', () => {
     it('KHÔNG chọn đồng bộ → dòng đổi, hồ sơ giữ nguyên, không có lịch sử; dong_bo null', async () => {
       const id = await guiDeNghi({

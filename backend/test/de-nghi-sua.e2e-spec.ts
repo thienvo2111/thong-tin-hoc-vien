@@ -531,6 +531,9 @@ describe('Đề nghị sửa danh sách - Cổng đơn vị (e2e)', () => {
           giai_doan: 'ca_hai',
           ty_le_suat: 1,
           y_kien_truong: 'khong_dong_y',
+          // Dòng HSG nạp tay: không có học viên NLS → không có mã MOET.
+          hoc_vien_id: null,
+          ma_moet: null,
         },
         gia_tri: { ho_ten: ten('An Sửa'), giai_doan: 'chi_gd2' },
         ly_do: 'Sai họ tên (bịa)',

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
   Alert,
+  Anchor,
   Badge,
   Button,
+  CopyButton,
   Group,
   Modal,
   Paper,
@@ -21,6 +23,7 @@ import { useDanhSachThamGia, useHoSoHocVienCuaDong } from '@/api/danhSachThamGia
 import type { TrangThaiDeNghi } from '@/api/truongDanhSach';
 import { thongDiepLoiXungDot } from '@/lib/loiApi';
 import { dinhDangNgayGio } from '@/lib/ngay';
+import { urlCong } from '@/lib/congHienTai';
 import { giaTriCaNhanTu, truongKhacHoSo, type GiaTriCaNhanMoi } from '@/lib/dongBoHoSoNls';
 import { NHAN_LOAI_DE_NGHI, TRANG_THAI_DE_NGHI, moTaNguoi, thayDoiDeNghi } from './deNghiNhan';
 import { ModalDongBoHoSoNls } from './ModalDongBoHoSoNls';
@@ -118,6 +121,8 @@ function TheDeNghi({ dn, onApDung, onTuChoi }: { dn: MucDeNghi; onApDung: () => 
           </Group>
         </Group>
 
+        {dn.dong_hien_tai && <MaNhanDien dong={dn.dong_hien_tai} />}
+
         {dn.loai === 'sua' && (
           <>
             <Text size="sm">
@@ -183,6 +188,45 @@ function TheDeNghi({ dn, onApDung, onTuChoi }: { dn: MucDeNghi; onApDung: () => 
         )}
       </Stack>
     </Paper>
+  );
+}
+
+/** Mã MOET (NLS) / mã gốc (HSG) + lớp + link hồ sơ học viên: tìm đúng người, không phải gõ lại họ tên. */
+function MaNhanDien({ dong }: { dong: NonNullable<MucDeNghi['dong_hien_tai']> }) {
+  const goc = urlCong('nls');
+  const linkHoSo = dong.hoc_vien_id && goc ? `${goc.replace(/\/$/, '')}/admin/hoc-vien/${dong.hoc_vien_id}` : null;
+  const ma = dong.ma_moet
+    ? { nhan: 'Mã MOET', giaTri: dong.ma_moet }
+    : dong.ma_goc
+      ? { nhan: 'Mã', giaTri: dong.ma_goc }
+      : null;
+  if (!ma && !dong.lop && !linkHoSo) return null;
+  return (
+    <Group gap="xs" wrap="wrap" fz="sm" aria-label="Mã nhận diện">
+      {ma && (
+        <Group gap={4} wrap="nowrap">
+          <Text size="sm">
+            {ma.nhan}:{' '}
+            <Text span ff="monospace" fw={600}>
+              {ma.giaTri}
+            </Text>
+          </Text>
+          <CopyButton value={ma.giaTri}>
+            {({ copied, copy }) => (
+              <Button size="compact-xs" variant="subtle" onClick={copy} aria-label={`Chép ${ma.nhan}`}>
+                {copied ? 'Đã chép' : 'Chép'}
+              </Button>
+            )}
+          </CopyButton>
+        </Group>
+      )}
+      {dong.lop && <Text size="sm">Lớp: {dong.lop}</Text>}
+      {linkHoSo && (
+        <Anchor href={linkHoSo} target="_blank" rel="noopener" size="sm">
+          Mở hồ sơ học viên ↗
+        </Anchor>
+      )}
+    </Group>
   );
 }
 
