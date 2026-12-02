@@ -72,15 +72,15 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 .b-bad { background: var(--bad-soft); color: var(--bad); }
 .b-info { background: var(--brand-soft); color: var(--brand); }
 .note { border-radius: 10px; padding: 12px 16px; display: grid; gap: 6px; border: 1px solid var(--line); background: var(--surface); }
-.note strong:first-child { display: block; }
+.note > strong:first-child { display: block; }
 .note.tip { border-color: transparent; background: var(--brand-soft); }
 .note.warn { border-color: transparent; background: var(--warn-soft); }
 .note.bad { border-color: transparent; background: var(--bad-soft); }
-.note.tip strong:first-child { color: var(--brand); }
-.note.warn strong:first-child { color: var(--warn); }
-.note.bad strong:first-child { color: var(--bad); }
+.note.tip > strong:first-child { color: var(--brand); }
+.note.warn > strong:first-child { color: var(--warn); }
+.note.bad > strong:first-child { color: var(--bad); }
 .note.pc { border: 2px solid var(--brand); background: var(--surface); }
-.note.pc strong:first-child { color: var(--brand); font-size: 17px; }
+.note.pc > strong:first-child { color: var(--brand); font-size: 17px; }
 .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 table { border-collapse: collapse; width: 100%; font-size: 15px; }
 th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -91,6 +91,26 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 footer.doc { border-top: 1px solid var(--line); padding-top: 16px; font-size: 14px; color: var(--muted); display: grid; gap: 6px; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 html { scroll-behavior: smooth; }
+/* Bản in / PDF: nền trắng, không tách đôi hộp lưu ý, bảng, bước. */
+@page { size: A4; margin: 14mm 14mm 16mm; }
+@media print {
+  :root { color-scheme: light; }
+  body { background: #fff; font-size: 12.5pt; }
+  .wrap { max-width: none; padding: 0; display: block; }
+  /* Grid làm Chromium bỏ qua break-after/avoid khi in: chuyển sang block, giữ khoảng cách bằng margin. */
+  .wrap > * + * { margin-top: 20px; }
+  section, .note, ol.steps > li > div { display: block; }
+  section > * + *, .note > * + *, ol.steps > li > div > * + * { margin-top: 8px; }
+  ol.steps { display: block; }
+  ol.steps > li + li { margin-top: 10px; }
+  .tbl { overflow: visible; border-radius: 0; }
+  .note, ol.steps > li, tr, h2, h3 { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  section { break-inside: auto; }
+  .note.tip, .note.warn, .note.bad, .badge, .ui, .path { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  ol.steps > li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  a { color: inherit; text-decoration: none; }
+}
 </style>
 </head>
 <body>
