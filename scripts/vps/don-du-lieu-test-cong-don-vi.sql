@@ -1,5 +1,5 @@
 -- DỌN dữ liệu do đội test tạo trên Cổng đơn vị, trước khi triển khai chính thức (2026-12-01).
--- Phạm vi: CHỈ các trường có tài khoản trong danh sách test bên dưới (tr-ag-012, tr-ag-013, tr-ag-052).
+-- Phạm vi: CHỈ các trường có tài khoản trong danh sách test bên dưới (7 tài khoản đội test: tr-ag-012, 013, 017, 025, 026, 032, 052).
 -- Làm gì với các trường đó (mọi đợt):
 --   - xóa đề nghị sửa danh sách;
 --   - xóa ý kiến của trường trên từng dòng danh sách (giữ nguyên dòng);
@@ -17,7 +17,7 @@ BEGIN;
 CREATE TEMP TABLE truong_test ON COMMIT DROP AS
 SELECT u.don_vi_id, u.ten_dang_nhap, dv.ten_don_vi
 FROM nguoi_dung u JOIN don_vi_cong_tac dv ON dv.id = u.don_vi_id
-WHERE u.vai_tro = 'truong' AND u.ten_dang_nhap IN ('tr-ag-012', 'tr-ag-013', 'tr-ag-052');
+WHERE u.vai_tro = 'truong' AND u.ten_dang_nhap IN ('tr-ag-012', 'tr-ag-013', 'tr-ag-017', 'tr-ag-025', 'tr-ag-026', 'tr-ag-032', 'tr-ag-052');
 
 \echo '== Trường sẽ dọn'
 SELECT ten_dang_nhap, ten_don_vi FROM truong_test ORDER BY 1;
