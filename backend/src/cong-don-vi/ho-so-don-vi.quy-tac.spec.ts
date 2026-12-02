@@ -84,10 +84,10 @@ describe('TRUONG_HO_SO', () => {
       'hau_can',
     ]);
     expect(NHOM_HO_SO[3].ten).toBe(
-      'Người nhận bản giấy hợp đồng và tài liệu giấy gửi xuống Trường',
+      'Thông tin Thầy/Cô phụ trách nhận bản giấy hợp đồng hoặc tài liệu học tập khi Trường ĐHSP TP.HCM gửi xuống Trường',
     );
     expect(NHOM_HO_SO[4].ten).toBe(
-      'Hậu cần cơ sở (chỉ khi Trường là điểm học trực tiếp)',
+      'Trường ĐHSP TP.HCM nhờ Trường cung cấp một số thông tin về việc tổ chức lớp học trực tiếp (chỉ chọn nếu Trường có tổ chức học trực tiếp)',
     );
     const nguoiNhan = TRUONG_HO_SO.filter((t) => t.nhom === 'nguoi_nhan');
     expect(nguoiNhan.map((t) => [t.ma, t.nhan, t.bat_buoc, t.kieu])).toEqual([

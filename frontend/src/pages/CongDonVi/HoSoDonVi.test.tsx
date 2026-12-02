@@ -80,8 +80,8 @@ describe('Form Hồ sơ đơn vị của trường (/ho-so-don-vi)', () => {
       'Thông tin đơn vị',
       'Thông tin thanh toán',
       'Hiệu trưởng và kế toán (nhận kinh phí hỗ trợ)',
-      'Người nhận bản giấy hợp đồng và tài liệu giấy gửi xuống Trường',
-      'Hậu cần cơ sở (chỉ khi Trường là điểm học trực tiếp)',
+      'Thông tin Thầy/Cô phụ trách nhận bản giấy hợp đồng hoặc tài liệu học tập khi Trường ĐHSP TP.HCM gửi xuống Trường',
+      'Trường ĐHSP TP.HCM nhờ Trường cung cấp một số thông tin về việc tổ chức lớp học trực tiếp (chỉ chọn nếu Trường có tổ chức học trực tiếp)',
     ]) {
       expect(screen.getByRole('heading', { name: ten })).toBeInTheDocument();
     }
@@ -94,7 +94,6 @@ describe('Form Hồ sơ đơn vị của trường (/ho-so-don-vi)', () => {
     expect(o(/^Địa chỉ nhận \*$/).tagName).toBe('TEXTAREA');
     expect(o(/^Ghi chú$/)).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Trường là điểm học trực tiếp' })).not.toBeChecked();
-    expect(screen.getByText('Chỉ chọn khi Trường là nơi tổ chức lớp học trực tiếp')).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Lưu trú gần trường/)).not.toBeInTheDocument();
     expect(o(/^Mã QHNS/)).toHaveAttribute('inputmode', 'numeric');
     expect(o(/^SĐT Kế toán/)).toHaveAttribute('inputmode', 'numeric');
@@ -748,7 +747,9 @@ describe('Quản trị xem hồ sơ đơn vị (/quan-tri/ho-so-don-vi/:donViId)
 
     // Nhóm người nhận + cờ điểm học trực tiếp; SĐT người nhận không che.
     expect(
-      screen.getByRole('heading', { name: 'Người nhận bản giấy hợp đồng và tài liệu giấy gửi xuống Trường' }),
+      screen.getByRole('heading', {
+        name: 'Thông tin Thầy/Cô phụ trách nhận bản giấy hợp đồng hoặc tài liệu học tập khi Trường ĐHSP TP.HCM gửi xuống Trường',
+      }),
     ).toBeInTheDocument();
     expect(screen.getByText('0900000009')).toBeInTheDocument();
     expect(screen.getByText('Trường là điểm học trực tiếp')).toBeInTheDocument();

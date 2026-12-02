@@ -133,7 +133,8 @@ export default function CongDonViLayout() {
                 >
                   NLS
                 </Text>
-                {MENU_NLS.map((m) => (
+                {/* Trường không có màn Khóa: chỉ thấy khóa NLS, không có HSG — dễ hiểu nhầm là thiếu. */}
+                {MENU_NLS.filter((m) => vaiTro !== 'truong' || m.to !== DUONG_DAN_NLS.khoa()).map((m) => (
                   <MucMenu key={m.to} to={m.to} nhan={m.nhan} />
                 ))}
               </Group>

@@ -21,13 +21,15 @@ export default function TrangChuTruong() {
           Việc cần làm
         </Title>
 
-        {/* Màn rộng: thẻ Hồ sơ + thẻ đợt xếp 2 cột (thẻ không kéo giãn theo thẻ cao hơn cùng hàng). */}
-        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md" verticalSpacing="md" style={{ alignItems: 'start' }}>
-          <TheHoSoDonVi />
-          {data?.map((the) => (
-            <TheDot key={the.dot.id} the={the} />
-          ))}
-        </SimpleGrid>
+        {/* Thẻ Hồ sơ chiếm cả hàng; các thẻ đợt xếp 2 cột trên màn rộng, cùng hàng cao bằng nhau. */}
+        <TheHoSoDonVi />
+        {data && data.length > 0 && (
+          <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md" verticalSpacing="md">
+            {data.map((the) => (
+              <TheDot key={the.dot.id} the={the} />
+            ))}
+          </SimpleGrid>
+        )}
 
         {isLoading && (
           <Stack gap="md" aria-label="Đang tải">

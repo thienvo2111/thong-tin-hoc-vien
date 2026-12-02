@@ -8,8 +8,14 @@ export const NHOM_HO_SO: readonly { ma: NhomHoSo; ten: string }[] = [
   { ma: 'don_vi', ten: 'Thông tin đơn vị' },
   { ma: 'thanh_toan', ten: 'Thông tin thanh toán' },
   { ma: 'ht_kt', ten: 'Hiệu trưởng và kế toán (nhận kinh phí hỗ trợ)' },
-  { ma: 'nguoi_nhan', ten: 'Người nhận bản giấy hợp đồng và tài liệu giấy gửi xuống Trường' },
-  { ma: 'hau_can', ten: 'Hậu cần cơ sở (chỉ khi Trường là điểm học trực tiếp)' },
+  {
+    ma: 'nguoi_nhan',
+    ten: 'Thông tin Thầy/Cô phụ trách nhận bản giấy hợp đồng hoặc tài liệu học tập khi Trường ĐHSP TP.HCM gửi xuống Trường',
+  },
+  {
+    ma: 'hau_can',
+    ten: 'Trường ĐHSP TP.HCM nhờ Trường cung cấp một số thông tin về việc tổ chức lớp học trực tiếp (chỉ chọn nếu Trường có tổ chức học trực tiếp)',
+  },
 ];
 
 export type DinhDangTruong = 'mst' | 'qhns' | 'sdt' | 'email' | 'stk' | 'cccd';

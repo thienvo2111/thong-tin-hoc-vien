@@ -265,8 +265,10 @@ function FormHoSo({ data }: { data: HoSoDonViPhanHoi }) {
       ...register(t.ma),
       label: t.nhan,
       description: t.goi_y,
-      // Gợi ý nằm dưới ô nhập để nhãn + ô nhập các cột cùng hàng thẳng nhau.
-      inputWrapperOrder: ['label', 'input', 'description', 'error'] as ('label' | 'input' | 'description' | 'error')[],
+      // Ô ngắn: gợi ý dưới ô để các cột cùng hàng thẳng nhau. Ô nhiều dòng (chiếm cả hàng): gợi ý trên ô.
+      inputWrapperOrder: (t.kieu === 'textarea'
+        ? ['label', 'description', 'input', 'error']
+        : ['label', 'input', 'description', 'error']) as ('label' | 'input' | 'description' | 'error')[],
       withAsterisk: batBuoc,
       error: errors[t.ma]?.message,
       // XEM: chỉ đọc, nền xám nhạt (variant filled), chữ vẫn rõ — không dùng disabled (bị mờ).
@@ -409,7 +411,6 @@ function FormHoSo({ data }: { data: HoSoDonViPhanHoi }) {
                           onChange={(e) => field.onChange(e.currentTarget.checked)}
                           onBlur={field.onBlur}
                           label="Trường là điểm học trực tiếp"
-                          description="Chỉ chọn khi Trường là nơi tổ chức lớp học trực tiếp"
                           disabled={xem}
                         />
                       )}

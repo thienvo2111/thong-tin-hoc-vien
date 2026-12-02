@@ -74,7 +74,7 @@ describe('duongDanAdmin — đường dẫn 4 màn theo cổng', () => {
 });
 
 describe('Menu nhóm NLS (CongDonViLayout)', () => {
-  it('trường có NLS → nhóm "NLS" với 4 liên kết /nls/…, sau Hồ sơ đơn vị, trước Hướng dẫn (issue #71 / P1)', async () => {
+  it('trường có NLS → nhóm "NLS" với 3 liên kết /nls/… (không có Khóa), sau Hồ sơ đơn vị, trước Hướng dẫn (issue #71 / P1)', async () => {
     giaLapChuongTrinh(true);
     dangNhap('truong');
     renderLayout();
@@ -82,18 +82,13 @@ describe('Menu nhóm NLS (CongDonViLayout)', () => {
       name: 'NLS',
     });
     const lienKet = within(nhom).getAllByRole('link');
-    expect(lienKet.map((a) => a.textContent)).toEqual(['Tổng quan', 'Học viên', 'Khóa', 'Báo cáo']);
-    expect(lienKet.map((a) => a.getAttribute('href'))).toEqual([
-      '/nls/tong-quan',
-      '/nls/hoc-vien',
-      '/nls/khoa',
-      '/nls/bao-cao',
-    ]);
+    expect(lienKet.map((a) => a.textContent)).toEqual(['Tổng quan', 'Học viên', 'Báo cáo']);
+    expect(lienKet.map((a) => a.getAttribute('href'))).toEqual(['/nls/tong-quan', '/nls/hoc-vien', '/nls/bao-cao']);
     expect(
       within(menu())
         .getAllByRole('link')
         .map((a) => a.textContent),
-    ).toEqual(['Trang chủ', 'Hồ sơ đơn vị', 'Tổng quan', 'Học viên', 'Khóa', 'Báo cáo', 'Hướng dẫn']);
+    ).toEqual(['Trang chủ', 'Hồ sơ đơn vị', 'Tổng quan', 'Học viên', 'Báo cáo', 'Hướng dẫn']);
   });
 
   it('trường chỉ HSG (nls=false) → không có nhóm NLS, menu giữ nguyên', async () => {
