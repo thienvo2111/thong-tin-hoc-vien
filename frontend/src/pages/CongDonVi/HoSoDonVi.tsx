@@ -75,7 +75,7 @@ const dinhDangDong = (n: number) => `${n.toLocaleString('vi-VN')} VNĐ`;
 /** Task 5: lời giới thiệu Phần 5 (Google Form) ở nhóm Hiệu trưởng và kế toán. */
 function GioiThieuHtKt() {
   return (
-    <Stack gap={4} maw="70ch">
+    <Stack gap={4}>
       <Text size="sm">
         Để hỗ trợ Quý Thầy/Cô trong công tác quản lý và thực hiện các thủ tục tài chính, Trường Đại học Sư phạm Thành
         phố Hồ Chí Minh xin gửi mức kinh phí hỗ trợ phối hợp cụ thể như sau:
