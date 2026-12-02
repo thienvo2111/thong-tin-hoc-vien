@@ -271,7 +271,8 @@ describe('Hồ sơ đơn vị - Cổng đơn vị (e2e)', () => {
       expect(res.body.chuyen_khoan).toEqual({
         stk: 'HCMUE7654321',
         don_vi_tiep_nhan: 'Trường Đại học Sư phạm Thành phố Hồ Chí Minh',
-        ngan_hang: 'Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)',
+        ngan_hang:
+          'Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank) - Chi nhánh Gia Định',
       });
     });
 

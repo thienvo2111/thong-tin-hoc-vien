@@ -511,7 +511,7 @@ describe('stkChuyenKhoan (U2)', () => {
       'Trường Đại học Sư phạm Thành phố Hồ Chí Minh',
     );
     expect(NGAN_HANG_TIEP_NHAN).toBe(
-      'Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)',
+      'Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank) - Chi nhánh Gia Định',
     );
   });
 });

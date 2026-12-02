@@ -47,8 +47,7 @@ const o = (nhan: RegExp) => {
   expect(oNhap).toHaveLength(1);
   return oNhap[0] as HTMLInputElement;
 };
-const hopChuyenKhoan = () =>
-  screen.getByRole('region', { name: 'Thông tin chuyển khoản cho Trường Đại học Sư phạm Thành phố Hồ Chí Minh' });
+const hopChuyenKhoan = () => screen.getByRole('region', { name: 'Thông tin chuyển khoản' });
 
 /** Mở form; trả nút "Lưu hồ sơ" khi đang SỬA (chưa khai). Đã có hồ sơ → chế độ XEM (trả null), dùng suaHoSo(). */
 async function moForm() {
@@ -134,8 +133,10 @@ describe('Form Hồ sơ đơn vị của trường (/ho-so-don-vi)', () => {
     await user.type(o(/^Mã QHNS/), '7');
     const hop = hopChuyenKhoan();
     expect(within(hop).getByText('HCMUE1234567')).toBeInTheDocument();
-    expect(within(hop).getByText('Ngân hàng: Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)')).toBeInTheDocument();
-    expect(within(hop).getByText('Đơn vị tiếp nhận: Trường Đại học Sư phạm Thành phố Hồ Chí Minh')).toBeInTheDocument();
+    expect(
+      within(hop).getByText('Ngân hàng: Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank) - Chi nhánh Gia Định'),
+    ).toBeInTheDocument();
+    expect(within(hop).getByText('Chủ tài khoản: Trường Đại học Sư phạm Thành phố Hồ Chí Minh')).toBeInTheDocument();
     expect(within(hop).getByText('Kiểm tra kỹ: sai mã QHNS là chuyển nhầm tài khoản')).toBeInTheDocument();
 
     await user.type(o(/^Mã QHNS/), '{Backspace}');

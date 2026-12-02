@@ -44,12 +44,12 @@ export function HopChuyenKhoan({ stk }: { stk: string | null }) {
       p="sm"
       bg="var(--mantine-color-blue-0)"
       role="region"
-      aria-label="Thông tin chuyển khoản cho Trường Đại học Sư phạm Thành phố Hồ Chí Minh"
+      aria-label="Thông tin chuyển khoản"
       aria-live="polite"
     >
       <Stack gap={4}>
         <Text fw={600} size="sm">
-          Thông tin chuyển khoản cho Trường Đại học Sư phạm Thành phố Hồ Chí Minh
+          Thông tin chuyển khoản
         </Text>
         {stk ? (
           <>
@@ -60,7 +60,7 @@ export function HopChuyenKhoan({ stk }: { stk: string | null }) {
               </Text>
             </Text>
             <Text size="sm">Ngân hàng: {NGAN_HANG_TIEP_NHAN}</Text>
-            <Text size="sm">Đơn vị tiếp nhận: {DON_VI_TIEP_NHAN}</Text>
+            <Text size="sm">Chủ tài khoản: {DON_VI_TIEP_NHAN}</Text>
             <Text size="xs" c="orange.9">
               Kiểm tra kỹ: sai mã QHNS là chuyển nhầm tài khoản
             </Text>

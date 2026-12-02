@@ -227,7 +227,7 @@ describe('stkChuyenKhoan + cheStk', () => {
     expect(stkChuyenKhoan(' 0012345 ')).toBe('HCMUE0012345');
     for (const v of [null, undefined, '', '123456', '12345678', '12a4567']) expect(stkChuyenKhoan(v)).toBeNull();
     expect(DON_VI_TIEP_NHAN).toBe('Trường Đại học Sư phạm Thành phố Hồ Chí Minh');
-    expect(NGAN_HANG_TIEP_NHAN).toBe('Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)');
+    expect(NGAN_HANG_TIEP_NHAN).toBe('Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank) - Chi nhánh Gia Định');
   });
 
   it('che STK còn 4 số cuối', () => {
