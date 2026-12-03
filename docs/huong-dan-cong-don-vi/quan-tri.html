@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hướng dẫn Quản trị Cổng đơn vị</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: một cột đọc ~68ch, mục lục đầu trang, các bước đánh số (là quy trình thật), hộp lưu ý theo mức độ. */
+:root {
+  --bg: #f7f8fb; --surface: #ffffff; --fg: #1b2333; --muted: #5a6478; --line: #dde2ec;
+  --brand: #123f8c; --brand-soft: #e6edfa;
+  --ok: #1d7a46; --ok-soft: #e4f4ea; --warn: #9a5b00; --warn-soft: #fdf1dc; --bad: #b42323; --bad-soft: #fbe7e7;
+  --kbd-bg: #eef1f7;
+  --font-body: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151d; --surface: #181e29; --fg: #e6e9f0; --muted: #9aa3b5; --line: #2a3242;
+    --brand: #8fb3f5; --brand-soft: #1c2a44;
+    --ok: #6fd39a; --ok-soft: #16301f; --warn: #f0b35a; --warn-soft: #33270f; --bad: #f08a8a; --bad-soft: #3a1b1b;
+    --kbd-bg: #232b3a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151d; --surface: #181e29; --fg: #e6e9f0; --muted: #9aa3b5; --line: #2a3242;
+  --brand: #8fb3f5; --brand-soft: #1c2a44;
+  --ok: #6fd39a; --ok-soft: #16301f; --warn: #f0b35a; --warn-soft: #33270f; --bad: #f08a8a; --bad-soft: #3a1b1b;
+  --kbd-bg: #232b3a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.65; margin: 0; }
+.wrap {
+  max-width: 760px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px;
+}
+header.doc { display: grid; gap: 10px; border-bottom: 2px solid var(--brand); padding-bottom: 20px; }
+.eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); font-weight: 600; margin: 0; }
+h1 { font-size: clamp(26px, 6vw, 34px); line-height: 1.2; margin: 0; text-wrap: balance; }
+h2 { font-size: 22px; line-height: 1.3; margin: 0; text-wrap: balance; scroll-margin-top: 16px; }
+h3 { font-size: 17px; margin: 0; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 68ch; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+section { display: grid; gap: 14px; min-width: 0; }
+section > p, section li { max-width: 68ch; }
+nav.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; }
+nav.toc h2 { font-size: 15px; margin-bottom: 8px; color: var(--muted); font-weight: 600; }
+nav.toc ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+nav.toc a { color: var(--brand); text-decoration: none; }
+nav.toc a:hover, nav.toc a:focus-visible { text-decoration: underline; }
+a { color: var(--brand); }
+a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 2px; }
+ol.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 12px; }
+ol.steps > li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; }
+ol.steps > li::before {
+  content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--brand); color: var(--surface);
+  font-weight: 700; font-size: 14px; display: grid; place-items: center; margin-top: 1px;
+}
+ol.steps > li > div { min-width: 0; display: grid; gap: 6px; }
+ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.ui { font-family: var(--font-body); font-weight: 600; font-size: .92em; background: var(--kbd-bg); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; white-space: nowrap; }
+.path { font-family: var(--font-mono); font-size: .86em; background: var(--kbd-bg); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
+.badge { display: inline-block; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 1px 10px; white-space: nowrap; }
+.b-ok { background: var(--ok-soft); color: var(--ok); }
+.b-warn { background: var(--warn-soft); color: var(--warn); }
+.b-bad { background: var(--bad-soft); color: var(--bad); }
+.b-info { background: var(--brand-soft); color: var(--brand); }
+.note { border-radius: 10px; padding: 12px 16px; display: grid; gap: 6px; border: 1px solid var(--line); background: var(--surface); }
+.note > strong:first-child { display: block; }
+.note.tip { border-color: transparent; background: var(--brand-soft); }
+.note.warn { border-color: transparent; background: var(--warn-soft); }
+.note.bad { border-color: transparent; background: var(--bad-soft); }
+.note.tip > strong:first-child { color: var(--brand); }
+.note.warn > strong:first-child { color: var(--warn); }
+.note.bad > strong:first-child { color: var(--bad); }
+.note.pc { border: 2px solid var(--brand); background: var(--surface); }
+.note.pc > strong:first-child { color: var(--brand); font-size: 17px; }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.quote { font-style: italic; color: var(--muted); }
+footer.doc { border-top: 1px solid var(--line); padding-top: 16px; font-size: 14px; color: var(--muted); display: grid; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+html { scroll-behavior: smooth; }
+/* Bản in / PDF: nền trắng, không tách đôi hộp lưu ý, bảng, bước. */
+@page { size: A4; margin: 14mm 14mm 16mm; }
+@media print {
+  :root { color-scheme: light; }
+  body { background: #fff; font-size: 12.5pt; }
+  .wrap { max-width: none; padding: 0; display: block; }
+  /* Grid làm Chromium bỏ qua break-after/avoid khi in: chuyển sang block, giữ khoảng cách bằng margin. */
+  .wrap > * + * { margin-top: 20px; }
+  section, .note, ol.steps > li > div { display: block; }
+  section > * + *, .note > * + *, ol.steps > li > div > * + * { margin-top: 8px; }
+  ol.steps { display: block; }
+  ol.steps > li + li { margin-top: 10px; }
+  .tbl { overflow: visible; border-radius: 0; }
+  .note, ol.steps > li, tr, h2, h3 { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  section { break-inside: auto; }
+  .note.tip, .note.warn, .note.bad, .badge, .ui, .path { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  ol.steps > li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  a { color: inherit; text-decoration: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="doc">
+  <p class="eyebrow">Cổng đơn vị – Bồi dưỡng giáo viên · Dành cho Quản trị</p>
+  <h1>Hướng dẫn vận hành đợt: danh sách tham gia và hợp đồng bồi dưỡng</h1>
+  <p class="lead">Quy trình cho cán bộ Trường ĐHSP TP.HCM: tạo đợt, đưa danh sách lên, cấp tài khoản trường, xử lý đề nghị của trường, theo dõi tiến độ và xuất file cho Phòng KHTC.</p>
+  <div class="meta">
+    <span>Địa chỉ: <b class="path">https://hopdongboiduong.hcmue.edu.vn</b></span>
+    <span>Vai trò: <b>quan_tri</b> (dùng được cả trang NLS lẫn Cổng đơn vị)</span>
+  </div>
+</header>
+
+<div class="note pc" role="note">
+  <strong>Ba điều dễ sai nhất</strong>
+  <ul class="plain">
+    <li><strong>Đề nghị “Bớt người” do khai nhầm trường</strong>: bấm <span class="ui">Chuyển sang trường khác</span>, <strong>không</strong> bấm <span class="ui">Bớt khỏi danh sách</span> (mục 6).</li>
+    <li><strong>Sửa một người NLS</strong>: dùng <span class="ui">Sửa</span> dòng, không <span class="ui">Chụp danh sách</span> lại (mục 3).</li>
+    <li><strong>Làm việc trên máy tính</strong>, không dùng điện thoại để xử lý danh sách hay đề nghị.</li>
+  </ul>
+</div>
+
+<nav class="toc" aria-label="Mục lục">
+  <h2>Nội dung</h2>
+  <ol>
+    <li><a href="#quy-trinh">Quy trình một đợt</a></li>
+    <li><a href="#dot">Tạo đợt triển khai</a></li>
+    <li><a href="#nap">Đưa danh sách lên</a></li>
+    <li><a href="#tai-khoan">Cấp tài khoản cho trường</a></li>
+    <li><a href="#sua">Sửa danh sách</a></li>
+    <li><a href="#de-nghi">Xử lý đề nghị của trường</a></li>
+    <li><a href="#tien-do">Theo dõi tiến độ và gia hạn</a></li>
+    <li><a href="#hop-dong">Hợp đồng và file cho KHTC</a></li>
+    <li><a href="#quy-tac">Quy tắc cần nhớ</a></li>
+    <li><a href="#luu-y">Lưu ý vận hành</a></li>
+  </ol>
+</nav>
+
+<section id="quy-trinh">
+  <h2>1. Quy trình một đợt</h2>
+  <p>Menu của Quản trị: <span class="ui">Tiến độ đợt</span>, <span class="ui">Chương trình / Đợt</span>, <span class="ui">Đơn vị &amp; tài khoản</span>, <span class="ui">Danh sách tham gia</span>, <span class="ui">Hợp đồng</span>.</p>
+  <ol class="steps">
+    <li><div><strong>Tạo đợt</strong> ở <span class="ui">Chương trình / Đợt</span>: chương trình, Sở, đơn giá, khoảng ngày QĐ chỉ định thầu, hạn nộp.</div></li>
+    <li><div><strong>Đưa danh sách lên</strong>: HSG nạp file Excel; NLS chụp từ ghi danh của các khóa.</div></li>
+    <li><div><strong>Cấp tài khoản</strong> cho các trường của đợt ở mục <span class="ui">Tài khoản trường của đợt</span>, lưu file mật khẩu tạm.</div></li>
+    <li><div><strong>Gửi tài khoản cho trường</strong> (mật khẩu gửi riêng từng trường) kèm link <span class="path">https://hopdongboiduong.hcmue.edu.vn</span> và file PDF hướng dẫn dành cho Trường.</div></li>
+    <li><div><strong>Theo dõi</strong> ở <span class="ui">Tiến độ đợt</span>, xử lý đề nghị của trường, nhắc trường chậm, gia hạn khi cần.</div></li>
+    <li><div><strong>Xuất Excel cho KHTC</strong> ở <span class="ui">Hợp đồng</span> khi các trường đã nộp.</div></li>
+  </ol>
+</section>
+
+<section id="dot">
+  <h2>2. Tạo đợt triển khai</h2>
+  <p>Vào <span class="ui">Chương trình / Đợt</span> → <span class="ui">Tạo đợt</span>:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Ô</th><th>Ghi chú</th></tr></thead>
+    <tbody>
+      <tr><td>Chương trình</td><td>NLS – Năng lực số / HSG – Bồi dưỡng học sinh giỏi</td></tr>
+      <tr><td>Tên đợt</td><td>Ví dụ: HSG An Giang 2026</td></tr>
+      <tr><td>Sở GD&amp;ĐT</td><td>Quyết định phạm vi trường được đưa vào đợt</td></tr>
+      <tr><td>Đơn giá (VNĐ)</td><td>Để trống nếu chưa có. Thiếu đơn giá thì trường chưa nộp được hợp đồng.</td></tr>
+      <tr><td>Ngày QĐ chỉ định thầu – từ / – đến</td><td>Khoảng ngày hợp lệ cho Phần 4 (hợp đồng từ 50.000.000 đ), tính cả hai đầu. Chưa cấu hình thì trường có hợp đồng từ 50 triệu chưa nộp được.</td></tr>
+      <tr><td>Hạn nộp</td><td>Tính đến 23:59 ngày này (giờ Việt Nam). Sửa hạn = gia hạn cả đợt.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note tip"><strong>Đợt NLS: gắn khóa</strong><p>Tạo đợt xong, bấm <span class="ui">Sửa</span> trên thẻ đợt, ở mục <span class="ui">Khóa NLS của đợt</span> chọn các khóa rồi <span class="ui">Lưu khóa của đợt</span>. Chỉ chọn được khóa do Sở của đợt (hoặc đơn vị cấp dưới) đặt hàng.</p></div>
+</section>
+
+<section id="nap">
+  <h2>3. Đưa danh sách lên</h2>
+  <p>Vào <span class="ui">Danh sách tham gia</span>, chọn <span class="ui">Đợt triển khai</span>.</p>
+  <h3>Đợt HSG: nạp file Excel</h3>
+  <p>Nạp thẳng được file danh sách tổng hợp (cột Họ và + Tên, Ngày / Tháng / Năm sinh, Đơn vị công tác, Mã số học viên, Mã lớp) hoặc file mẫu (<span class="ui">Tải file mẫu</span>). Giai đoạn tham gia: <span class="path">Cả 2</span> (hoặc để trống) = 1 suất; <span class="path">Chỉ GĐ1</span> / <span class="path">Chỉ GĐ2</span> = 0,5 suất.</p>
+  <ol class="steps">
+    <li><div><p>Chọn file, bấm <span class="ui">Xem trước</span>. Trường được khớp theo mã rồi theo tên, chỉ trong phạm vi Sở của đợt. Dòng <span class="badge b-warn">Chọn trường</span> thì chọn trường tay; trường chưa có trong danh mục thì thêm ở <span class="ui">Đơn vị &amp; tài khoản</span> rồi xem trước lại.</p></div></li>
+    <li><div><p><span class="ui">Xác nhận nạp</span> → <span class="ui">Nạp</span>.</p></div></li>
+  </ol>
+  <div class="note warn"><strong>Nạp lại</strong><p>Chỉ thay danh sách của các trường có trong file; trường đã nộp hợp đồng thì không nạp lại được. Nạp lại xóa ý kiến của trường và đưa danh sách về <span class="badge b-info">Chờ xác nhận</span>.</p></div>
+
+  <h3>Đợt NLS: lấy danh sách từ khóa</h3>
+  <p>Mục <span class="ui">Lấy danh sách từ khóa</span> → <span class="ui">Xem trước</span> → <span class="ui">Chụp danh sách</span>.</p>
+  <ul class="plain">
+    <li><strong>Chỉ lấy học viên đã truy cập</strong> (đăng nhập ít nhất 1 lần). Dòng đối chiếu ghi “Tham gia / Đã truy cập”, khớp thẻ cùng tên ở Thống kê boiduongnls.</li>
+    <li><strong>Mỗi người 1 suất</strong>, không phụ thuộc học mấy giai đoạn. Cột giai đoạn chỉ để xem.</li>
+    <li>Nhân viên không xếp lớp vẫn vào danh sách, ghi chú “Nhân viên – chưa phân lớp”, 1 suất.</li>
+    <li>Bỏ qua: chưa truy cập, ghi danh bị từ chối, chưa phân lớp (trừ nhân viên), đơn vị công tác không phải trường hoặc ngoài phạm vi Sở.</li>
+  </ul>
+  <div class="note bad"><strong>Không chụp lại để sửa vài người</strong><p>Chụp lại <strong>thay toàn bộ danh sách của mọi trường chưa nộp</strong> và <strong>xóa hết ý kiến</strong> các trường đã đánh dấu; trường đã xác nhận phải làm lại từ đầu. Sửa một vài người thì dùng <span class="ui">Sửa</span> / <span class="ui">Thêm người</span> / xử lý đề nghị (mục 5, 6). Chỉ chụp lại khi cần làm mới cả đợt.</p></div>
+</section>
+
+<section id="tai-khoan">
+  <h2>4. Cấp tài khoản cho trường</h2>
+  <p>Ở <span class="ui">Danh sách tham gia</span> (đã chọn đợt), mục <span class="ui">Tài khoản trường của đợt</span> có tóm tắt và nhãn <span class="badge b-info">Chưa có tài khoản</span>, <span class="badge b-warn">Chưa đăng nhập</span>, <span class="badge b-ok">Đã đăng nhập dd/mm/yyyy</span>, <span class="badge b-bad">Đã khóa</span>.</p>
+  <ol class="steps">
+    <li><div><p>Bấm <span class="ui">Cấp tài khoản cho N trường chưa có</span> → <span class="ui">Cấp tài khoản</span>. File Excel mật khẩu tạm tự tải về.</p></div></li>
+    <li><div><p>Kiểm tra file đã lưu (chưa thấy thì <span class="ui">Tải lại file</span>) rồi mới bấm <span class="ui">Đã lưu, đóng</span>. Đóng hộp là không lấy lại được file.</p></div></li>
+  </ol>
+  <ul class="plain">
+    <li>Tên đăng nhập = mã trường viết thường. Trường đổi mật khẩu ở lần đăng nhập đầu.</li>
+    <li><strong>Cấp lại mật khẩu cho 1 trường</strong>: <span class="ui">Đơn vị &amp; tài khoản</span> → tab <span class="ui">Tài khoản đơn vị</span> → menu <span class="ui">⋯</span> → <span class="ui">Cấp mật khẩu tạm</span>. Mật khẩu mới là ngẫu nhiên, <strong>chỉ hiện một lần</strong>, không giống mật khẩu trong file cũ: sửa lại dòng đó trong file gửi trường.</li>
+    <li>Gửi mật khẩu riêng từng trường (Zalo đầu mối hoặc công văn), không gửi vào nhóm chung.</li>
+  </ul>
+</section>
+
+<section id="sua">
+  <h2>5. Sửa danh sách</h2>
+  <p>Ở phần <span class="ui">Danh sách theo trường</span>: <span class="ui">Thêm người</span>, <span class="ui">Sửa</span>, <span class="ui">Xóa</span> từng dòng, <span class="ui">Xuất Excel</span>. Mỗi lần sửa/thêm/xóa <strong>bắt buộc ghi lý do</strong> (lưu nhật ký).</p>
+  <ul class="plain">
+    <li><strong>Chuyển một người sang trường khác</strong>: <span class="ui">Sửa</span> → đổi <span class="ui">Trường</span>. Dòng NLS (có hồ sơ học viên): tick <span class="ui">Cập nhật luôn hồ sơ học viên NLS</span> để trường công tác trên boiduongnls đổi theo, có ghi lịch sử. Không sửa trường công tác trên boiduongnls riêng lẻ: danh sách hợp đồng không tự đổi theo.</li>
+    <li>HSG: đổi giai đoạn thì suất tự tính lại; ô <span class="ui">Tỷ lệ suất</span> sửa tay được (0,5 khi thay người giữa chừng). NLS: luôn 1 suất.</li>
+    <li>Sửa của Quản trị làm dòng đó mất ý kiến của trường; trường bị ảnh hưởng (cả trường cũ lẫn trường mới khi chuyển) về <span class="badge b-info">Chờ xác nhận</span> và phải xác nhận lại.</li>
+    <li>Trường đã nộp hợp đồng: không sửa được, phải <span class="ui">Mở lại hợp đồng</span> trước (mục 8).</li>
+  </ul>
+</section>
+
+<section id="de-nghi">
+  <h2>6. Xử lý đề nghị của trường</h2>
+  <p>Trong <span class="ui">Danh sách tham gia</span>, mục <span class="ui">Đề nghị của trường</span> (lọc <span class="ui">Chờ xử lý</span> / <span class="ui">Đã áp dụng</span> / <span class="ui">Từ chối</span>, lọc theo trường). Mỗi thẻ có:</p>
+  <ul class="plain">
+    <li>Trường gửi, thời điểm gửi, loại đề nghị (Sửa thông tin / Bớt người / Thêm người), lý do của trường.</li>
+    <li><strong>Mã nhận diện</strong> để tìm đúng người, không phải gõ họ tên: dòng NLS có <strong>Mã MOET</strong> kèm nút <span class="ui">Chép</span> và link <span class="ui">Mở hồ sơ học viên ↗</span> (mở hồ sơ trên boiduongnls, có thể phải đăng nhập boiduongnls lần đầu); dòng HSG có <strong>Mã</strong> gốc trong file Excel; kèm <strong>Lớp</strong>.</li>
+  </ul>
+
+  <h3>Đề nghị “Bớt người”: chọn đúng nút</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Tình huống</th><th>Bấm</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Khai nhầm trường</strong>: người này là giáo viên của trường khác (trường gửi báo “không phải giáo viên của trường”)</td>
+        <td><span class="ui">Chuyển sang trường khác</span> (nút chính)</td>
+        <td>Chọn <span class="ui">Trường đúng</span>, giữ tick <span class="ui">Cập nhật luôn hồ sơ học viên NLS</span> → <span class="ui">Chuyển trường</span>. Dòng chuyển sang trường đúng (không xóa), hồ sơ boiduongnls đổi trường, đề nghị đóng là <span class="badge b-ok">Đã áp dụng</span> kèm “Kết quả: Đã chuyển sang … (khai nhầm trường)”.</td>
+      </tr>
+      <tr>
+        <td><strong>Bớt thật</strong>: người này không tham gia học</td>
+        <td><span class="ui">Bớt khỏi danh sách</span> (viền đỏ)</td>
+        <td>Phải tick “Tôi xác nhận người này không tham gia học (không phải khai nhầm trường)”. Người này bị <strong>xóa</strong> khỏi danh sách hợp đồng.</td>
+      </tr>
+      <tr>
+        <td>Đề nghị sai: người này đúng là của trường</td>
+        <td><span class="ui">Từ chối</span></td>
+        <td>Bắt buộc ghi lý do; trường thấy lý do, dòng về chưa có ý kiến.</td>
+      </tr>
+    </tbody>
+  </table></div>
+  <div class="note warn"><strong>Chưa rõ người này ở trường nào?</strong><p>Bấm <span class="ui">Mở hồ sơ học viên ↗</span> (hoặc chép Mã MOET để tra trên boiduongnls), liên hệ trường gửi hoặc Sở để xác định. Chưa chắc thì để đề nghị ở <span class="ui">Chờ xử lý</span>, đừng bấm <span class="ui">Bớt khỏi danh sách</span>.</p></div>
+
+  <h3>Đề nghị “Sửa thông tin” và “Thêm người”</h3>
+  <ul class="plain">
+    <li><span class="ui">Áp dụng</span>: danh sách cập nhật ngay, dòng chuyển thành Đồng ý. Dòng NLS mà đề nghị đổi họ tên, ngày sinh, giới tính: hộp <span class="quote">“Cập nhật luôn hồ sơ học viên NLS?”</span> kèm cũ → mới; chọn <span class="ui">Chỉ sửa danh sách</span> hoặc <span class="ui">Cập nhật cả hồ sơ NLS</span>.</li>
+    <li><span class="ui">Từ chối</span>: bắt buộc ghi lý do.</li>
+  </ul>
+  <p>Trường còn đề nghị chờ thì ở trạng thái <span class="badge b-warn">Báo sai lệch</span> và chưa xác nhận được danh sách, nên cần xử lý sớm. Trường đã nộp hợp đồng thì phải mở lại hợp đồng trước khi xử lý.</p>
+  <div class="note bad"><strong>Lỡ bấm “Bớt” cho người khai nhầm trường?</strong><p>Không tự thêm lại người đó bằng <span class="ui">Thêm người</span> (dòng thêm tay mất liên kết hồ sơ học viên). Báo bộ phận kỹ thuật: dòng được khôi phục từ nhật ký (script <span class="path">scripts/vps/khoi-phuc-dong-bot-nham.sql</span>, theo số định danh cá nhân), sau đó Quản trị <span class="ui">Sửa</span> dòng → đổi Trường + tick đồng bộ hồ sơ.</p></div>
+</section>
+
+<section id="tien-do">
+  <h2>7. Theo dõi tiến độ và gia hạn</h2>
+  <p>Vào <span class="ui">Tiến độ đợt</span>: <span class="ui">Số trường</span>, <span class="ui">Đã xác nhận DS</span>, <span class="ui">Đã nộp HĐ</span>, <span class="ui">Tổng suất</span>, <span class="ui">Tổng giá trị</span>; bảng mỗi trường một dòng.</p>
+  <ul class="plain">
+    <li>Lọc: <span class="ui">Tất cả</span>, <span class="ui">Chưa xác nhận DS</span>, <span class="ui">Báo sai lệch</span>, <span class="ui">Chưa nộp HĐ</span>, <span class="ui">Quá hạn</span>; ô <span class="ui">Tìm trường</span>.</li>
+    <li><span class="ui">Xuất Excel trường chưa xong</span>: kèm người liên hệ, SĐT, email lấy từ Hồ sơ đơn vị để gọi nhắc.</li>
+    <li><span class="ui">Gia hạn riêng</span> cho 1 trường (bắt buộc lý do), hoặc gia hạn cả đợt bằng cách sửa <span class="ui">Hạn nộp</span>.</li>
+  </ul>
+  <p>Hệ thống không tự nhắc trường. Quản trị nhắc qua Zalo hoặc điện thoại, kèm lời khuyên làm trên máy tính.</p>
+</section>
+
+<section id="hop-dong">
+  <h2>8. Hợp đồng và file cho KHTC</h2>
+  <p>Vào <span class="ui">Hợp đồng</span>, chọn đợt. Bấm vào một trường để xem chi tiết: số liệu, Phần 4 (nếu hợp đồng từ 50 triệu), bản chụp Hồ sơ đơn vị lúc nộp (đã nộp) hoặc hồ sơ hiện tại, “Nộp lúc … bởi …”.</p>
+  <ul class="plain">
+    <li><strong>Hồ sơ đơn vị</strong> gồm 5 nhóm: Thông tin đơn vị; Thanh toán; Hiệu trưởng và kế toán (có <strong>MST = số CCCD 12 số</strong>); Thầy/Cô nhận bản giấy hợp đồng và tài liệu; Thông tin lớp học trực tiếp (chỉ khi trường tick “Trường là điểm học trực tiếp”).</li>
+    <li>STK và MST cá nhân hiện dạng che (4 số cuối), có nút <span class="ui">Hiện</span>/<span class="ui">Ẩn</span>.</li>
+    <li>Màn hợp đồng của trường chỉ còn Phần 4; người nhận bản giấy và thông tin lớp trực tiếp khai ở Hồ sơ đơn vị, được chép vào hợp đồng lúc nộp.</li>
+    <li><span class="ui">Mở lại hợp đồng</span> (bắt buộc lý do): hợp đồng về Chưa nộp, trường và Quản trị sửa được danh sách, trường nộp lại.</li>
+  </ul>
+  <h3>Xuất Excel cho KHTC</h3>
+  <p><span class="ui">Xuất Excel cho KHTC</span>: 1 file 3 sheet, <strong>chỉ gồm hợp đồng đã nộp</strong>, theo bản chụp lúc nộp.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Sheet</th><th>Nội dung</th></tr></thead>
+    <tbody>
+      <tr><td>Hợp đồng</td><td>1 dòng/trường: thông tin hồ sơ (kể cả MST Hiệu trưởng, MST Kế toán) + số người, suất, đơn giá, giá trị, trạng thái, ngày nộp, STK chuyển khoản</td></tr>
+      <tr><td>Danh sách GV</td><td>Phụ lục: trường, họ tên, ngày sinh, lớp/môn, giai đoạn, suất</td></tr>
+      <tr><td>Chi hỗ trợ</td><td>Hiệu trưởng 1.000.000 đ, Kế toán 500.000 đ: họ tên, MST, STK, ngân hàng; dòng Tổng cộng</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note bad"><strong>File chứa STK và số CCCD cá nhân</strong><p>Chỉ gửi Phòng KHTC. Mỗi lần xuất được ghi nhật ký.</p></div>
+</section>
+
+<section id="quy-tac">
+  <h2>9. Quy tắc cần nhớ</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Việc</th><th>Quy tắc</th></tr></thead>
+    <tbody>
+      <tr><td>Suất</td><td><strong>NLS: mỗi người 1 suất.</strong> HSG: cả 2 giai đoạn = 1; một giai đoạn = 0,5. Giá trị = tổng suất × đơn giá.</td></tr>
+      <tr><td>Phần 4</td><td>Bắt buộc khi giá trị ≥ 50.000.000 đ; ngày QĐ trong khoảng của đợt, tính cả hai đầu.</td></tr>
+      <tr><td>Hạn</td><td>23:59:59 giờ Việt Nam; hạn hiệu lực = hạn riêng nếu có. Sau hạn trường chỉ xem (Hồ sơ đơn vị vẫn sửa được). Quản trị không bị chặn.</td></tr>
+      <tr><td>Xác nhận</td><td>Chỉ khi mọi dòng Đồng ý và không còn đề nghị chờ. Còn dòng Không đồng ý hoặc đề nghị chờ → Báo sai lệch.</td></tr>
+      <tr><td>Sau nộp</td><td>Trường và Quản trị đều không sửa được danh sách; phải Mở lại hợp đồng.</td></tr>
+      <tr><td>Chuyển khoản</td><td>STK <span class="path">HCMUE</span> + 7 số QHNS; Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank); mã ngân hàng trên Kho bạc 01360002 - NHTMCP Đại chúng Việt Nam HSC; chủ tài khoản Trường Đại học Sư phạm Thành phố Hồ Chí Minh.</td></tr>
+      <tr><td>Tài khoản trường</td><td>Mỗi trường 1 tài khoản, tên = mã trường viết thường, mật khẩu tạm đổi ở lần đầu.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="luu-y">
+  <h2>10. Lưu ý vận hành</h2>
+  <ul class="plain">
+    <li><strong>Tài khoản Quản trị</strong>: mỗi người một tài khoản riêng (nhật ký ghi rõ ai làm gì), không dùng chung. Quên mật khẩu tài khoản Quản trị thì báo bộ phận kỹ thuật cấp lại (không tự cấp được trên giao diện).</li>
+    <li><strong>Không thử nghiệm trên hệ thống thật</strong>: 120 tài khoản trường trên cổng đều là của trường thật; mọi thao tác là dữ liệu thật.</li>
+    <li>Tài khoản trường, Sở, Phòng đăng nhập ở trang boiduongnls sẽ được chỉ sang Cổng đơn vị.</li>
+    <li>Sở/Phòng thấy nút <span class="ui">Sửa địa bàn</span> ở Danh mục trường nhưng không lưu được; dặn Sở/Phòng không dùng.</li>
+    <li>Mọi thao tác sửa, áp dụng/từ chối/chuyển trường, mở lại, gia hạn, xuất file đều ghi nhật ký kèm người và thời điểm.</li>
+  </ul>
+</section>
+
+<footer class="doc">
+  <p>Tài liệu áp dụng cho Cổng đơn vị tại <span class="path">https://hopdongboiduong.hcmue.edu.vn</span>, cập nhật ngày 03/12/2026.</p>
+</footer>
+</div>
+</body>
+</html>
