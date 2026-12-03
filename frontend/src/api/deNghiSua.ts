@@ -28,6 +28,23 @@ export interface MucDeNghi {
   gui_boi: { id: string; ho_ten: string; ten_dang_nhap: string };
   xu_ly_luc: string | null;
   xu_ly_boi: { id: string; ho_ten: string } | null;
+  /** Dòng NLS: dấu hiệu học thật (điểm danh, lượt vào VLE, đăng nhập) — null/thiếu với dòng HSG. */
+  tham_gia?: ThamGiaNls | null;
+}
+
+export interface ThamGiaNls {
+  /** null = chưa có đăng ký học trong khóa của đợt. */
+  diem_danh: {
+    da_dien_ra: number;
+    co_mat: number;
+    vang: number;
+    vang_co_phep: number;
+    da_bao_vang: number;
+    chua_diem_danh: number;
+  } | null;
+  so_lan_vao_vle: number;
+  lan_vao_vle_gan_nhat: string | null;
+  dang_nhap_lan_cuoi: string | null;
 }
 
 export interface HangDoiDeNghi {

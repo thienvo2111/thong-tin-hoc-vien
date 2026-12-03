@@ -83,6 +83,8 @@ export interface DongDanhSach {
   hoc_vien_id: string | null;
   /** Issue #62: dòng đang có đề nghị sửa/bớt chờ HCMUE xử lý. */
   co_de_nghi_cho?: boolean;
+  /** Dòng NLS: mã MOET của học viên — để Quản trị tìm đúng người (chỉ có ở GET danh sách). */
+  ma_moet?: string | null;
 }
 
 export interface TongHopTruong {
@@ -319,6 +321,7 @@ export class DanhSachThamGiaService {
           ...(donViId ? { don_vi_id: donViId } : {}),
         },
         orderBy: [{ don_vi_id: 'asc' }, { ho_ten: 'asc' }, { id: 'asc' }],
+        include: { hoc_vien: { select: { ma_dinh_danh_moet: true } } },
       }),
       this.prisma.danh_sach_tham_gia.groupBy({
         by: ['don_vi_id'],
@@ -371,9 +374,10 @@ export class DanhSachThamGiaService {
 
     return {
       tong_hop,
-      dong: dong.map((d) => ({
+      dong: dong.map(({ hoc_vien, ...d }) => ({
         ...toDongDanhSach(d),
         co_de_nghi_cho: dongCoDeNghi.has(d.id),
+        ma_moet: hoc_vien?.ma_dinh_danh_moet ?? null,
       })),
     };
   }

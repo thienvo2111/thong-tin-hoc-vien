@@ -149,6 +149,7 @@ function TheDeNghi({
         </Group>
 
         {dn.dong_hien_tai && <MaNhanDien dong={dn.dong_hien_tai} />}
+        {dn.tham_gia && <ThamGia tg={dn.tham_gia} />}
 
         {dn.loai === 'sua' && (
           <>
@@ -244,6 +245,35 @@ function TheDeNghi({
         )}
       </Stack>
     </Paper>
+  );
+}
+
+/** Dấu hiệu học thật của dòng NLS — giúp phân biệt "học ảo" (không học gì) với "khai nhầm trường" (có học). */
+function ThamGia({ tg }: { tg: NonNullable<MucDeNghi['tham_gia']> }) {
+  const dd = tg.diem_danh;
+  const chuaThayHoc = (!dd || dd.co_mat === 0) && tg.so_lan_vao_vle === 0;
+  return (
+    <Group gap="xs" wrap="wrap" aria-label="Tham gia học">
+      <Text size="sm" fw={600}>
+        Tham gia:
+      </Text>
+      <Text size="sm">
+        {dd
+          ? `Điểm danh có mặt ${dd.co_mat}/${dd.da_dien_ra} buổi đã diễn ra` +
+            (dd.vang + dd.vang_co_phep > 0 ? ` (vắng ${dd.vang + dd.vang_co_phep})` : '')
+          : 'Chưa có đăng ký học trong khóa của đợt'}
+      </Text>
+      <Text size="sm">
+        · Vào VLE {tg.so_lan_vao_vle} lần
+        {tg.lan_vao_vle_gan_nhat ? ` (gần nhất ${dinhDangNgayGio(tg.lan_vao_vle_gan_nhat)})` : ''}
+      </Text>
+      <Text size="sm">· Đăng nhập gần nhất {tg.dang_nhap_lan_cuoi ? dinhDangNgayGio(tg.dang_nhap_lan_cuoi) : '—'}</Text>
+      {chuaThayHoc && (
+        <Badge color="orange" variant="light">
+          Chưa thấy học
+        </Badge>
+      )}
+    </Group>
   );
 }
 

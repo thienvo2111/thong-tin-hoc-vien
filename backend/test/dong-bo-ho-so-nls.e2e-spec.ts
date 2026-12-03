@@ -294,6 +294,14 @@ describe('Đồng bộ ngược hồ sơ học viên NLS - Cổng đơn vị (e2
         dong_id: dong.d2,
         gia_tri: { ho_ten: ten('Xem Mã') },
       });
+      // 1 lượt "Vào học VLE" (bịa) để kiểm tra số lượt kèm đề nghị.
+      await prisma.nhat_ky_hoat_dong.create({
+        data: {
+          hanh_dong: 'vao_hoc_vle',
+          hoc_vien_id: hv.h2,
+          chi_tiet: { ghi_chu: 'e2e bịa' },
+        },
+      });
       const res = await http()
         .get(`/cong-don-vi/dot-trien-khai/${dotId}/de-nghi?trang_thai=cho`)
         .set(auth(token.quanTri))
@@ -303,6 +311,12 @@ describe('Đồng bộ ngược hồ sơ học viên NLS - Cổng đơn vị (e2
         hoc_vien_id: hv.h2,
         ma_moet: `DBHSh2${suf}`,
         ma_goc: null,
+      });
+      // Thông tin tham gia: chưa có đăng ký học trong khóa của đợt → diem_danh null; 1 lượt vào VLE.
+      expect(muc.tham_gia).toMatchObject({
+        diem_danh: null,
+        so_lan_vao_vle: 1,
+        lan_vao_vle_gan_nhat: expect.any(String),
       });
       await http()
         .post(`/cong-don-vi/de-nghi-sua/${id}/tu-choi`)

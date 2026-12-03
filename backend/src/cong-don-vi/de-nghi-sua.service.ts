@@ -33,6 +33,9 @@ import {
   khoaHopDong,
 } from './giao-dich-hop-dong';
 import { DongBoHoSoNlsService } from './dong-bo-ho-so-nls.service';
+import { TinhHinhDiHocService } from '../tinh-hinh-di-hoc/tinh-hinh-di-hoc.service';
+import { demLuotVaoVle } from '../sso/util/luot-vao-vle.util';
+import type { TongDiHoc } from '../ho-tro-hoc-vien/diem-danh-lop-buoi.util';
 import {
   KetQuaDongBo,
   giaTriCaNhanDaDoi,
@@ -64,6 +67,19 @@ export interface MucDeNghi {
   gui_boi: { id: string; ho_ten: string; ten_dang_nhap: string };
   xu_ly_luc: string | null;
   xu_ly_boi: { id: string; ho_ten: string } | null;
+  /** Dòng NLS: dấu hiệu học thật để Quản trị phân biệt "học ảo" với "khai nhầm trường". null = dòng HSG / không có. */
+  tham_gia?: ThamGiaNls | null;
+}
+
+/** Tham gia của học viên NLS trong các khóa của đợt — chỉ đọc, cùng cách tính với Tình hình đi học. */
+export interface ThamGiaNls {
+  /** Tổng điểm danh các buổi lớp (Zoom/trực tiếp) đã diễn ra; null = chưa có đăng ký học trong khóa của đợt. */
+  diem_danh: TongDiHoc | null;
+  /** Số lần bấm "Vào học VLE" từ boiduongnls (không đếm đăng nhập thẳng vào VLE). */
+  so_lan_vao_vle: number;
+  lan_vao_vle_gan_nhat: string | null;
+  /** Lần đăng nhập boiduongnls gần nhất. */
+  dang_nhap_lan_cuoi: string | null;
 }
 
 const KHONG_THAY_DE_NGHI = 'Không tìm thấy đề nghị';
@@ -137,6 +153,7 @@ export class DeNghiSuaService {
     private readonly nhatKy: NhatKyService,
     private readonly dongBoHoSo: DongBoHoSoNlsService,
     private readonly danhSachThamGia: DanhSachThamGiaService,
+    private readonly tinhHinhDiHoc: TinhHinhDiHocService,
   ) {}
 
   /** Hàng đợi theo đợt: mặc định 'cho' (cũ nhất trước); đã xử lý thì mới nhất trước. Kèm tổng số chờ của đợt. */
@@ -165,7 +182,72 @@ export class DeNghiSuaService {
         where: { dot_trien_khai_id: dotId, trang_thai: 'cho' },
       }),
     ]);
-    return { items: ds.map(toMuc), so_cho };
+    const items = ds.map(toMuc);
+    const thamGia = await this.thamGiaNls(
+      dotId,
+      items.map((m) => m.dong_hien_tai?.hoc_vien_id ?? null),
+    );
+    for (const m of items) {
+      const hv = m.dong_hien_tai?.hoc_vien_id;
+      m.tham_gia = hv ? (thamGia.get(hv) ?? null) : null;
+    }
+    return { items, so_cho };
+  }
+
+  /** Điểm danh (tổng mọi đăng ký trong khóa của đợt) + lượt vào VLE + lần đăng nhập gần nhất, theo học viên. */
+  private async thamGiaNls(
+    dotId: string,
+    hocVienIdsCoNull: (string | null)[],
+  ): Promise<Map<string, ThamGiaNls>> {
+    const kq = new Map<string, ThamGiaNls>();
+    const hocVienIds = [
+      ...new Set(hocVienIdsCoNull.filter((x): x is string => !!x)),
+    ];
+    if (hocVienIds.length === 0) return kq;
+    const [dangKy, luotVle, taiKhoan] = await Promise.all([
+      this.prisma.dang_ky_hoc.findMany({
+        where: {
+          hoc_vien_id: { in: hocVienIds },
+          khoa: { dot_trien_khai_id: dotId },
+        },
+        select: { id: true, hoc_vien_id: true },
+      }),
+      demLuotVaoVle(this.prisma, hocVienIds),
+      this.prisma.nguoi_dung.findMany({
+        where: { hoc_vien_id: { in: hocVienIds } },
+        select: { hoc_vien_id: true, dang_nhap_lan_cuoi: true },
+      }),
+    ]);
+    const tong = await this.tinhHinhDiHoc.tongTheoDangKy(
+      dangKy.map((d) => d.id),
+    );
+    const dangNhap = new Map(
+      taiKhoan.map((t) => [t.hoc_vien_id, t.dang_nhap_lan_cuoi]),
+    );
+    for (const hv of hocVienIds) {
+      let diemDanh: TongDiHoc | null = null;
+      for (const dk of dangKy.filter((d) => d.hoc_vien_id === hv)) {
+        const t = tong.get(dk.id);
+        if (!t) continue;
+        diemDanh = diemDanh
+          ? (Object.fromEntries(
+              Object.entries(diemDanh).map(([k, v]) => [
+                k,
+                v + t[k as keyof TongDiHoc],
+              ]),
+            ) as unknown as TongDiHoc)
+          : { ...t };
+      }
+      const vle = luotVle.get(hv);
+      const dn = dangNhap.get(hv);
+      kq.set(hv, {
+        diem_danh: diemDanh,
+        so_lan_vao_vle: vle?.so_lan_vao ?? 0,
+        lan_vao_vle_gan_nhat: vle?.lan_vao_gan_nhat?.toISOString() ?? null,
+        dang_nhap_lan_cuoi: dn ? dn.toISOString() : null,
+      });
+    }
+    return kq;
   }
 
   /** Áp dụng: ghi giá trị đề nghị vào danh sách; dòng (sửa/thêm) thành Đồng ý; bớt → xóa dòng. */

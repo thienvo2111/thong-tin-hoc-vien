@@ -79,6 +79,8 @@ export interface DongDanhSach {
   hoc_vien_id: string | null;
   /** Issue #62: dòng đang có đề nghị sửa/bớt chờ xử lý. */
   co_de_nghi_cho?: boolean;
+  /** Dòng NLS: mã MOET của học viên (chỉ có ở GET danh sách) — để tìm người. */
+  ma_moet?: string | null;
 }
 
 export interface TongHopTruong {

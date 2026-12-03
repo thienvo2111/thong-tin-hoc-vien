@@ -340,6 +340,92 @@ describe('QuanTriDanhSachThamGia — danh sách theo trường', () => {
     expect(within(dong2).getByText('Chưa có ý kiến')).toBeInTheDocument();
   }, 20000);
 
+  it('tìm người cả đợt (không dấu / mã MOET) → Sửa ngay tại kết quả; tìm trường; Xem mở ngăn bên phải', async () => {
+    dbDanhSachThamGia.danhSach = {
+      tong_hop: [
+        {
+          don_vi_id: 'tr-1',
+          ten_don_vi: 'Trường THCS Mẫu Một',
+          ma_don_vi: 'TR-MAU-001',
+          so_nguoi: 1,
+          tong_suat: 1,
+          trang_thai_danh_sach: 'cho_xac_nhan',
+        },
+        {
+          don_vi_id: 'tr-2',
+          ten_don_vi: 'Trường THCS&THPT Mẫu Hai',
+          ma_don_vi: null,
+          so_nguoi: 1,
+          tong_suat: 1,
+          trang_thai_danh_sach: 'cho_xac_nhan',
+        },
+      ],
+      dong: [
+        {
+          id: 'd1',
+          don_vi_id: 'tr-1',
+          ho_ten: 'Nguyễn Thị Kiều Bịa',
+          ngay_sinh: null,
+          gioi_tinh: null,
+          ma_goc: null,
+          lop: null,
+          giai_doan: 'ca_hai',
+          ty_le_suat: 1,
+          ghi_chu: null,
+          y_kien_truong: null,
+          hoc_vien_id: 'hv-d1',
+          ma_moet: '09100012345',
+        },
+        {
+          id: 'd3',
+          don_vi_id: 'tr-2',
+          ho_ten: 'Trần Văn Bịa',
+          ngay_sinh: null,
+          gioi_tinh: null,
+          ma_goc: null,
+          lop: null,
+          giai_doan: 'ca_hai',
+          ty_le_suat: 1,
+          ghi_chu: null,
+          y_kien_truong: null,
+          hoc_vien_id: null,
+          ma_moet: null,
+        },
+      ],
+    };
+    const user = userEvent.setup();
+    renderTrang();
+    await chonDot(user, 'HSG – HSG An Giang 2026');
+    await screen.findByRole('table', { name: 'Tổng hợp theo trường' });
+
+    const o = screen.getByRole('textbox', { name: /Tìm người trong cả đợt/ });
+    await user.type(o, 'nguyen thi kieu');
+    let kq = await screen.findByRole('table', { name: 'Kết quả tìm người' });
+    expect(within(kq).getAllByRole('row')).toHaveLength(2);
+    expect(within(kq).getByText('Trường THCS Mẫu Một')).toBeInTheDocument();
+    expect(within(kq).getByText('09100012345')).toBeInTheDocument();
+
+    await user.clear(o);
+    await user.type(o, '0910001');
+    kq = await screen.findByRole('table', { name: 'Kết quả tìm người' });
+    expect(within(kq).getByText('Nguyễn Thị Kiều Bịa')).toBeInTheDocument();
+    await user.click(within(kq).getByRole('button', { name: 'Sửa Nguyễn Thị Kiều Bịa' }));
+    expect(await screen.findByRole('dialog', { name: 'Sửa thông tin' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await user.clear(o);
+    await user.type(o, 'khong co ai');
+    expect(await screen.findByText('Không tìm thấy người nào.')).toBeInTheDocument();
+
+    await user.type(screen.getByRole('textbox', { name: 'Tìm trường' }), 'mau hai');
+    const tongHop = screen.getByRole('table', { name: 'Tổng hợp theo trường' });
+    expect(within(tongHop).queryByText('Trường THCS Mẫu Một')).not.toBeInTheDocument();
+    await user.click(within(tongHop).getByRole('button', { name: 'Xem danh sách Trường THCS&THPT Mẫu Hai' }));
+    const ngan = await screen.findByRole('dialog', { name: /Trường THCS&THPT Mẫu Hai/ });
+    expect(within(ngan).getByRole('table', { name: 'Danh sách Trường THCS&THPT Mẫu Hai' })).toBeInTheDocument();
+    expect(within(ngan).getByText('Trần Văn Bịa')).toBeInTheDocument();
+  }, 30000);
+
   it('đợt NLS: không có phần nạp Excel, có "Lấy danh sách từ khóa", vẫn xem được danh sách', async () => {
     const user = userEvent.setup();
     renderTrang();

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { HocVienModule } from '../hoc-vien/hoc-vien.module';
 import { NguoiDungModule } from '../nguoi-dung/nguoi-dung.module';
+import { TinhHinhDiHocModule } from '../tinh-hinh-di-hoc/tinh-hinh-di-hoc.module';
 import { DotTrienKhaiController } from './dot-trien-khai.controller';
 import { DotTrienKhaiService } from './dot-trien-khai.service';
 import {
@@ -39,7 +40,7 @@ import { TaiKhoanTruongDotService } from './tai-khoan-truong-dot.service';
 // (issue #69 / Y2: đồng bộ ngược thông tin cá nhân dòng NLS) — không vòng lặp (HocVienModule không import ngược).
 // NguoiDungModule cho TaiKhoanDonViService (T4: cấp tài khoản trường của đợt).
 @Module({
-  imports: [AuthModule, HocVienModule, NguoiDungModule],
+  imports: [AuthModule, HocVienModule, NguoiDungModule, TinhHinhDiHocModule],
   controllers: [
     DotTrienKhaiController,
     DanhSachThamGiaController,

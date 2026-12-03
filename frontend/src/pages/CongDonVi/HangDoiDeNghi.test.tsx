@@ -345,6 +345,12 @@ describe('Đề nghị — mã nhận diện để Quản trị tìm đúng ngư
     ds[1] = {
       ...ds[1],
       dong_hien_tai: { ...ds[1].dong_hien_tai!, ma_moet: '09100012345', ma_goc: null, hoc_vien_id: 'hv-bia-1' },
+      tham_gia: {
+        diem_danh: { da_dien_ra: 8, co_mat: 0, vang: 8, vang_co_phep: 0, da_bao_vang: 0, chua_diem_danh: 0 },
+        so_lan_vao_vle: 0,
+        lan_vao_vle_gan_nhat: null,
+        dang_nhap_lan_cuoi: '2026-11-20T02:00:00.000Z',
+      },
     };
     const vung = await moTrang(user);
     dbDeNghiSua.ds = ds;
@@ -355,6 +361,10 @@ describe('Đề nghị — mã nhận diện để Quản trị tìm đúng ngư
     const nls = the.find((t) => within(t).queryByText(/09100012345/))!;
     expect(within(nls).getByText('09100012345')).toBeInTheDocument();
     expect(within(nls).getByRole('button', { name: 'Chép Mã MOET' })).toBeInTheDocument();
+    const thamGia = within(nls).getByLabelText('Tham gia học');
+    expect(within(thamGia).getByText('Điểm danh có mặt 0/8 buổi đã diễn ra (vắng 8)')).toBeInTheDocument();
+    expect(within(thamGia).getByText(/Vào VLE 0 lần/)).toBeInTheDocument();
+    expect(within(thamGia).getByText('Chưa thấy học')).toBeInTheDocument();
     expect(within(nls).getByRole('link', { name: /Mở hồ sơ học viên/ })).toHaveAttribute(
       'href',
       'https://nls.bia.test/admin/hoc-vien/hv-bia-1',
