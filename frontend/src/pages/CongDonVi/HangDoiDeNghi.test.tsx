@@ -69,6 +69,7 @@ function ghiYeuCau() {
     http.get('/cong-don-vi/dot-trien-khai/:id/de-nghi', ghi),
     http.post('/cong-don-vi/de-nghi-sua/:id/ap-dung', ghi),
     http.post('/cong-don-vi/de-nghi-sua/:id/tu-choi', ghi),
+    http.post('/cong-don-vi/de-nghi-sua/:id/chuyen-truong', ghi),
   );
   return ds;
 }
@@ -194,6 +195,63 @@ describe('Quản trị — hàng đợi đề nghị của trường (#62)', () 
     expect((await screen.findAllByText('Đã áp dụng đề nghị')).length).toBeGreaterThan(0);
   });
 
+  it('Bớt: 3 nút; "Bớt khỏi danh sách" phải tick xác nhận mới gửi ap-dung', async () => {
+    const yeuCau = ghiYeuCau();
+    const user = userEvent.setup();
+    await moTrang(user);
+    const bot = theDeNghi('Bớt người: GV Bịa Hai');
+    expect(within(bot).queryByRole('button', { name: /^Áp dụng/ })).not.toBeInTheDocument();
+    expect(within(bot).getByRole('button', { name: /^Chuyển sang trường khác/ })).toBeInTheDocument();
+    await user.click(within(bot).getByRole('button', { name: /^Bớt khỏi danh sách/ }));
+    const hop = await screen.findByRole('dialog', { name: 'Bớt khỏi danh sách' });
+    expect(within(hop).getByText(/sẽ bị XÓA khỏi danh sách hợp đồng/)).toBeInTheDocument();
+    const nut = within(hop).getByRole('button', { name: 'Bớt khỏi danh sách' });
+    expect(nut).toBeDisabled();
+    await user.click(within(hop).getByRole('checkbox', { name: /không tham gia học/ }));
+    await user.click(nut);
+    await waitFor(() =>
+      expect(screen.queryByRole('listitem', { name: 'Bớt người: GV Bịa Hai' })).not.toBeInTheDocument(),
+    );
+    expect(yeuCau.filter((y) => y.method === 'POST')).toEqual([
+      { method: 'POST', url: '/cong-don-vi/de-nghi-sua/dn-2/ap-dung', body: null },
+    ]);
+  });
+
+  it('Bớt do khai nhầm trường: Chuyển sang trường khác → chọn trường (không có trường gửi) + đồng bộ hồ sơ → POST chuyen-truong', async () => {
+    const yeuCau = ghiYeuCau();
+    const user = userEvent.setup();
+    const vung = await moTrang(user);
+    dbDeNghiSua.ds[1].dong_hien_tai = { ...dbDeNghiSua.ds[1].dong_hien_tai!, hoc_vien_id: 'hv-bia-2' };
+    // Đổi bộ lọc qua lại để tải lại hàng đợi với dòng NLS (có hoc_vien_id).
+    await user.click(within(vung).getByRole('radio', { name: 'Đã áp dụng' }));
+    await user.click(within(vung).getByRole('radio', { name: 'Chờ xử lý' }));
+    await screen.findByRole('listitem', { name: 'Bớt người: GV Bịa Hai' });
+    await user.click(
+      within(theDeNghi('Bớt người: GV Bịa Hai')).getByRole('button', { name: /^Chuyển sang trường khác/ }),
+    );
+    const hop = await screen.findByRole('dialog', { name: 'Chuyển sang trường khác' });
+    // Chưa chọn trường → chặn, không gửi.
+    await user.click(within(hop).getByRole('button', { name: 'Chuyển trường' }));
+    expect(await within(hop).findByText('Chọn trường đúng của người này')).toBeInTheDocument();
+    expect(yeuCau.filter((y) => y.method === 'POST')).toEqual([]);
+
+    await user.click(within(hop).getByRole('textbox', { name: /Trường đúng/ }));
+    expect(screen.queryByRole('option', { name: /Trường THCS Mẫu Một/ })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('option', { name: /Trường TH Mẫu Ba/ }));
+    expect(within(hop).getByRole('checkbox', { name: /Cập nhật luôn hồ sơ học viên NLS/ })).toBeChecked();
+    await user.click(within(hop).getByRole('button', { name: 'Chuyển trường' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('listitem', { name: 'Bớt người: GV Bịa Hai' })).not.toBeInTheDocument(),
+    );
+    expect(yeuCau.filter((y) => y.method === 'POST')).toEqual([
+      {
+        method: 'POST',
+        url: '/cong-don-vi/de-nghi-sua/dn-2/chuyen-truong',
+        body: { don_vi_id: 'tr-3', dong_bo_ho_so_hoc_vien: true },
+      },
+    ]);
+  });
+
   it('Từ chối: thiếu lý do → chặn, không gửi; có lý do → POST { ly_do } và rời hàng đợi', async () => {
     const yeuCau = ghiYeuCau();
     const user = userEvent.setup();
@@ -280,7 +338,10 @@ describe('Đề nghị — mã nhận diện để Quản trị tìm đúng ngư
     vi.stubEnv('VITE_SITE_URL', 'https://nls.bia.test/');
     const user = userEvent.setup();
     const ds = hangDoiMau();
-    ds[0] = { ...ds[0], dong_hien_tai: { ...ds[0].dong_hien_tai!, ma_goc: 'HSG-007', ma_moet: null, hoc_vien_id: null } };
+    ds[0] = {
+      ...ds[0],
+      dong_hien_tai: { ...ds[0].dong_hien_tai!, ma_goc: 'HSG-007', ma_moet: null, hoc_vien_id: null },
+    };
     ds[1] = {
       ...ds[1],
       dong_hien_tai: { ...ds[1].dong_hien_tai!, ma_moet: '09100012345', ma_goc: null, hoc_vien_id: 'hv-bia-1' },

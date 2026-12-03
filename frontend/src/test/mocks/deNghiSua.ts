@@ -62,6 +62,9 @@ export const deNghiSuaHandlers = [
     return HttpResponse.json({ items, so_cho: dbDeNghiSua.ds.filter((d) => d.trang_thai === 'cho').length });
   }),
   http.post('/cong-don-vi/de-nghi-sua/:id/ap-dung', ({ params }) => xuLy(params.id as string, 'da_ap_dung', null)),
+  http.post('/cong-don-vi/de-nghi-sua/:id/chuyen-truong', ({ params }) =>
+    xuLy(params.id as string, 'da_ap_dung', 'Đã chuyển sang Trường Bịa (khai nhầm trường)'),
+  ),
   http.post('/cong-don-vi/de-nghi-sua/:id/tu-choi', async ({ params, request }) => {
     const { ly_do } = (await request.json()) as { ly_do?: string };
     if (!ly_do?.trim()) {

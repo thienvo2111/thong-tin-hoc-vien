@@ -5,6 +5,7 @@ import { NhatKyService } from '../nhat-ky/nhat-ky.service';
 import {
   ConflictAppException,
   NotFoundAppException,
+  ValidationException,
 } from '../common/exceptions/app.exceptions';
 import {
   GiaTriDeNghi,
@@ -15,7 +16,11 @@ import {
   trangThaiSauXuLyDeNghi,
 } from './quy-tac-hop-dong';
 import { SuaDong, apDungSua, khacBiet } from './sua-dong-danh-sach';
-import { banChup, giaTriGoc } from './danh-sach-tham-gia.service';
+import {
+  DanhSachThamGiaService,
+  banChup,
+  giaTriGoc,
+} from './danh-sach-tham-gia.service';
 import { chuoiSangNgay } from './dot-trien-khai.service';
 import {
   BanChupDongDeNghi,
@@ -66,6 +71,9 @@ const DA_XU_LY = 'Đề nghị đã được xử lý';
 const DONG_DA_XOA = 'Dòng đã bị xóa — hãy Từ chối đề nghị';
 const DONG_KHAC_TRUONG =
   'Dòng đã chuyển sang trường khác — hãy Từ chối đề nghị';
+
+export const CHI_DE_NGHI_BOT = 'Chỉ đề nghị bớt người mới chuyển trường được';
+export const CUNG_TRUONG_GUI = 'Chọn trường khác trường đã gửi đề nghị';
 
 const KEM = {
   dong: { include: { hoc_vien: { select: { ma_dinh_danh_moet: true } } } },
@@ -128,6 +136,7 @@ export class DeNghiSuaService {
     private readonly prisma: PrismaService,
     private readonly nhatKy: NhatKyService,
     private readonly dongBoHoSo: DongBoHoSoNlsService,
+    private readonly danhSachThamGia: DanhSachThamGiaService,
   ) {}
 
   /** Hàng đợi theo đợt: mặc định 'cho' (cũ nhất trước); đã xử lý thì mới nhất trước. Kèm tổng số chờ của đợt. */
@@ -226,6 +235,66 @@ export class DeNghiSuaService {
       },
     });
     return { ...(await this.layMuc(id)), dong_bo: dongBo };
+  }
+
+  /**
+   * Đề nghị BỚT mà người đó thật ra thuộc trường khác (khai nhầm trường): chuyển dòng sang trường đúng qua đúng
+   * đường Quản trị sửa dòng (chặn nếu 1 trong 2 trường đã nộp, tính lại trạng thái 2 trường, tùy chọn cập nhật hồ
+   * sơ học viên NLS), rồi đóng đề nghị là Đã áp dụng — trường gửi không còn người này — kèm ghi chú kết quả.
+   * Hai bước (sửa dòng có transaction riêng): bước 2 lỗi thì dòng đã chuyển, đề nghị còn chờ → Quản trị Từ chối.
+   */
+  async chuyenTruong(
+    id: string,
+    donViId: string,
+    dongBoHoSo: boolean,
+    adminId: string,
+  ): Promise<MucDeNghi & { dong_bo: KetQuaDongBo | null }> {
+    const dn = await this.layChoXuLy(id);
+    if (dn.loai !== 'bot') {
+      throw new ValidationException(CHI_DE_NGHI_BOT, [
+        { field: 'loai', message: CHI_DE_NGHI_BOT },
+      ]);
+    }
+    if (donViId === dn.don_vi_id) {
+      throw new ValidationException(CUNG_TRUONG_GUI, [
+        { field: 'don_vi_id', message: CUNG_TRUONG_GUI },
+      ]);
+    }
+    const dong = await this.dongCuaDeNghi(this.prisma, dn);
+    if (!dong) throw new ConflictAppException(DONG_DA_XOA);
+    const truongMoi = await this.prisma.don_vi_cong_tac.findUnique({
+      where: { id: donViId },
+      select: { ten_don_vi: true },
+    });
+    const tenMoi = truongMoi?.ten_don_vi ?? 'trường khác';
+
+    const kq = await this.danhSachThamGia.suaDong(
+      dong.id,
+      {
+        don_vi_id: donViId,
+        ly_do: `Đề nghị bớt: khai nhầm trường — chuyển sang ${tenMoi}`,
+        dong_bo_ho_so_hoc_vien: dongBoHoSo,
+      },
+      adminId,
+    );
+    const ghiChu = `Đã chuyển sang ${tenMoi} (khai nhầm trường)`;
+    await this.prisma.$transaction(async (tx) => {
+      await this.danhDauDaXuLy(tx, dn.id, adminId, 'da_ap_dung', ghiChu);
+      await this.sauXuLy(tx, dn, adminId);
+    });
+    await this.nhatKy.ghi({
+      hanh_dong: 'ap_dung_de_nghi_sua_danh_sach',
+      chi_tiet: {
+        dot_trien_khai_id: dn.dot_trien_khai_id,
+        don_vi_id: dn.don_vi_id,
+        de_nghi_id: dn.id,
+        loai: dn.loai,
+        ket_qua: 'chuyen_truong',
+        dong_id: dong.id,
+        den_don_vi_id: donViId,
+      },
+    });
+    return { ...(await this.layMuc(id)), dong_bo: kq.dong_bo };
   }
 
   /** Từ chối (bắt buộc lý do): dòng sửa/bớt về chưa có ý kiến; danh sách không đổi. */

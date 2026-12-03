@@ -79,3 +79,13 @@ export function useTuChoiDeNghi(dotId: string) {
     }),
   );
 }
+
+/** Đề nghị bớt do khai nhầm trường: chuyển dòng sang trường đúng (không xóa) + tùy chọn cập nhật hồ sơ NLS. */
+export function useChuyenTruongDeNghi(dotId: string) {
+  return useXuLyDeNghi(dotId, ({ id, donViId, dongBo }: { id: string; donViId: string; dongBo: boolean }) =>
+    apiFetch<MucDeNghi>(`/cong-don-vi/de-nghi-sua/${id}/chuyen-truong`, {
+      method: 'POST',
+      body: JSON.stringify({ don_vi_id: donViId, dong_bo_ho_so_hoc_vien: dongBo }),
+    }),
+  );
+}

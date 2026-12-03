@@ -4,6 +4,7 @@ import {
   Anchor,
   Badge,
   Button,
+  Checkbox,
   CopyButton,
   Group,
   Modal,
@@ -18,8 +19,14 @@ import {
   Title,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { useApDungDeNghi, useHangDoiDeNghi, useTuChoiDeNghi, type MucDeNghi } from '@/api/deNghiSua';
-import { useDanhSachThamGia, useHoSoHocVienCuaDong } from '@/api/danhSachThamGia';
+import {
+  useApDungDeNghi,
+  useChuyenTruongDeNghi,
+  useHangDoiDeNghi,
+  useTuChoiDeNghi,
+  type MucDeNghi,
+} from '@/api/deNghiSua';
+import { useDanhSachThamGia, useHoSoHocVienCuaDong, useTruongTrongPhamVi } from '@/api/danhSachThamGia';
 import type { TrangThaiDeNghi } from '@/api/truongDanhSach';
 import { thongDiepLoiXungDot } from '@/lib/loiApi';
 import { dinhDangNgayGio } from '@/lib/ngay';
@@ -42,6 +49,7 @@ export function HangDoiDeNghi({ dotId }: { dotId: string }) {
   const { data: danhSach } = useDanhSachThamGia(dotId);
   const [apDung, setApDung] = useState<MucDeNghi | null>(null);
   const [tuChoi, setTuChoi] = useState<MucDeNghi | null>(null);
+  const [chuyenTruong, setChuyenTruong] = useState<MucDeNghi | null>(null);
   const luaChonTruong = (danhSach?.tong_hop ?? []).map((t) => ({ value: t.don_vi_id, label: t.ten_don_vi }));
 
   return (
@@ -82,13 +90,20 @@ export function HangDoiDeNghi({ dotId }: { dotId: string }) {
         {data && data.items.length > 0 && (
           <Stack component="ul" gap="sm" m={0} p={0} style={{ listStyle: 'none' }} aria-label="Danh sách đề nghị">
             {data.items.map((dn) => (
-              <TheDeNghi key={dn.id} dn={dn} onApDung={() => setApDung(dn)} onTuChoi={() => setTuChoi(dn)} />
+              <TheDeNghi
+                key={dn.id}
+                dn={dn}
+                onApDung={() => setApDung(dn)}
+                onTuChoi={() => setTuChoi(dn)}
+                onChuyenTruong={() => setChuyenTruong(dn)}
+              />
             ))}
           </Stack>
         )}
       </Stack>
       <ModalApDung dotId={dotId} dn={apDung} onClose={() => setApDung(null)} />
       <ModalTuChoi dotId={dotId} dn={tuChoi} onClose={() => setTuChoi(null)} />
+      <ModalChuyenTruong dotId={dotId} dn={chuyenTruong} onClose={() => setChuyenTruong(null)} />
     </Paper>
   );
 }
@@ -97,10 +112,22 @@ function tenNguoi(dn: MucDeNghi): string {
   return dn.dong_hien_tai?.ho_ten ?? dn.gia_tri_cu?.ho_ten ?? dn.gia_tri.ho_ten ?? '';
 }
 
-function TheDeNghi({ dn, onApDung, onTuChoi }: { dn: MucDeNghi; onApDung: () => void; onTuChoi: () => void }) {
+function TheDeNghi({
+  dn,
+  onApDung,
+  onTuChoi,
+  onChuyenTruong,
+}: {
+  dn: MucDeNghi;
+  onApDung: () => void;
+  onTuChoi: () => void;
+  onChuyenTruong: () => void;
+}) {
   const tt = TRANG_THAI_DE_NGHI[dn.trang_thai];
   const hienTai = dn.dong_hien_tai ?? dn.gia_tri_cu;
   const nhan = `${NHAN_LOAI_DE_NGHI[dn.loai]}: ${tenNguoi(dn)}`;
+  // Đề nghị bớt còn dòng: tách "chuyển trường" (khai nhầm) khỏi "bớt thật" (xóa khỏi danh sách).
+  const laBotCoDong = dn.loai === 'bot' && !!dn.dong_hien_tai;
   return (
     <Paper component="li" withBorder radius="md" p="sm" aria-label={nhan}>
       <Stack gap="xs">
@@ -170,20 +197,49 @@ function TheDeNghi({ dn, onApDung, onTuChoi }: { dn: MucDeNghi; onApDung: () => 
             Lý do từ chối: {dn.ly_do_tu_choi}
           </Text>
         )}
+        {/* Chuyển trường thay vì bớt: ghi chú kết quả lưu cùng cột lý do. */}
+        {dn.trang_thai === 'da_ap_dung' && dn.ly_do_tu_choi && (
+          <Text size="sm" c="green.8" style={{ overflowWrap: 'anywhere' }}>
+            Kết quả: {dn.ly_do_tu_choi}
+          </Text>
+        )}
         {dn.trang_thai !== 'cho' && dn.xu_ly_luc && (
           <Text size="xs" c="dimmed">
             Xử lý lúc {dinhDangNgayGio(dn.xu_ly_luc)}
             {dn.xu_ly_boi ? ` · ${dn.xu_ly_boi.ho_ten}` : ''}
           </Text>
         )}
+        {dn.trang_thai === 'cho' && laBotCoDong && (
+          <Text size="xs" c="dimmed">
+            Người này thuộc trường khác (khai nhầm trường) → <b>Chuyển sang trường khác</b>. Chỉ bấm{' '}
+            <b>Bớt khỏi danh sách</b> khi người này thật sự không tham gia học.
+          </Text>
+        )}
         {dn.trang_thai === 'cho' && (
           <Group justify="flex-end" gap="xs">
-            <Button size="xs" variant="default" color="red" onClick={onTuChoi} aria-label={`Từ chối — ${nhan}`}>
+            <Button size="xs" variant="default" onClick={onTuChoi} aria-label={`Từ chối — ${nhan}`}>
               Từ chối
             </Button>
-            <Button size="xs" onClick={onApDung} aria-label={`Áp dụng — ${nhan}`}>
-              Áp dụng
-            </Button>
+            {laBotCoDong ? (
+              <>
+                <Button
+                  size="xs"
+                  variant="outline"
+                  color="red"
+                  onClick={onApDung}
+                  aria-label={`Bớt khỏi danh sách — ${nhan}`}
+                >
+                  Bớt khỏi danh sách
+                </Button>
+                <Button size="xs" onClick={onChuyenTruong} aria-label={`Chuyển sang trường khác — ${nhan}`}>
+                  Chuyển sang trường khác
+                </Button>
+              </>
+            ) : (
+              <Button size="xs" onClick={onApDung} aria-label={`Áp dụng — ${nhan}`}>
+                Áp dụng
+              </Button>
+            )}
           </Group>
         )}
       </Stack>
@@ -241,7 +297,12 @@ function giaTriCaNhanDeNghi(dn: MucDeNghi): GiaTriCaNhanMoi {
 function ModalApDung({ dotId, dn, onClose }: { dotId: string; dn: MucDeNghi | null; onClose: () => void }) {
   const apDung = useApDungDeNghi(dotId);
   const { reset } = apDung;
-  useEffect(() => reset(), [dn, reset]);
+  const [xacNhanBot, setXacNhanBot] = useState(false);
+  useEffect(() => {
+    reset();
+    setXacNhanBot(false);
+  }, [dn, reset]);
+  const laBot = dn?.loai === 'bot' && !!dn.dong_hien_tai;
   // Issue #69 / ADR 0015 Y2: đề nghị sửa trên dòng NLS → so với hồ sơ học viên; có khác → hỏi đồng bộ.
   // Dòng HSG / thêm / bớt → hộp xác nhận thường. Không lấy được hồ sơ → hộp thường (chỉ sửa danh sách).
   const coHoSo = !!dn && dn.loai === 'sua' && !!dn.dong_id && !!dn.dong_hien_tai?.hoc_vien_id;
@@ -280,6 +341,39 @@ function ModalApDung({ dotId, dn, onClose }: { dotId: string; dn: MucDeNghi | nu
     );
   }
 
+  if (laBot) {
+    return (
+      <Modal opened={!!dn} onClose={onClose} title="Bớt khỏi danh sách" centered>
+        <Stack gap="sm">
+          {loi && (
+            <Alert color="red" role="alert">
+              {loi}
+            </Alert>
+          )}
+          <Alert color="red" variant="light" title="Người này sẽ bị XÓA khỏi danh sách hợp đồng">
+            <Text size="sm">
+              <b>{tenNguoi(dn)}</b> ({dn.don_vi.ten}) sẽ không còn trong danh sách của bất kỳ trường nào. Nếu người này
+              thuộc trường khác (khai nhầm trường), hãy đóng hộp này và bấm <b>Chuyển sang trường khác</b>.
+            </Text>
+          </Alert>
+          <Checkbox
+            checked={xacNhanBot}
+            onChange={(e) => setXacNhanBot(e.currentTarget.checked)}
+            label="Tôi xác nhận người này không tham gia học (không phải khai nhầm trường)"
+          />
+          <Group justify="flex-end" gap="sm">
+            <Button variant="default" onClick={onClose}>
+              Hủy
+            </Button>
+            <Button color="red" loading={apDung.isPending} disabled={!xacNhanBot} onClick={() => gui()}>
+              Bớt khỏi danh sách
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+    );
+  }
+
   return (
     <Modal opened={!!dn} onClose={onClose} title="Áp dụng đề nghị" centered>
       <Stack gap="sm">
@@ -305,6 +399,95 @@ function ModalApDung({ dotId, dn, onClose }: { dotId: string; dn: MucDeNghi | nu
           </Button>
           <Button loading={apDung.isPending} disabled={dangTaiHoSo} onClick={() => gui()}>
             Áp dụng
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  );
+}
+
+/** Đề nghị bớt do khai nhầm trường: chọn trường đúng → chuyển dòng (không xóa), tùy chọn cập nhật hồ sơ NLS. */
+function ModalChuyenTruong({ dotId, dn, onClose }: { dotId: string; dn: MucDeNghi | null; onClose: () => void }) {
+  const chuyen = useChuyenTruongDeNghi(dotId);
+  const { data: dsTruong } = useTruongTrongPhamVi(dn ? dotId : null);
+  const coHoSo = !!dn?.dong_hien_tai?.hoc_vien_id;
+  const [donViId, setDonViId] = useState<string | null>(null);
+  const [dongBo, setDongBo] = useState(true);
+  const [loiTruong, setLoiTruong] = useState<string | null>(null);
+  const { reset } = chuyen;
+  useEffect(() => {
+    setDonViId(null);
+    setDongBo(true);
+    setLoiTruong(null);
+    reset();
+  }, [dn, reset]);
+
+  const luaChon = (dsTruong ?? [])
+    .filter((t) => t.id !== dn?.don_vi.id)
+    .map((t) => ({ value: t.id, label: t.ma_don_vi ? `${t.ten_don_vi} (${t.ma_don_vi})` : t.ten_don_vi }));
+
+  function xacNhan() {
+    if (!dn) return;
+    if (!donViId) {
+      setLoiTruong('Chọn trường đúng của người này');
+      return;
+    }
+    chuyen.mutate(
+      { id: dn.id, donViId, dongBo: coHoSo && dongBo },
+      {
+        onSuccess: () => {
+          notifications.show({
+            color: 'green',
+            message: coHoSo && dongBo ? 'Đã chuyển trường và cập nhật hồ sơ NLS' : 'Đã chuyển trường',
+          });
+          onClose();
+        },
+      },
+    );
+  }
+
+  return (
+    <Modal opened={!!dn} onClose={onClose} title="Chuyển sang trường khác" centered>
+      <Stack gap="sm">
+        {chuyen.isError && (
+          <Alert color="red" role="alert">
+            {thongDiepLoiXungDot(chuyen.error)}
+          </Alert>
+        )}
+        {dn && (
+          <Text size="sm">
+            <b>{tenNguoi(dn)}</b> không thuộc {dn.don_vi.ten}. Dòng được chuyển sang trường đúng (không xóa); đề nghị
+            của {dn.don_vi.ten} đóng là Đã áp dụng. Trường nào đã xác nhận danh sách sẽ phải xác nhận lại.
+          </Text>
+        )}
+        <Select
+          label="Trường đúng"
+          placeholder="Chọn trường"
+          required
+          searchable
+          data={luaChon}
+          value={donViId}
+          onChange={(v) => {
+            setDonViId(v);
+            setLoiTruong(null);
+          }}
+          error={loiTruong}
+          nothingFoundMessage="Không tìm thấy trường"
+          comboboxProps={{ withinPortal: true }}
+        />
+        {coHoSo && (
+          <Checkbox
+            checked={dongBo}
+            onChange={(e) => setDongBo(e.currentTarget.checked)}
+            label="Cập nhật luôn hồ sơ học viên NLS (trường công tác trên boiduongnls)"
+          />
+        )}
+        <Group justify="flex-end" gap="sm">
+          <Button variant="default" onClick={onClose}>
+            Hủy
+          </Button>
+          <Button loading={chuyen.isPending} onClick={xacNhan}>
+            Chuyển trường
           </Button>
         </Group>
       </Stack>

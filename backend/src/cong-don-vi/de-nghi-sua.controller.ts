@@ -12,7 +12,11 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { DeNghiSuaService } from './de-nghi-sua.service';
-import { ApDungDeNghiDto, LocDeNghiDto } from './dto/de-nghi-sua.dto';
+import {
+  ApDungDeNghiDto,
+  ChuyenTruongDeNghiDto,
+  LocDeNghiDto,
+} from './dto/de-nghi-sua.dto';
 import { LyDoDto } from './dto/danh-sach-tham-gia.dto';
 
 // Issue #62 / ADR 0015 X2: hàng đợi đề nghị sửa/thêm/bớt người của trường — chỉ Quản trị.
@@ -40,6 +44,22 @@ export class DeNghiSuaController {
       id,
       user.id,
       dto.dong_bo_ho_so_hoc_vien === true,
+    );
+  }
+
+  // Đề nghị bớt do khai nhầm trường → chuyển dòng sang trường đúng (không xóa), đóng đề nghị.
+  @Post('de-nghi-sua/:id/chuyen-truong')
+  @HttpCode(200)
+  chuyenTruong(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ChuyenTruongDeNghiDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.service.chuyenTruong(
+      id,
+      dto.don_vi_id,
+      dto.dong_bo_ho_so_hoc_vien === true,
+      user.id,
     );
   }
 

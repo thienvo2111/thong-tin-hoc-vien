@@ -621,4 +621,64 @@ describe('Đồng bộ ngược hồ sơ học viên NLS - Cổng đơn vị (e2
       expect((await dongDb(dong.d2)).lop).toBe('Lớp NLS bịa');
     });
   });
+  describe('Đề nghị bớt do khai nhầm trường → Chuyển sang trường khác', () => {
+    const chuyen = (id: string, body: object) =>
+      http()
+        .post(`/cong-don-vi/de-nghi-sua/${id}/chuyen-truong`)
+        .set(auth(token.quanTri))
+        .send(body);
+
+    it('chuyển dòng sang trường đúng + cập nhật hồ sơ học viên; đề nghị Đã áp dụng kèm ghi chú; không xóa dòng', async () => {
+      const id = await guiDeNghi({
+        loai: 'bot',
+        dong_id: dong.d2,
+        ly_do: 'Không phải giáo viên của trường (bịa)',
+      });
+      // Trường gửi cũng là trường đích → 400, chưa đổi gì.
+      expect((await chuyen(id, { don_vi_id: ids.tA })).status).toBe(400);
+      expect((await deNghiDb(id)).trang_thai).toBe('cho');
+
+      const res = await chuyen(id, {
+        don_vi_id: ids.tB,
+        dong_bo_ho_so_hoc_vien: true,
+      }).expect(200);
+      expect(res.body).toMatchObject({
+        trang_thai: 'da_ap_dung',
+        ly_do_tu_choi: `Đã chuyển sang Trường B Đồng Bộ Bịa ${suf} (khai nhầm trường)`,
+      });
+      expect(res.body.dong_bo.truong).toEqual(['don_vi_id']);
+      expect((await dongDb(dong.d2)).don_vi_id).toBe(ids.tB);
+      expect((await hvDb(hv.h2)).don_vi_cong_tac_id).toBe(ids.tB);
+      // Trạng thái trường gửi được tính lại sau khi đóng đề nghị (Quản trị là người thao tác cuối).
+      const hd = await prisma.hop_dong_boi_duong.findFirstOrThrow({
+        where: { dot_trien_khai_id: dotId, don_vi_id: ids.tA },
+      });
+      expect(hd.thao_tac_cuoi_boi).toBe(userId.quanTri);
+      // Đã xử lý → gọi lại 409.
+      expect((await chuyen(id, { don_vi_id: ids.tB })).status).toBe(409);
+    });
+
+    it('đề nghị không phải bớt → 400', async () => {
+      const id = await guiDeNghi({
+        loai: 'them',
+        gia_tri: { ho_ten: ten('Người Thêm Bịa') },
+      });
+      const res = await chuyen(id, { don_vi_id: ids.tB });
+      expect(res.status).toBe(400);
+      expect((await deNghiDb(id)).trang_thai).toBe('cho');
+      await http()
+        .post(`/cong-don-vi/de-nghi-sua/${id}/tu-choi`)
+        .set(auth(token.quanTri))
+        .send({ ly_do: 'Dọn test (bịa)' })
+        .expect(200);
+    });
+
+    it('trường gọi → 403', async () => {
+      const res = await http()
+        .post(`/cong-don-vi/de-nghi-sua/${randomUUID()}/chuyen-truong`)
+        .set(auth(token.truong))
+        .send({ don_vi_id: ids.tB });
+      expect(res.status).toBe(403);
+    });
+  });
 });

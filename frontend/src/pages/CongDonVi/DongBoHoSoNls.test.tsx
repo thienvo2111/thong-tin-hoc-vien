@@ -196,23 +196,18 @@ describe('Áp dụng đề nghị sửa trên dòng NLS', () => {
     expect(screen.queryByRole('dialog', { name: TIEU_DE })).not.toBeInTheDocument();
   }, 20000);
 
-  it.each([
-    ['bot', 'Bớt người: GV Bịa Nls'],
-    ['them', 'Thêm người: GV Bịa Thêm'],
-  ] as const)(
+  // Đề nghị bớt: nút "Bớt khỏi danh sách" / "Chuyển sang trường khác" — kiểm ở HangDoiDeNghi.test.tsx.
+  it.each([['them', 'Thêm người: GV Bịa Thêm']] as const)(
     'đề nghị %s → hộp thường, không gọi xem hồ sơ',
-    async (loai, nhan) => {
+    async (_loai, nhan) => {
       const yeuCau = ghiYeuCau();
       const user = userEvent.setup();
-      const dn =
-        loai === 'bot'
-          ? deNghiNls({ loai: 'bot', gia_tri: {} })
-          : deNghiNls({
-              loai: 'them',
-              dong_id: null,
-              dong_hien_tai: null,
-              gia_tri: { ho_ten: 'GV Bịa Thêm', ngay_sinh: null, gioi_tinh: 'Nam', lop: null, giai_doan: 'ca_hai' },
-            });
+      const dn = deNghiNls({
+        loai: 'them',
+        dong_id: null,
+        dong_hien_tai: null,
+        gia_tri: { ho_ten: 'GV Bịa Thêm', ngay_sinh: null, gioi_tinh: 'Nam', lop: null, giai_doan: 'ca_hai' },
+      });
       chuanBi([dongMau()], [dn]);
       await moApDung(user, nhan);
       const hop = await screen.findByRole('dialog', { name: 'Áp dụng đề nghị' }, TIM);
