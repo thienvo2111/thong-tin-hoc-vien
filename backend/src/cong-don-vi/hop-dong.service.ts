@@ -55,6 +55,8 @@ import {
   hanRiengTuNgay,
   thongTinHan,
 } from './han-nop';
+import { giaTriMauHopDong, tenFileMauHopDong } from './mau-hop-dong';
+import { taoFileHopDong } from './mau-hop-dong.docx';
 
 /** M5: bản chụp Hồ sơ đơn vị lúc nộp — đủ mọi trường hồ sơ + thông tin chuyển khoản suy ra (U2). */
 export type BanChupHoSo = HoSoDonViDuLieu & {
@@ -114,6 +116,8 @@ export const KHONG_THAY_HOP_DONG =
 export const DA_NOP_LIEN_HE =
   'Hợp đồng đã nộp — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh nếu cần mở lại';
 const CHUA_NOP = 'Hợp đồng chưa nộp';
+export const CHUA_CO_MAU =
+  'Chưa có mẫu hợp đồng cho chương trình này — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh';
 
 const KEM = {
   dot_trien_khai: {
@@ -451,6 +455,44 @@ export class HopDongService {
       chi_tiet: { dot_trien_khai_id: dotId, don_vi_id: donViId, ...ketQua },
     });
     return this.cuaTruong(user, dotId);
+  }
+
+  /** Trường tải bản hợp đồng (mẫu NLS) điền sẵn thông tin của chính mình. */
+  mauHopDongTruong(user: AuthenticatedUser, dotId: string) {
+    return this.mauHopDong(dotId, this.donViCua(user));
+  }
+
+  /**
+   * Mẫu hợp đồng NLS (Hợp đồng + Biên bản nghiệm thu – thanh lý + Mẫu 08a) điền sẵn: chưa nộp → hồ sơ hiện tại và
+   * số liệu tạm tính; đã nộp → bản chụp và số liệu lúc nộp (cùng nguồn với màn hợp đồng). Chỉ đọc, không nhật ký
+   * (không có STK/CCCD cá nhân). HSG chưa có mẫu → 404.
+   */
+  async mauHopDong(
+    dotId: string,
+    donViId: string,
+  ): Promise<{ buffer: Buffer; tenFile: string }> {
+    const nc = await this.taiNguCanh(this.prisma, dotId, donViId);
+    const h = nc.hopDong;
+    if (h.dot_trien_khai.chuong_trinh !== 'nls') {
+      throw new NotFoundAppException(CHUA_CO_MAU);
+    }
+    const sl = soLieu(nc);
+    const giaTri = giaTriMauHopDong({
+      ten_don_vi: h.don_vi.ten_don_vi,
+      ho_so: sl.hoSo,
+      so_qd: h.so_qd,
+      ngay_qd: ngaySangChuoi(h.ngay_qd),
+      tong_suat: sl.tong_suat,
+      don_gia: sl.don_gia,
+      gia_tri: sl.gia_tri,
+      chuyen_khoan: sl.chuyen_khoan
+        ? { stk: sl.chuyen_khoan.stk, ngan_hang: sl.chuyen_khoan.ngan_hang }
+        : null,
+    });
+    return {
+      buffer: await taoFileHopDong(giaTri),
+      tenFile: tenFileMauHopDong(giaTri.ten_truong),
+    };
   }
 
   /** O3/O4: Quản trị xem hợp đồng 1 trường — đủ giá trị (che STK là việc của giao diện). */

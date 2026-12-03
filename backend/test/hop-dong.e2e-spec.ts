@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import * as ExcelJS from 'exceljs';
+import * as JSZip from 'jszip';
 import { Prisma } from '@prisma/client';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -13,6 +14,7 @@ import {
   xoaDonViTest,
   xoaNguoiDungTest,
 } from './utils/test-data';
+import { soTienBangChu, soViet } from '../src/cong-don-vi/mau-hop-dong';
 
 // Issue #64 / ADR 0015 M5, S4–S6, X4, X5: hợp đồng — nháp Phần 3–4, Nộp kèm điều kiện chặn, bản chụp hồ sơ,
 // khóa danh sách sau khi nộp, Quản trị xem / Mở lại. Các test chạy TUẦN TỰ trên cùng dữ liệu.
@@ -1194,6 +1196,92 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
         ghi_chu_nhan: null,
         diem_hoc_truc_tiep: false,
       });
+    });
+  });
+  describe('Mẫu hợp đồng NLS (.docx điền sẵn)', () => {
+    const urlMau = (dotId: string) => `${urlHd(dotId)}/mau-hop-dong`;
+    const urlMauQt = (dotId: string, donViId: string) =>
+      `${urlHdQt(dotId, donViId)}/mau-hop-dong`;
+    const nhiPhan = (
+      res: request.Response,
+      cb: (e: Error | null, b: Buffer) => void,
+    ) => {
+      const phan: Buffer[] = [];
+      res.on('data', (c: Buffer) => phan.push(c));
+      res.on('end', () => cb(null, Buffer.concat(phan)));
+    };
+    async function vanBan(buf: Buffer) {
+      const zip = await JSZip.loadAsync(buf);
+      const xml = await zip.file('word/document.xml')!.async('string');
+      return { xml, chu: xml.replace(/<[^>]+>/g, '') };
+    }
+
+    beforeAll(async () => {
+      await capNhatDot(dot.dNguong, { chuong_trinh: 'nls' });
+    });
+
+    it('đợt HSG → 404 "chưa có mẫu"', async () => {
+      const res = await http()
+        .get(urlMau(dot.dHsg))
+        .set(auth(token.truongA))
+        .expect(404);
+      expect(res.body.error.message).toContain('Chưa có mẫu hợp đồng');
+    });
+
+    it('phân quyền: 401 không token; Sở → 403; trường gọi đường Quản trị → 403', async () => {
+      await http().get(urlMau(dot.dNguong)).expect(401);
+      await http().get(urlMau(dot.dNguong)).set(auth(token.so)).expect(403);
+      await http()
+        .get(urlMauQt(dot.dNguong, ids.tA))
+        .set(auth(token.truongA))
+        .expect(403);
+      await http().get(urlMau(dot.dChiB)).set(auth(token.truongA)).expect(404);
+    });
+
+    it('trường tải: .docx điền tên trường, đại diện, số liệu, bằng chữ, STK chuyển khoản; không còn ô {{…}}', async () => {
+      const hd = (await getHd('truongA', dot.dNguong).expect(200)).body;
+      const hoSo = await prisma.ho_so_don_vi.findUniqueOrThrow({
+        where: { don_vi_id: ids.tA },
+      });
+      const res = await http()
+        .get(urlMau(dot.dNguong))
+        .set(auth(token.truongA))
+        .buffer(true)
+        .parse(nhiPhan)
+        .expect(200);
+      expect(res.headers['content-type']).toContain(
+        'wordprocessingml.document',
+      );
+      expect(res.headers['content-disposition']).toMatch(
+        /attachment; filename="hop-dong-[a-z0-9-]+\.docx"/,
+      );
+      expect(res.headers['cache-control']).toBe('no-store');
+      const { xml, chu } = await vanBan(res.body as Buffer);
+      expect(xml).not.toContain('{{');
+      expect(chu).toContain(hoSo.ten_truong!);
+      expect(chu).toContain(hoSo.nguoi_dai_dien!);
+      expect(chu).toContain(soViet(hd.tong_suat));
+      if (hd.gia_tri !== null) {
+        expect(chu).toContain(soViet(hd.gia_tri));
+        expect(chu).toContain(soTienBangChu(hd.gia_tri));
+      }
+      if (hd.chuyen_khoan) expect(chu).toContain(hd.chuyen_khoan.stk);
+    });
+
+    it('Quản trị tải đúng trường; trường không có hợp đồng trong đợt → 404', async () => {
+      const res = await http()
+        .get(urlMauQt(dot.dNguong, ids.tA))
+        .set(auth(token.quanTri))
+        .buffer(true)
+        .parse(nhiPhan)
+        .expect(200);
+      const { chu } = await vanBan(res.body as Buffer);
+      expect(chu).toContain('HỢP ĐỒNG BỒI DƯỠNG');
+      expect(chu).toContain('BIÊN BẢN NGHIỆM THU');
+      await http()
+        .get(urlMauQt(dot.dChiB, ids.tA))
+        .set(auth(token.quanTri))
+        .expect(404);
     });
   });
 });

@@ -289,6 +289,19 @@ describe('Màn hợp đồng của trường (/dot/:dotId/hop-dong)', () => {
     expect(screen.queryByRole('button', { name: 'Nộp hợp đồng' })).not.toBeInTheDocument();
   });
 
+  it('đợt NLS → có thẻ "Mẫu hợp đồng" (Xem trước + Tải về)', async () => {
+    const goc = hopDongMau();
+    await moTrang({ ...goc, dot: { ...goc.dot, chuong_trinh: 'nls' } });
+    const the = screen.getByRole('region', { name: 'Mẫu hợp đồng' });
+    expect(within(the).getByRole('button', { name: 'Xem trước' })).toBeInTheDocument();
+    expect(within(the).getByRole('button', { name: 'Tải về (.docx)' })).toBeInTheDocument();
+  });
+
+  it('đợt HSG → không có thẻ "Mẫu hợp đồng"', async () => {
+    await moTrang();
+    expect(screen.queryByRole('region', { name: 'Mẫu hợp đồng' })).not.toBeInTheDocument();
+  });
+
   it('không có hợp đồng cho đợt → báo không tìm thấy', async () => {
     db.nguoiDung.vai_tro = 'truong';
     datToken('token-gia-lap');

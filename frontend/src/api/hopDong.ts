@@ -207,3 +207,11 @@ export function useDanhSachHopDong(dotId: string | null) {
 export function xuatKhtc(dotId: string) {
   return apiFetchBlob(urlXuatKhtc(dotId));
 }
+
+/** Mẫu hợp đồng NLS (.docx) điền sẵn — trường (đơn vị trong token) hoặc Quản trị (1 trường). HSG: 404 chưa có mẫu. */
+export const urlMauHopDongTruong = (dotId: string) => `${urlTruong(dotId)}/mau-hop-dong`;
+export const urlMauHopDongQuanTri = (dotId: string, donViId: string) => `${urlQuanTri(dotId, donViId)}/mau-hop-dong`;
+
+export function taiMauHopDong(url: string) {
+  return apiFetchBlob(url);
+}

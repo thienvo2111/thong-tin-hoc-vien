@@ -7,13 +7,28 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Res,
 } from '@nestjs/common';
+import { Response } from 'express';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
 import { HopDongService } from './hop-dong.service';
 import { LyDoDto } from './dto/danh-sach-tham-gia.dto';
 import { HanRiengDto } from './dto/han-rieng.dto';
+
+const LOAI_DOCX =
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+function guiDocx(res: Response, f: { buffer: Buffer; tenFile: string }) {
+  res
+    .set({
+      'Content-Type': LOAI_DOCX,
+      'Content-Disposition': `attachment; filename="${f.tenFile}"`,
+      'Cache-Control': 'no-store',
+    })
+    .send(f.buffer);
+}
 
 // Issue #64 / ADR 0015 M5, X4, X5: trường xem / lưu nháp Phần 4 (Phần 3 + điểm học khai ở Hồ sơ đơn vị) / Nộp hợp đồng của CHÍNH MÌNH (đơn vị
 // trong token). Sở/Phòng xem trạng thái ở lát sau (#71) — hiện chỉ vai trò truong.
@@ -28,6 +43,16 @@ export class HopDongTruongController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.service.cuaTruong(user, dotId);
+  }
+
+  // Mẫu hợp đồng NLS điền sẵn thông tin trường (.docx) — giao diện vừa xem trước vừa tải về.
+  @Get('mau-hop-dong')
+  async mauHopDong(
+    @Param('dotId', ParseUUIDPipe) dotId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res() res: Response,
+  ) {
+    guiDocx(res, await this.service.mauHopDongTruong(user, dotId));
   }
 
   // Thân thô (không DTO): ValidationPipe toàn cục chỉ whitelist, khóa lạ phải trả 400 —
@@ -64,6 +89,15 @@ export class HopDongQuanTriController {
     @Param('donViId', ParseUUIDPipe) donViId: string,
   ) {
     return this.service.quanTriXem(dotId, donViId);
+  }
+
+  @Get('mau-hop-dong')
+  async mauHopDong(
+    @Param('dotId', ParseUUIDPipe) dotId: string,
+    @Param('donViId', ParseUUIDPipe) donViId: string,
+    @Res() res: Response,
+  ) {
+    guiDocx(res, await this.service.mauHopDong(dotId, donViId));
   }
 
   @Post('mo-lai')
