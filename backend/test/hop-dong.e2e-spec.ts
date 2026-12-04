@@ -14,11 +14,8 @@ import {
   xoaDonViTest,
   xoaNguoiDungTest,
 } from './utils/test-data';
-import {
-  TAI_KHOAN_BEN_A_GOC,
-  soTienBangChu,
-  soViet,
-} from '../src/cong-don-vi/mau-hop-dong';
+import { soTienBangChu, soViet } from '../src/cong-don-vi/mau-hop-dong';
+import { NGAN_HANG_TIEP_NHAN } from '../src/cong-don-vi/ho-so-don-vi.quy-tac';
 
 // Issue #64 / ADR 0015 M5, S4–S6, X4, X5: hợp đồng — nháp Phần 3–4, Nộp kèm điều kiện chặn, bản chụp hồ sơ,
 // khóa danh sách sau khi nộp, Quản trị xem / Mở lại. Các test chạy TUẦN TỰ trên cùng dữ liệu.
@@ -1242,7 +1239,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       await http().get(urlMau(dot.dChiB)).set(auth(token.truongA)).expect(404);
     });
 
-    it('trường tải: .docx điền tên trường, đại diện, số liệu, bằng chữ, tài khoản Bên A giữ như mẫu (Agribank); không còn ô {{…}}', async () => {
+    it('trường tải: .docx điền tên trường, đại diện, số liệu, bằng chữ, STK chuyển khoản; không còn ô {{…}}', async () => {
       const hd = (await getHd('truongA', dot.dNguong).expect(200)).body;
       const hoSo = await prisma.ho_so_don_vi.findUniqueOrThrow({
         where: { don_vi_id: ids.tA },
@@ -1269,8 +1266,12 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
         expect(chu).toContain(soViet(hd.gia_tri));
         expect(chu).toContain(soTienBangChu(hd.gia_tri));
       }
-      expect(chu).toContain(TAI_KHOAN_BEN_A_GOC);
-      expect(chu).not.toContain('HCMUE7654321');
+      // Tài khoản Bên A = STK chuyển khoản HCMUE + mã QHNS tại PVcomBank (không dùng STK Agribank in sẵn).
+      expect(hd.chuyen_khoan).not.toBeNull();
+      expect(chu).toContain(
+        `${hd.chuyen_khoan.stk} tại ${NGAN_HANG_TIEP_NHAN}`,
+      );
+      expect(chu).not.toContain('1606201017670');
       // Biên bản: ngày hợp đồng để trống chờ chốt (mẫu gốc ghi nhầm 28/9/2025).
       expect(chu).toContain('ngày … tháng … năm 2026');
       expect(chu).not.toContain('năm 2025');
