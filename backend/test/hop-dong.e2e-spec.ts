@@ -1271,6 +1271,9 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       }
       expect(chu).toContain(TAI_KHOAN_BEN_A_GOC);
       expect(chu).not.toContain('HCMUE7654321');
+      // Biên bản: ngày hợp đồng để trống chờ chốt (mẫu gốc ghi nhầm 28/9/2025).
+      expect(chu).toContain('ngày … tháng … năm 2026');
+      expect(chu).not.toContain('năm 2025');
     });
 
     it('Quản trị tải đúng trường; trường không có hợp đồng trong đợt → 404', async () => {
