@@ -85,10 +85,6 @@ const DAY_DU: DuLieuMauHopDong = {
   tong_suat: 17,
   don_gia: 1_000_000,
   gia_tri: 17_000_000,
-  chuyen_khoan: {
-    stk: 'HCMUE1234567',
-    ngan_hang: 'Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)',
-  },
 };
 
 describe('giaTriMauHopDong', () => {
@@ -107,8 +103,7 @@ describe('giaTriMauHopDong', () => {
       ma_nguon: '13',
       so_qd: '12/QĐ-THCSBH',
       ngay_qd: '27/09/2026',
-      tai_khoan_ben_a:
-        'HCMUE1234567 tại Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)',
+      tai_khoan_ben_a: TAI_KHOAN_BEN_A_GOC,
       so_luong: '17',
       don_gia: '1.000.000',
       gia_tri: '17.000.000',
@@ -124,7 +119,6 @@ describe('giaTriMauHopDong', () => {
       ngay_qd: null,
       don_gia: null,
       gia_tri: null,
-      chuyen_khoan: null,
     });
     expect(g).toMatchObject({
       ten_truong: 'Trường THCS Bình Hòa (danh mục)',

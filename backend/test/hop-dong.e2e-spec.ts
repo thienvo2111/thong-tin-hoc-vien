@@ -14,7 +14,11 @@ import {
   xoaDonViTest,
   xoaNguoiDungTest,
 } from './utils/test-data';
-import { soTienBangChu, soViet } from '../src/cong-don-vi/mau-hop-dong';
+import {
+  TAI_KHOAN_BEN_A_GOC,
+  soTienBangChu,
+  soViet,
+} from '../src/cong-don-vi/mau-hop-dong';
 
 // Issue #64 / ADR 0015 M5, S4–S6, X4, X5: hợp đồng — nháp Phần 3–4, Nộp kèm điều kiện chặn, bản chụp hồ sơ,
 // khóa danh sách sau khi nộp, Quản trị xem / Mở lại. Các test chạy TUẦN TỰ trên cùng dữ liệu.
@@ -1238,7 +1242,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       await http().get(urlMau(dot.dChiB)).set(auth(token.truongA)).expect(404);
     });
 
-    it('trường tải: .docx điền tên trường, đại diện, số liệu, bằng chữ, STK chuyển khoản; không còn ô {{…}}', async () => {
+    it('trường tải: .docx điền tên trường, đại diện, số liệu, bằng chữ, tài khoản Bên A giữ như mẫu (Agribank); không còn ô {{…}}', async () => {
       const hd = (await getHd('truongA', dot.dNguong).expect(200)).body;
       const hoSo = await prisma.ho_so_don_vi.findUniqueOrThrow({
         where: { don_vi_id: ids.tA },
@@ -1265,7 +1269,8 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
         expect(chu).toContain(soViet(hd.gia_tri));
         expect(chu).toContain(soTienBangChu(hd.gia_tri));
       }
-      if (hd.chuyen_khoan) expect(chu).toContain(hd.chuyen_khoan.stk);
+      expect(chu).toContain(TAI_KHOAN_BEN_A_GOC);
+      expect(chu).not.toContain('HCMUE7654321');
     });
 
     it('Quản trị tải đúng trường; trường không có hợp đồng trong đợt → 404', async () => {

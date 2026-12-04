@@ -4,7 +4,7 @@
 import type { HoSoDonViDuLieu } from './ho-so-don-vi.quy-tac';
 import { slugTenDot } from './sua-dong-danh-sach';
 
-/** Tài khoản Bên A in sẵn trong file gốc — dùng khi trường chưa có mã QHNS (chưa suy ra được STK chuyển khoản). */
+/** Tài khoản Bên A: giữ đúng như file mẫu (user chốt 2026-12-04 — không thay bằng STK chuyển khoản PVcomBank). */
 export const TAI_KHOAN_BEN_A_GOC =
   '1606201017670 tại Ngân hàng Nông nghiệp và Phát triển Nông thôn - chi nhánh An Phú, Thành phố Hồ Chí Minh';
 
@@ -122,8 +122,6 @@ export interface DuLieuMauHopDong {
   tong_suat: number;
   don_gia: number | null;
   gia_tri: number | null;
-  /** STK chuyển khoản cho HCMUE (suy từ mã QHNS) + ngân hàng tiếp nhận; null = chưa suy ra được. */
-  chuyen_khoan: { stk: string; ngan_hang: string } | null;
 }
 
 export type KhoaMau =
@@ -166,9 +164,7 @@ export function giaTriMauHopDong(d: DuLieuMauHopDong): Record<KhoaMau, string> {
     ma_nguon: (hs.ma_nguon ?? '').trim() || '12',
     so_qd: co(d.so_qd) ? d.so_qd.trim() : '…/QĐ-…',
     ngay_qd: d.ngay_qd ? ngayViet(d.ngay_qd) : '…',
-    tai_khoan_ben_a: d.chuyen_khoan
-      ? `${d.chuyen_khoan.stk} tại ${d.chuyen_khoan.ngan_hang}`
-      : TAI_KHOAN_BEN_A_GOC,
+    tai_khoan_ben_a: TAI_KHOAN_BEN_A_GOC,
     so_luong: soViet(d.tong_suat),
     don_gia: d.don_gia === null ? '…' : soViet(d.don_gia),
     gia_tri: coTien ? soViet(d.gia_tri as number) : '…',
