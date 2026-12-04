@@ -127,6 +127,18 @@ describe('Quản trị xem hợp đồng (/quan-tri/hop-dong/:dotId/:donViId)', 
     expect(daGoi).toEqual([]);
     server.events.removeListener('request:start', nghe);
   });
+  it('đợt NLS → có thẻ "Mẫu hợp đồng" (Xem trước + Tải về)', async () => {
+    const goc = hopDongQuanTriMau();
+    await moHopDong({ ...goc, dot: { ...goc.dot, chuong_trinh: 'nls' } });
+    const the = screen.getByRole('region', { name: 'Mẫu hợp đồng' });
+    expect(within(the).getByRole('button', { name: 'Xem trước' })).toBeInTheDocument();
+    expect(within(the).getByRole('button', { name: 'Tải về (.docx)' })).toBeInTheDocument();
+  });
+
+  it('đợt HSG → không có thẻ "Mẫu hợp đồng"', async () => {
+    await moHopDong();
+    expect(screen.queryByRole('region', { name: 'Mẫu hợp đồng' })).not.toBeInTheDocument();
+  });
 });
 
 // Dữ liệu bịa.
