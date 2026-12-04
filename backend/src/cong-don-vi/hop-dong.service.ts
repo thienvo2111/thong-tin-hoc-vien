@@ -485,9 +485,7 @@ export class HopDongService {
       tong_suat: sl.tong_suat,
       don_gia: sl.don_gia,
       gia_tri: sl.gia_tri,
-      chuyen_khoan: sl.chuyen_khoan
-        ? { stk: sl.chuyen_khoan.stk, ngan_hang: sl.chuyen_khoan.ngan_hang }
-        : null,
+      stk_chuyen_khoan: sl.chuyen_khoan?.stk ?? null,
     });
     return {
       buffer: await taoFileHopDong(giaTri),

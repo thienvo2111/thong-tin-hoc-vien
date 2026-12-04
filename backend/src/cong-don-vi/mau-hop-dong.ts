@@ -1,17 +1,13 @@
 // Mẫu hợp đồng NLS (file Word của Phòng KHTC/ĐT): quy tắc thuần (không DB) để điền ô {{khoa}} trong
 // backend/templates/hop-dong-nls.docx — gồm Hợp đồng, Biên bản nghiệm thu – thanh lý, Mẫu 08a.
 // Ô chưa có dữ liệu giữ đúng chỗ trống như file gốc ("…") để Trường ĐHSP điền tay khi ký.
-import {
-  NGAN_HANG_TIEP_NHAN,
-  type HoSoDonViDuLieu,
-} from './ho-so-don-vi.quy-tac';
+import type { HoSoDonViDuLieu } from './ho-so-don-vi.quy-tac';
 import { slugTenDot } from './sua-dong-danh-sach';
 
-/**
- * Tài khoản Bên A khi trường chưa có mã QHNS hợp lệ: chừa chỗ điền tay STK HCMUE+QHNS tại PVcomBank
- * (user chốt 2026-12-04 — không dùng STK Agribank in sẵn trong file mẫu).
- */
-export const TAI_KHOAN_BEN_A_CHUA_CO_QHNS = `HCMUE……… tại ${NGAN_HANG_TIEP_NHAN}`;
+/** Tài khoản Bên A = STK chuyển khoản HCMUE+QHNS "tại Ngân hàng PVcomBank" (cách ghi user chốt 2026-12-04). */
+export function taiKhoanBenA(stk: string | null): string {
+  return `${stk ?? 'HCMUE………'} tại Ngân hàng PVcomBank`;
+}
 
 const SO = [
   'không',
@@ -127,8 +123,8 @@ export interface DuLieuMauHopDong {
   tong_suat: number;
   don_gia: number | null;
   gia_tri: number | null;
-  /** STK chuyển khoản cho HCMUE (suy từ mã QHNS) + ngân hàng tiếp nhận; null = chưa suy ra được. */
-  chuyen_khoan: { stk: string; ngan_hang: string } | null;
+  /** STK chuyển khoản cho HCMUE (suy từ mã QHNS); null = chưa suy ra được → chừa chỗ điền tay. */
+  stk_chuyen_khoan: string | null;
 }
 
 export type KhoaMau =
@@ -171,9 +167,7 @@ export function giaTriMauHopDong(d: DuLieuMauHopDong): Record<KhoaMau, string> {
     ma_nguon: (hs.ma_nguon ?? '').trim() || '12',
     so_qd: co(d.so_qd) ? d.so_qd.trim() : '…/QĐ-…',
     ngay_qd: d.ngay_qd ? ngayViet(d.ngay_qd) : '…',
-    tai_khoan_ben_a: d.chuyen_khoan
-      ? `${d.chuyen_khoan.stk} tại ${d.chuyen_khoan.ngan_hang}`
-      : TAI_KHOAN_BEN_A_CHUA_CO_QHNS,
+    tai_khoan_ben_a: taiKhoanBenA(d.stk_chuyen_khoan),
     so_luong: soViet(d.tong_suat),
     don_gia: d.don_gia === null ? '…' : soViet(d.don_gia),
     gia_tri: coTien ? soViet(d.gia_tri as number) : '…',

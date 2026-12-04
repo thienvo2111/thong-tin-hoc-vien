@@ -1,5 +1,4 @@
 import {
-  TAI_KHOAN_BEN_A_CHUA_CO_QHNS,
   dienXml,
   docSo,
   giaTriMauHopDong,
@@ -85,10 +84,7 @@ const DAY_DU: DuLieuMauHopDong = {
   tong_suat: 17,
   don_gia: 1_000_000,
   gia_tri: 17_000_000,
-  chuyen_khoan: {
-    stk: 'HCMUE1234567',
-    ngan_hang: 'Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)',
-  },
+  stk_chuyen_khoan: 'HCMUE1234567',
 };
 
 describe('giaTriMauHopDong', () => {
@@ -107,8 +103,7 @@ describe('giaTriMauHopDong', () => {
       ma_nguon: '13',
       so_qd: '12/QĐ-THCSBH',
       ngay_qd: '27/09/2026',
-      tai_khoan_ben_a:
-        'HCMUE1234567 tại Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)',
+      tai_khoan_ben_a: 'HCMUE1234567 tại Ngân hàng PVcomBank',
       so_luong: '17',
       don_gia: '1.000.000',
       gia_tri: '17.000.000',
@@ -124,7 +119,7 @@ describe('giaTriMauHopDong', () => {
       ngay_qd: null,
       don_gia: null,
       gia_tri: null,
-      chuyen_khoan: null,
+      stk_chuyen_khoan: null,
     });
     expect(g).toMatchObject({
       ten_truong: 'Trường THCS Bình Hòa (danh mục)',
@@ -138,7 +133,7 @@ describe('giaTriMauHopDong', () => {
       ma_nguon: '12',
       so_qd: '…/QĐ-…',
       ngay_qd: '…',
-      tai_khoan_ben_a: TAI_KHOAN_BEN_A_CHUA_CO_QHNS,
+      tai_khoan_ben_a: 'HCMUE……… tại Ngân hàng PVcomBank',
       so_luong: '17',
       don_gia: '…',
       gia_tri: '…',

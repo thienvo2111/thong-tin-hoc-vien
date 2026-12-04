@@ -15,7 +15,6 @@ import {
   xoaNguoiDungTest,
 } from './utils/test-data';
 import { soTienBangChu, soViet } from '../src/cong-don-vi/mau-hop-dong';
-import { NGAN_HANG_TIEP_NHAN } from '../src/cong-don-vi/ho-so-don-vi.quy-tac';
 
 // Issue #64 / ADR 0015 M5, S4–S6, X4, X5: hợp đồng — nháp Phần 3–4, Nộp kèm điều kiện chặn, bản chụp hồ sơ,
 // khóa danh sách sau khi nộp, Quản trị xem / Mở lại. Các test chạy TUẦN TỰ trên cùng dữ liệu.
@@ -1268,10 +1267,12 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       }
       // Tài khoản Bên A = STK chuyển khoản HCMUE + mã QHNS tại PVcomBank (không dùng STK Agribank in sẵn).
       expect(hd.chuyen_khoan).not.toBeNull();
-      expect(chu).toContain(
-        `${hd.chuyen_khoan.stk} tại ${NGAN_HANG_TIEP_NHAN}`,
-      );
+      expect(chu).toContain(`${hd.chuyen_khoan.stk} tại Ngân hàng PVcomBank`);
       expect(chu).not.toContain('1606201017670');
+      expect(chu).toContain(
+        'Mã ngân hàng hiển thị trên Kho bạc: 01360002 - NHTMCP Đại chúng Việt Nam HSC',
+      );
+      expect(chu).toContain('280 An Dương Vương, phường Chợ Quán');
       // Biên bản: ngày hợp đồng để trống chờ chốt (mẫu gốc ghi nhầm 28/9/2025).
       expect(chu).toContain('ngày … tháng … năm 2026');
       expect(chu).not.toContain('năm 2025');
