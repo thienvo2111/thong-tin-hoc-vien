@@ -50,12 +50,15 @@ describe('soViet / tenTruongTrongCau / tenFileMauHopDong', () => {
     expect(soViet(17)).toBe('17');
   });
 
-  it('thêm "Trường " khi tên chưa có, gộp khoảng trắng', () => {
+  it('thêm "Trường " khi tên chưa có (trừ "Trung tâm …"), gộp khoảng trắng', () => {
     expect(tenTruongTrongCau('THCS  Bình Hòa')).toBe('Trường THCS Bình Hòa');
     expect(tenTruongTrongCau('Trường THCS Bình Hòa')).toBe(
       'Trường THCS Bình Hòa',
     );
     expect(tenTruongTrongCau('trường TH A')).toBe('trường TH A');
+    expect(tenTruongTrongCau('Trung tâm GDNN và GDTX cụm A')).toBe(
+      'Trung tâm GDNN và GDTX cụm A',
+    );
   });
 
   it('tên file ASCII', () => {

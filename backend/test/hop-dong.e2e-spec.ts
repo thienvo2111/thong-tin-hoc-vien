@@ -1273,9 +1273,17 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
         'Mã ngân hàng hiển thị trên Kho bạc: 01360002 - NHTMCP Đại chúng Việt Nam HSC',
       );
       expect(chu).toContain('280 An Dương Vương, phường Chợ Quán');
-      // Biên bản: ngày hợp đồng để trống chờ chốt (mẫu gốc ghi nhầm 28/9/2025).
-      expect(chu).toContain('ngày … tháng … năm 2026');
+      // Số HĐ/biên bản in sẵn gốc 128 (điền tay phần sau dấu chấm); HĐ ngày 12/10/2026, nghiệm thu 07/12/2026.
+      expect(chu).toContain('Số: 128.……/HĐ-ĐHSP');
+      expect(chu).toContain('Số: 128.……/NT-ĐHSP');
+      expect(chu).toContain(
+        'Căn cứ hợp đồng bồi dưỡng số 128.……/HĐ-ĐHSP ngày 12 tháng 10 năm 2026',
+      );
+      expect(chu).toContain(
+        'Căn cứ Biên bản nghiệm thu và thanh lý hợp đồng số 128.……/NT-ĐHSP ngày 07 tháng 12 năm 2026',
+      );
       expect(chu).not.toContain('năm 2025');
+      expect(chu).not.toContain('ngày … tháng …');
     });
 
     it('Quản trị tải đúng trường; trường không có hợp đồng trong đợt → 404', async () => {

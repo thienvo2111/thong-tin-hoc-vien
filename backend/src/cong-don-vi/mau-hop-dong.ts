@@ -82,10 +82,10 @@ export function soViet(n: number): string {
   return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(n);
 }
 
-/** Tên trường đặt trong câu: thêm "Trường " nếu hồ sơ chỉ ghi "THCS …". */
+/** Tên trường đặt trong câu: thêm "Trường " nếu hồ sơ chỉ ghi "THCS …"; "Trung tâm …" giữ nguyên. */
 export function tenTruongTrongCau(ten: string): string {
   const t = ten.trim().replace(/\s+/g, ' ');
-  return /^trường\s/i.test(t) ? t : `Trường ${t}`;
+  return /^(trường|trung tâm)\s/i.test(t) ? t : `Trường ${t}`;
 }
 
 /** 'YYYY-MM-DD' → 'DD/MM/YYYY'. */
