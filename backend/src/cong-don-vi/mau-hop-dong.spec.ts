@@ -285,6 +285,14 @@ describe('6 file mẫu trong backend/templates', () => {
     },
   );
 
+  it.each(MAU)('%s: căn cứ Bộ luật Dân sự 91/2015/QH13', async (mau) => {
+    const t = chu(await docXml(mau));
+    expect(t).toContain(
+      'Căn cứ Bộ luật Dân sự số 91/2015/QH13 ngày 24/11/2015 của Quốc hội;',
+    );
+    expect(t).not.toContain('QH11');
+  });
+
   it.each(MAU)(
     '%s: mẫu dưới 50 triệu không có QĐ chỉ định và Mẫu 08a',
     async (mau) => {
