@@ -1225,6 +1225,20 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       await capNhatDot(dot.dNguong, { chuong_trinh: 'nls' });
     });
 
+    /** Số HĐ tự động = vị trí (từ 1, 2 chữ số) của trường trong danh sách hợp đồng của đợt ở màn Quản trị. */
+    async function sttTheoDanhSachQt(dotId: string, donViId: string) {
+      const res = await http()
+        .get(urlQt(dotId, 'hop-dong'))
+        .set(auth(token.quanTri))
+        .expect(200);
+      const thuTu = res.body.items.map(
+        (x: { don_vi: { id: string } }) => x.don_vi.id,
+      );
+      const i = thuTu.indexOf(donViId);
+      expect(i).toBeGreaterThanOrEqual(0);
+      return String(i + 1).padStart(2, '0');
+    }
+
     it('đợt HSG: mẫu HSG gốc 127; có người 0,5 suất → bảng thêm dòng 40 tiết với nửa đơn giá', async () => {
       const hd = (await getHd('truongA', dot.dHsg).expect(200)).body;
       const res = await http()
@@ -1236,8 +1250,10 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       const { xml, chu } = await vanBan(res.body as Buffer);
       expect(xml).not.toContain('{{');
       expect(chu).toContain('học sinh giỏi cấp trung học cơ sở');
-      expect(chu).toContain('Số: 127.……/HĐ-ĐHSP');
-      expect(chu).toContain('Số: 127.……/NT-ĐHSP');
+      const so = `127.${await sttTheoDanhSachQt(dot.dHsg, ids.tA)}`;
+      expect(chu).toContain(`Số: ${so}/HĐ-ĐHSP`);
+      expect(chu).toContain(`Số: ${so}/NT-ĐHSP`);
+      expect(chu).not.toContain('127.……');
       expect(chu).toContain('ngày 08 tháng 12 năm 2026');
       expect(chu).not.toContain('04 tháng 12');
       expect(chu).not.toContain('Hạng mục: Bồi dưỡng phát triển năng lực số');
@@ -1301,17 +1317,22 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       expect(chu).toContain('Mã Citad:01360002;');
       expect(chu).toContain('280 An Dương Vương, phường Chợ Quán');
       // Số HĐ/biên bản in sẵn gốc 128 (điền tay phần sau dấu chấm); HĐ ngày 12/10/2026, nghiệm thu 07/12/2026.
-      expect(chu).toContain('Số: 128.……/HĐ-ĐHSP');
-      expect(chu).toContain('Số: 128.……/NT-ĐHSP');
+      const so = `128.${await sttTheoDanhSachQt(dot.dNguong, ids.tA)}`;
+      expect(chu).toContain(`Số: ${so}/HĐ-ĐHSP`);
+      expect(chu).toContain(`Số: ${so}/NT-ĐHSP`);
       expect(chu).toContain(
-        'Căn cứ hợp đồng bồi dưỡng số 128.……/HĐ-ĐHSP ngày 12 tháng 10 năm 2026',
+        `Căn cứ hợp đồng bồi dưỡng số ${so}/HĐ-ĐHSP ngày 12 tháng 10 năm 2026`,
       );
+      expect(chu).toContain(
+        `Hợp đồng số ${so}/HĐ-ĐHSP ký ngày 12 tháng 10 năm 2026`,
+      );
+      expect(chu).not.toContain('……/HĐ');
       expect(chu).not.toContain('(40 tiết)');
       // Mẫu KHTC 2026-12-08: mọi giá trị đều có Mẫu 08a, không căn cứ QĐ chỉ định.
       expect(chu).toContain('Mẫu số 08a');
       expect(chu).not.toContain('Quyết định số');
       expect(chu).toContain(
-        'hợp đồng số 128.……/NT-ĐHSP ngày 07 tháng 12 năm 2026',
+        `hợp đồng số ${so}/NT-ĐHSP ngày 07 tháng 12 năm 2026`,
       );
       expect(chu).not.toContain('BBNT');
       expect(chu).not.toContain('năm 2025');
@@ -1327,6 +1348,22 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
         .expect(200);
       const { chu } = await vanBan(res.body as Buffer);
       expect(chu).toContain('Hạng mục: Bồi dưỡng phát triển năng lực số');
+      // Mỗi trường 1 số riêng theo danh sách (đợt HSG có cả A và B): B khác A.
+      const resB = await http()
+        .get(urlMauQt(dot.dHsg, ids.tB))
+        .set(auth(token.quanTri))
+        .buffer(true)
+        .parse(nhiPhan)
+        .expect(200);
+      const soA = await sttTheoDanhSachQt(dot.dHsg, ids.tA);
+      const soB = await sttTheoDanhSachQt(dot.dHsg, ids.tB);
+      expect(soB).not.toBe(soA);
+      expect((await vanBan(resB.body as Buffer)).chu).toContain(
+        `Số: 127.${soB}/HĐ-ĐHSP`,
+      );
+      expect(chu).toContain(
+        `Số: 128.${await sttTheoDanhSachQt(dot.dNguong, ids.tA)}/HĐ-ĐHSP`,
+      );
       expect(chu).toContain('BIÊN BẢN NGHIỆM THU');
       await http()
         .get(urlMauQt(dot.dChiB, ids.tA))

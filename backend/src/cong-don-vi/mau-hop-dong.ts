@@ -23,6 +23,23 @@ export function chonMauHopDong(d: {
   return soNguoiNuaSuat(d.so_nguoi, d.tong_suat) > 0 ? 'hsg-le' : 'hsg';
 }
 
+/**
+ * Số thứ tự hợp đồng của trường trong đợt (từ 1): theo đúng thứ tự danh sách trường của đợt ở màn Quản trị (tên
+ * đơn vị tiếng Việt, rồi id). Số HĐ = "<gốc>.<stt 2 chữ số>" (NLS 128.01, HSG 127.01). Trường mới thêm vào đợt
+ * có tên đứng trước sẽ đẩy số các trường sau lên 1 — in hợp đồng sau khi chốt danh sách trường.
+ */
+export function sttHopDong(
+  ds: readonly { id: string; ten: string }[],
+  donViId: string,
+): number | null {
+  const i = [...ds]
+    .sort(
+      (a, b) => a.ten.localeCompare(b.ten, 'vi') || a.id.localeCompare(b.id),
+    )
+    .findIndex((x) => x.id === donViId);
+  return i < 0 ? null : i + 1;
+}
+
 /** Chức vụ người đại diện Bên B: Trung tâm → Giám đốc, Trường → Hiệu trưởng (theo tên đơn vị trong câu). */
 export function chucVuDaiDien(tenTrongCau: string): string {
   return /^trung tâm\s/i.test(tenTrongCau) ? 'Giám đốc' : 'Hiệu trưởng';
@@ -134,6 +151,8 @@ export interface DuLieuMauHopDong {
   tong_suat: number;
   don_gia: number | null;
   gia_tri: number | null;
+  /** Số thứ tự hợp đồng trong đợt (sttHopDong); null → chừa chỗ điền tay. */
+  stt: number | null;
   /** STK chuyển khoản cho HCMUE (suy từ mã QHNS); null = chưa suy ra được → chừa chỗ điền tay. */
   stk_chuyen_khoan: string | null;
 }
@@ -151,6 +170,7 @@ export type KhoaMau =
   | 'ma_so_thue'
   | 'ma_nguon'
   | 'stk_ben_a'
+  | 'stt_hop_dong'
   | 'so_luong'
   | 'don_gia'
   | 'thanh_tien'
@@ -195,6 +215,7 @@ export function giaTriMauHopDong(
     ma_nguon: (hs.ma_nguon ?? '').trim() || '12',
     // Bên A: STK chuyển khoản HCMUE+QHNS; chữ "tại Ngân hàng TMCP Đại Chúng Việt Nam" nằm sẵn trong mẫu.
     stk_ben_a: d.stk_chuyen_khoan ?? 'HCMUE………',
+    stt_hop_dong: d.stt === null ? '……' : String(d.stt).padStart(2, '0'),
     so_luong: soViet(sl),
     don_gia: d.don_gia === null ? '…' : soViet(d.don_gia),
     thanh_tien: tien(sl),

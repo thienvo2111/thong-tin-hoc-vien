@@ -10,6 +10,7 @@ import {
   soNguoiNuaSuat,
   soTienBangChu,
   soViet,
+  sttHopDong,
   tenFileMauHopDong,
   tenTruongTrongCau,
   type DuLieuMauHopDong,
@@ -94,6 +95,7 @@ const DAY_DU: DuLieuMauHopDong = {
   don_gia: 1_000_000,
   gia_tri: 17_000_000,
   stk_chuyen_khoan: 'HCMUE1234567',
+  stt: 5,
 };
 
 describe('giaTriMauHopDong', () => {
@@ -112,6 +114,7 @@ describe('giaTriMauHopDong', () => {
       ma_so_thue: '1600000000',
       ma_nguon: '13',
       stk_ben_a: 'HCMUE1234567',
+      stt_hop_dong: '05',
       so_luong: '17',
       don_gia: '1.000.000',
       thanh_tien: '17.000.000',
@@ -130,8 +133,10 @@ describe('giaTriMauHopDong', () => {
       don_gia: null,
       gia_tri: null,
       stk_chuyen_khoan: null,
+      stt: null,
     });
     expect(g).toMatchObject({
+      stt_hop_dong: '……',
       ten_truong: 'Trường THCS Bình Hòa (danh mục)',
       nguoi_ky: '…',
       sdt_dai_dien: '',
@@ -169,6 +174,35 @@ describe('giaTriMauHopDong', () => {
       },
     });
     expect(chiStk.tai_khoan).toBe('9527000000');
+  });
+});
+
+describe('sttHopDong (số hợp đồng tự động theo danh sách trường)', () => {
+  const ds = [
+    { id: 'c', ten: 'Trường THCS Đông Hòa' },
+    { id: 'a', ten: 'Trung tâm GDNN và GDTX cụm A' },
+    { id: 'b', ten: 'Trường THCS Bình Hòa' },
+    { id: 'e', ten: 'Trường THCS An Hòa' },
+    { id: 'd', ten: 'Trường THCS An Hòa' },
+  ];
+
+  it('đánh từ 1 theo tên tiếng Việt ("Trung tâm" trước "Trường" vì u < ư; Đ sau D), trùng tên theo id', () => {
+    const thuTu = ['a', 'd', 'e', 'b', 'c'];
+    thuTu.forEach((id, i) => expect(sttHopDong(ds, id)).toBe(i + 1));
+  });
+
+  it('không có trong đợt → null; đợt 1 trường → 1', () => {
+    expect(sttHopDong(ds, 'x')).toBeNull();
+    expect(sttHopDong([], 'x')).toBeNull();
+    expect(sttHopDong([{ id: 'x', ten: 'A' }], 'x')).toBe(1);
+  });
+
+  it('ô stt_hop_dong: 2 chữ số, ≥ 100 giữ nguyên', () => {
+    const o = (stt: number) =>
+      giaTriMauHopDong({ ...DAY_DU, stt }).stt_hop_dong;
+    expect(o(1)).toBe('01');
+    expect(o(12)).toBe('12');
+    expect(o(123)).toBe('123');
   });
 });
 
@@ -288,13 +322,13 @@ describe('3 file mẫu trong backend/templates', () => {
     '%s: số HĐ/nghiệm thu in sẵn gốc %s, ngày ký 12/10, nghiệm thu %s ngày %s/12',
     async (mau, goc, nt, ngayNt) => {
       const t = chu(await docXml(mau));
-      expect(t).toContain(`Số: ${goc}.……/HĐ-ĐHSP`);
-      expect(t).toContain(`Số: ${goc}.……/${nt}-ĐHSP`);
+      expect(t).toContain(`Số: ${goc}.{{stt_hop_dong}}/HĐ-ĐHSP`);
+      expect(t).toContain(`Số: ${goc}.{{stt_hop_dong}}/${nt}-ĐHSP`);
       expect(t).toContain(
-        `hợp đồng số ${goc}.……/${nt}-ĐHSP ngày ${ngayNt} tháng 12 năm 2026`,
+        `hợp đồng số ${goc}.{{stt_hop_dong}}/${nt}-ĐHSP ngày ${ngayNt} tháng 12 năm 2026`,
       );
       expect(t).toContain(
-        `Hợp đồng số ${goc}.……/HĐ-ĐHSP ký ngày 12 tháng 10 năm 2026`,
+        `Hợp đồng số ${goc}.{{stt_hop_dong}}/HĐ-ĐHSP ký ngày 12 tháng 10 năm 2026`,
       );
     },
   );

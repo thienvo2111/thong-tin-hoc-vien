@@ -58,6 +58,7 @@ import {
 import {
   chonMauHopDong,
   giaTriMauHopDong,
+  sttHopDong,
   tenFileMauHopDong,
 } from './mau-hop-dong';
 import { taoFileHopDong } from './mau-hop-dong.docx';
@@ -474,9 +475,19 @@ export class HopDongService {
     dotId: string,
     donViId: string,
   ): Promise<{ buffer: Buffer; tenFile: string }> {
-    const nc = await this.taiNguCanh(this.prisma, dotId, donViId);
+    const [nc, cacTruong] = await Promise.all([
+      this.taiNguCanh(this.prisma, dotId, donViId),
+      this.prisma.hop_dong_boi_duong.findMany({
+        where: { dot_trien_khai_id: dotId },
+        select: { don_vi: { select: { id: true, ten_don_vi: true } } },
+      }),
+    ]);
     const h = nc.hopDong;
     const sl = soLieu(nc);
+    const stt = sttHopDong(
+      cacTruong.map((x) => ({ id: x.don_vi.id, ten: x.don_vi.ten_don_vi })),
+      donViId,
+    );
     const mau = chonMauHopDong({
       chuong_trinh: h.dot_trien_khai.chuong_trinh,
       so_nguoi: sl.so_nguoi,
@@ -491,6 +502,7 @@ export class HopDongService {
         don_gia: sl.don_gia,
         gia_tri: sl.gia_tri,
         stk_chuyen_khoan: sl.chuyen_khoan?.stk ?? null,
+        stt,
       },
       mau.endsWith('-le'),
     );
