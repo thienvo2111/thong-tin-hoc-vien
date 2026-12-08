@@ -1,30 +1,32 @@
-// Đọc file mẫu Word (backend/templates/hop-dong-nls.docx, chạy từ thư mục backend như storage/) và điền ô {{khoa}}.
+// Đọc file mẫu Word (backend/templates/hop-dong-<mau>.docx, chạy từ thư mục backend như storage/) và điền ô {{khoa}}.
 import { readFile } from 'fs/promises';
 import * as path from 'path';
 import * as JSZip from 'jszip';
-import { dienXml } from './mau-hop-dong';
+import { dienXml, type MauHopDong } from './mau-hop-dong';
 
-export const DUONG_DAN_MAU_NLS = path.resolve(
-  process.cwd(),
-  'templates',
-  'hop-dong-nls.docx',
-);
+export const duongDanMau = (mau: MauHopDong) =>
+  path.resolve(process.cwd(), 'templates', `hop-dong-${mau}.docx`);
 
-let mau: Promise<Buffer> | null = null;
+const daDoc = new Map<MauHopDong, Promise<Buffer>>();
 
-/** Mẫu đọc 1 lần rồi giữ trong bộ nhớ (~50 KB); đọc lỗi thì lần sau thử lại. */
-function docMau(): Promise<Buffer> {
-  mau ??= readFile(DUONG_DAN_MAU_NLS).catch((e: unknown) => {
-    mau = null;
-    throw e;
-  });
-  return mau;
+/** Mỗi mẫu đọc 1 lần rồi giữ trong bộ nhớ (~50 KB/mẫu); đọc lỗi thì lần sau thử lại. */
+function docMau(mau: MauHopDong): Promise<Buffer> {
+  let p = daDoc.get(mau);
+  if (!p) {
+    p = readFile(duongDanMau(mau)).catch((e: unknown) => {
+      daDoc.delete(mau);
+      throw e;
+    });
+    daDoc.set(mau, p);
+  }
+  return p;
 }
 
 export async function taoFileHopDong(
+  mau: MauHopDong,
   giaTri: Record<string, string>,
 ): Promise<Buffer> {
-  const zip = await JSZip.loadAsync(await docMau());
+  const zip = await JSZip.loadAsync(await docMau(mau));
   const tep = zip.file('word/document.xml');
   if (!tep) throw new Error('Mẫu hợp đồng thiếu word/document.xml');
   // createFolders: false — không sinh mục 'word/' riêng trong ZIP (Word Online/SharePoint có lúc từ chối file có mục thư mục).

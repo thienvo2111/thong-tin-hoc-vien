@@ -135,9 +135,10 @@ describe('Quản trị xem hợp đồng (/quan-tri/hop-dong/:dotId/:donViId)', 
     expect(within(the).getByRole('button', { name: 'Tải về (.docx)' })).toBeInTheDocument();
   });
 
-  it('đợt HSG → không có thẻ "Mẫu hợp đồng"', async () => {
+  it('đợt HSG → cũng có thẻ "Mẫu hợp đồng" (mẫu HSG)', async () => {
     await moHopDong();
-    expect(screen.queryByRole('region', { name: 'Mẫu hợp đồng' })).not.toBeInTheDocument();
+    const the = screen.getByRole('region', { name: 'Mẫu hợp đồng' });
+    expect(within(the).getByRole('button', { name: 'Tải về (.docx)' })).toBeInTheDocument();
   });
 });
 

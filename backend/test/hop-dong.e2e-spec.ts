@@ -1198,7 +1198,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       });
     });
   });
-  describe('Mẫu hợp đồng NLS (.docx điền sẵn)', () => {
+  describe('Mẫu hợp đồng NLS/HSG (.docx điền sẵn)', () => {
     const urlMau = (dotId: string) => `${urlHd(dotId)}/mau-hop-dong`;
     const urlMauQt = (dotId: string, donViId: string) =>
       `${urlHdQt(dotId, donViId)}/mau-hop-dong`;
@@ -1220,12 +1220,28 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       await capNhatDot(dot.dNguong, { chuong_trinh: 'nls' });
     });
 
-    it('đợt HSG → 404 "chưa có mẫu"', async () => {
+    it('đợt HSG: mẫu HSG gốc 127; có người 0,5 suất → bảng thêm dòng 40 tiết với nửa đơn giá', async () => {
+      const hd = (await getHd('truongA', dot.dHsg).expect(200)).body;
       const res = await http()
         .get(urlMau(dot.dHsg))
         .set(auth(token.truongA))
-        .expect(404);
-      expect(res.body.error.message).toContain('Chưa có mẫu hợp đồng');
+        .buffer(true)
+        .parse(nhiPhan)
+        .expect(200);
+      const { xml, chu } = await vanBan(res.body as Buffer);
+      expect(xml).not.toContain('{{');
+      expect(chu).toContain('học sinh giỏi cấp trung học cơ sở');
+      expect(chu).toContain('Số: 127.……/HĐ-ĐHSP');
+      expect(chu).toContain('Số: 127.……/BBNT-ĐHSP');
+      expect(chu).not.toContain('năng lực số');
+      const nua = Math.round(2 * (hd.so_nguoi - hd.tong_suat));
+      expect(nua).toBeGreaterThan(0);
+      expect(chu).toContain('(40 tiết)');
+      if (hd.don_gia !== null) expect(chu).toContain(soViet(hd.don_gia / 2));
+      if (hd.gia_tri !== null) {
+        expect(chu).toContain(soViet(hd.gia_tri));
+        expect(chu.includes('Mẫu số 08a')).toBe(hd.gia_tri >= 50_000_000);
+      }
     });
 
     it('phân quyền: 401 không token; Sở → 403; trường gọi đường Quản trị → 403', async () => {
@@ -1275,13 +1291,15 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       expect(chu).toContain('280 An Dương Vương, phường Chợ Quán');
       // Số HĐ/biên bản in sẵn gốc 128 (điền tay phần sau dấu chấm); HĐ ngày 12/10/2026, nghiệm thu 07/12/2026.
       expect(chu).toContain('Số: 128.……/HĐ-ĐHSP');
-      expect(chu).toContain('Số: 128.……/NT-ĐHSP');
+      expect(chu).toContain('Số: 128.……/BBNT-ĐHSP');
       expect(chu).toContain(
         'Căn cứ hợp đồng bồi dưỡng số 128.……/HĐ-ĐHSP ngày 12 tháng 10 năm 2026',
       );
-      expect(chu).toContain(
-        'Căn cứ Biên bản nghiệm thu và thanh lý hợp đồng số 128.……/NT-ĐHSP ngày 07 tháng 12 năm 2026',
-      );
+      expect(chu).not.toContain('(40 tiết)');
+      // < 50 triệu: mẫu rút gọn (không căn cứ QĐ chỉ định, không Mẫu 08a); ≥ 50 triệu: đủ.
+      const tren = hd.gia_tri !== null && hd.gia_tri >= 50_000_000;
+      expect(chu.includes('Mẫu số 08a')).toBe(tren);
+      expect(chu.includes('Căn cứ Quyết định số')).toBe(tren);
       expect(chu).not.toContain('năm 2025');
       expect(chu).not.toContain('ngày … tháng …');
     });

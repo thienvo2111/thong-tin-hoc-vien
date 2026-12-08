@@ -125,9 +125,7 @@ function NoiDung({ dotId, donViId, data }: { dotId: string; donViId: string; dat
 
           <SoLieuHopDong data={data} />
           <ThongTinPhan4 data={data} />
-          {data.dot.chuong_trinh === 'nls' && (
-            <MauHopDong url={urlMauHopDongQuanTri(dotId, donViId)} tenGoiY={data.don_vi.ten} />
-          )}
+          <MauHopDong url={urlMauHopDongQuanTri(dotId, donViId)} tenGoiY={data.don_vi.ten} />
         </Stack>
 
         <Stack gap="md">

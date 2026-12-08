@@ -139,9 +139,7 @@ function NoiDung({ dotId, data }: { dotId: string; data: HopDongPhanHoi }) {
 
       <SoLieuHopDong data={data} />
       <HoSoVaChuyenKhoan data={data} />
-      {HIEN_MAU_HOP_DONG_CHO_TRUONG && data.dot.chuong_trinh === 'nls' && (
-        <MauHopDong url={urlMauHopDongTruong(dotId)} tenGoiY={data.dot.ten} />
-      )}
+      {HIEN_MAU_HOP_DONG_CHO_TRUONG && <MauHopDong url={urlMauHopDongTruong(dotId)} tenGoiY={data.dot.ten} />}
 
       {daNop || hetHan ? (
         <ThongTinPhan4 data={data} />

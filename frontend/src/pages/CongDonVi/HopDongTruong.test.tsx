@@ -295,7 +295,7 @@ describe('Màn hợp đồng của trường (/dot/:dotId/hop-dong)', () => {
     expect(screen.queryByRole('region', { name: 'Mẫu hợp đồng' })).not.toBeInTheDocument();
   });
 
-  it('đợt HSG → không có thẻ "Mẫu hợp đồng"', async () => {
+  it('đợt HSG → tạm thời trường cũng CHƯA thấy thẻ "Mẫu hợp đồng"', async () => {
     await moTrang();
     expect(screen.queryByRole('region', { name: 'Mẫu hợp đồng' })).not.toBeInTheDocument();
   });

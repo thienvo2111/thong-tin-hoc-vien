@@ -1,8 +1,43 @@
-// Mẫu hợp đồng NLS (file Word của Phòng KHTC/ĐT): quy tắc thuần (không DB) để điền ô {{khoa}} trong
-// backend/templates/hop-dong-nls.docx — gồm Hợp đồng, Biên bản nghiệm thu – thanh lý, Mẫu 08a.
+// Mẫu hợp đồng NLS/HSG (file Word của Phòng KHTC/ĐT): quy tắc thuần (không DB) để chọn mẫu và điền ô {{khoa}}
+// trong backend/templates/hop-dong-<mau>.docx — Hợp đồng, Biên bản nghiệm thu – thanh lý (+ Mẫu 08a khi ≥ 50 triệu).
 // Ô chưa có dữ liệu giữ đúng chỗ trống như file gốc ("…") để Trường ĐHSP điền tay khi ký.
 import type { HoSoDonViDuLieu } from './ho-so-don-vi.quy-tac';
 import { slugTenDot } from './sua-dong-danh-sach';
+import { giaTriTamTinh } from './quy-tac-hop-dong';
+
+/** Dưới ngưỡng này dùng mẫu rút gọn: không căn cứ QĐ chỉ định, không Mẫu 08a (user chốt 2026-12-08). */
+export const NGUONG_MAU_DUOI = 50_000_000;
+
+export type MauHopDong =
+  | 'nls-tren'
+  | 'nls-duoi'
+  | 'hsg-tren'
+  | 'hsg-duoi'
+  | 'hsg-tren-le'
+  | 'hsg-duoi-le';
+
+/** Số người 0,5 suất (HSG chỉ học 1 giai đoạn, 40 tiết) suy từ số người + tổng suất (suất 1 hoặc 0,5). */
+export function soNguoiNuaSuat(soNguoi: number, tongSuat: number): number {
+  return Math.round(2 * (soNguoi - tongSuat));
+}
+
+/**
+ * Chọn mẫu: chương trình × giá trị (< 50 triệu → "duoi"; chưa có giá trị → "tren") × HSG có người 0,5 suất
+ * (→ "le": bảng kinh phí 2 dòng 80 tiết / 40 tiết).
+ */
+export function chonMauHopDong(d: {
+  chuong_trinh: 'nls' | 'hsg';
+  so_nguoi: number;
+  tong_suat: number;
+  gia_tri: number | null;
+}): MauHopDong {
+  const muc =
+    d.gia_tri !== null && d.gia_tri < NGUONG_MAU_DUOI ? 'duoi' : 'tren';
+  if (d.chuong_trinh === 'nls') return `nls-${muc}`;
+  return soNguoiNuaSuat(d.so_nguoi, d.tong_suat) > 0
+    ? `hsg-${muc}-le`
+    : `hsg-${muc}`;
+}
 
 /** Tài khoản Bên A = STK chuyển khoản HCMUE+QHNS "tại Ngân hàng PVcomBank" (cách ghi user chốt 2026-12-04). */
 export function taiKhoanBenA(stk: string | null): string {
@@ -120,6 +155,7 @@ export interface DuLieuMauHopDong {
   so_qd: string | null;
   /** 'YYYY-MM-DD' */
   ngay_qd: string | null;
+  so_nguoi: number;
   tong_suat: number;
   don_gia: number | null;
   gia_tri: number | null;
@@ -130,7 +166,6 @@ export interface DuLieuMauHopDong {
 export type KhoaMau =
   | 'ten_truong'
   | 'TEN_TRUONG'
-  | 'nguoi_dai_dien'
   | 'nguoi_ky'
   | 'sdt_dai_dien'
   | 'dia_chi'
@@ -143,21 +178,36 @@ export type KhoaMau =
   | 'tai_khoan_ben_a'
   | 'so_luong'
   | 'don_gia'
+  | 'thanh_tien'
+  | 'so_luong_le'
+  | 'don_gia_le'
+  | 'thanh_tien_le'
   | 'gia_tri'
   | 'bang_chu';
 
-/** Giá trị cho từng ô của mẫu. Thiếu dữ liệu → giữ chỗ trống như file gốc. */
-export function giaTriMauHopDong(d: DuLieuMauHopDong): Record<KhoaMau, string> {
+/**
+ * Giá trị cho từng ô của mẫu. Thiếu dữ liệu → giữ chỗ trống như file gốc. Bảng kinh phí: dòng 1 = người 1 suất
+ * (cả 2 giai đoạn), dòng "_le" = người 0,5 suất với nửa đơn giá — chỉ mẫu "le" dùng; mẫu khác dòng 1 = tổng suất.
+ */
+export function giaTriMauHopDong(
+  d: DuLieuMauHopDong,
+  le = false,
+): Record<KhoaMau, string> {
   const hs = d.ho_so ?? {};
   const ten = tenTruongTrongCau(
     co(hs.ten_truong) ? hs.ten_truong : d.ten_don_vi,
   );
   const daiDien = co(hs.nguoi_dai_dien) ? hs.nguoi_dai_dien.trim() : '…';
   const coTien = d.gia_tri !== null;
+  const nua = le ? soNguoiNuaSuat(d.so_nguoi, d.tong_suat) : 0;
+  const sl = le ? d.so_nguoi - nua : d.tong_suat;
+  const tien = (suat: number) => {
+    const v = giaTriTamTinh(suat, d.don_gia);
+    return v === null ? '…' : soViet(v);
+  };
   return {
     ten_truong: ten,
     TEN_TRUONG: ten.toLocaleUpperCase('vi-VN'),
-    nguoi_dai_dien: daiDien,
     nguoi_ky: daiDien,
     sdt_dai_dien: (hs.sdt_dai_dien ?? '').trim(),
     dia_chi: (hs.dia_chi ?? '').trim(),
@@ -168,8 +218,12 @@ export function giaTriMauHopDong(d: DuLieuMauHopDong): Record<KhoaMau, string> {
     so_qd: co(d.so_qd) ? d.so_qd.trim() : '…/QĐ-…',
     ngay_qd: d.ngay_qd ? ngayViet(d.ngay_qd) : '…',
     tai_khoan_ben_a: taiKhoanBenA(d.stk_chuyen_khoan),
-    so_luong: soViet(d.tong_suat),
+    so_luong: soViet(sl),
     don_gia: d.don_gia === null ? '…' : soViet(d.don_gia),
+    thanh_tien: tien(sl),
+    so_luong_le: soViet(nua),
+    don_gia_le: d.don_gia === null ? '…' : soViet(d.don_gia / 2),
+    thanh_tien_le: tien(nua / 2),
     gia_tri: coTien ? soViet(d.gia_tri as number) : '…',
     bang_chu: coTien ? soTienBangChu(d.gia_tri as number) : '…',
   };

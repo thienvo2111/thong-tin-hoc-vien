@@ -1,12 +1,19 @@
+import { readFileSync } from 'fs';
+import * as path from 'path';
+import * as JSZip from 'jszip';
 import {
+  NGUONG_MAU_DUOI,
+  chonMauHopDong,
   dienXml,
   docSo,
   giaTriMauHopDong,
+  soNguoiNuaSuat,
   soTienBangChu,
   soViet,
   tenFileMauHopDong,
   tenTruongTrongCau,
   type DuLieuMauHopDong,
+  type MauHopDong,
 } from './mau-hop-dong';
 
 describe('docSo / soTienBangChu', () => {
@@ -84,6 +91,7 @@ const DAY_DU: DuLieuMauHopDong = {
   },
   so_qd: '12/QĐ-THCSBH',
   ngay_qd: '2026-09-27',
+  so_nguoi: 17,
   tong_suat: 17,
   don_gia: 1_000_000,
   gia_tri: 17_000_000,
@@ -95,7 +103,6 @@ describe('giaTriMauHopDong', () => {
     expect(giaTriMauHopDong(DAY_DU)).toEqual({
       ten_truong: 'Trường THCS Bình Hòa',
       TEN_TRUONG: 'TRƯỜNG THCS BÌNH HÒA',
-      nguoi_dai_dien: 'Nguyễn Văn A',
       nguoi_ky: 'Nguyễn Văn A',
       sdt_dai_dien: '0900000000',
       dia_chi: 'Ấp 1, xã Bình Hòa, An Giang',
@@ -109,6 +116,10 @@ describe('giaTriMauHopDong', () => {
       tai_khoan_ben_a: 'HCMUE1234567 tại Ngân hàng PVcomBank',
       so_luong: '17',
       don_gia: '1.000.000',
+      thanh_tien: '17.000.000',
+      so_luong_le: '0',
+      don_gia_le: '500.000',
+      thanh_tien_le: '0',
       gia_tri: '17.000.000',
       bang_chu: 'Mười bảy triệu đồng chẵn',
     });
@@ -126,7 +137,6 @@ describe('giaTriMauHopDong', () => {
     });
     expect(g).toMatchObject({
       ten_truong: 'Trường THCS Bình Hòa (danh mục)',
-      nguoi_dai_dien: '…',
       nguoi_ky: '…',
       sdt_dai_dien: '',
       dia_chi: '',
@@ -139,6 +149,9 @@ describe('giaTriMauHopDong', () => {
       tai_khoan_ben_a: 'HCMUE……… tại Ngân hàng PVcomBank',
       so_luong: '17',
       don_gia: '…',
+      thanh_tien: '…',
+      don_gia_le: '…',
+      thanh_tien_le: '…',
       gia_tri: '…',
       bang_chu: '…',
     });
@@ -163,6 +176,132 @@ describe('giaTriMauHopDong', () => {
     });
     expect(chiStk.tai_khoan).toBe('9527000000');
   });
+});
+
+describe('chonMauHopDong / soNguoiNuaSuat', () => {
+  const chon = (
+    chuong_trinh: 'nls' | 'hsg',
+    so_nguoi: number,
+    tong_suat: number,
+    gia_tri: number | null,
+  ) => chonMauHopDong({ chuong_trinh, so_nguoi, tong_suat, gia_tri });
+
+  it('số người 0,5 suất suy từ số người và tổng suất', () => {
+    expect(soNguoiNuaSuat(10, 10)).toBe(0);
+    expect(soNguoiNuaSuat(10, 9.5)).toBe(1);
+    expect(soNguoiNuaSuat(10, 9)).toBe(2);
+    expect(soNguoiNuaSuat(0, 0)).toBe(0);
+  });
+
+  it('NLS: < 50 triệu → mẫu dưới; ≥ 50 triệu hoặc chưa có giá trị → mẫu trên', () => {
+    expect(chon('nls', 34, 34, 34_000_000)).toBe('nls-duoi');
+    expect(chon('nls', 49, 49, NGUONG_MAU_DUOI - 1)).toBe('nls-duoi');
+    expect(chon('nls', 50, 50, NGUONG_MAU_DUOI)).toBe('nls-tren');
+    expect(chon('nls', 80, 80, 80_000_000)).toBe('nls-tren');
+    expect(chon('nls', 5, 5, null)).toBe('nls-tren');
+  });
+
+  it('HSG: có người 0,5 suất → mẫu "le" (kể cả tổng suất chẵn); không có → mẫu thường', () => {
+    expect(chon('hsg', 10, 10, 30_000_000)).toBe('hsg-duoi');
+    expect(chon('hsg', 10, 9.5, 28_500_000)).toBe('hsg-duoi-le');
+    expect(chon('hsg', 12, 11, 33_000_000)).toBe('hsg-duoi-le');
+    expect(chon('hsg', 20, 20, 60_000_000)).toBe('hsg-tren');
+    expect(chon('hsg', 20, 19.5, 58_500_000)).toBe('hsg-tren-le');
+    expect(chon('hsg', 3, 2.5, null)).toBe('hsg-tren-le');
+  });
+
+  it('mẫu "le": dòng 1 = người 1 suất × đơn giá, dòng 2 = người 0,5 suất × nửa đơn giá, cộng đúng giá trị', () => {
+    const g = giaTriMauHopDong(
+      {
+        ...DAY_DU,
+        so_nguoi: 14,
+        tong_suat: 13,
+        don_gia: 3_000_000,
+        gia_tri: 39_000_000,
+      },
+      true,
+    );
+    expect(g).toMatchObject({
+      so_luong: '12',
+      don_gia: '3.000.000',
+      thanh_tien: '36.000.000',
+      so_luong_le: '2',
+      don_gia_le: '1.500.000',
+      thanh_tien_le: '3.000.000',
+      gia_tri: '39.000.000',
+      bang_chu: 'Ba mươi chín triệu đồng chẵn',
+    });
+  });
+
+  it('mẫu thường: dòng 1 = tổng suất, thành tiền = giá trị', () => {
+    const g = giaTriMauHopDong({
+      ...DAY_DU,
+      so_nguoi: 60,
+      tong_suat: 60,
+      don_gia: 1_000_000,
+      gia_tri: 60_000_000,
+    });
+    expect(g.so_luong).toBe('60');
+    expect(g.thanh_tien).toBe('60.000.000');
+    expect(g.gia_tri).toBe('60.000.000');
+  });
+});
+
+describe('6 file mẫu trong backend/templates', () => {
+  const MAU: MauHopDong[] = [
+    'nls-tren',
+    'nls-duoi',
+    'hsg-tren',
+    'hsg-duoi',
+    'hsg-tren-le',
+    'hsg-duoi-le',
+  ];
+  const khoaBiet = new Set(Object.keys(giaTriMauHopDong(DAY_DU)));
+  const docXml = async (mau: MauHopDong) => {
+    const buf = readFileSync(
+      path.resolve(__dirname, '../../templates', `hop-dong-${mau}.docx`),
+    );
+    const zip = await JSZip.loadAsync(buf);
+    return zip.file('word/document.xml')!.async('string');
+  };
+  const chu = (xml: string) => xml.replace(/<[^>]+>/g, '');
+
+  it.each(MAU)('%s: chỉ dùng ô đã biết, không sót dữ liệu mẫu', async (mau) => {
+    const xml = await docXml(mau);
+    const o = [...xml.matchAll(/\{\{([A-Za-z_]+)\}\}/g)].map((m) => m[1]);
+    expect(o.length).toBeGreaterThan(0);
+    for (const k of o) expect(khoaBiet).toContain(k);
+    for (const sot of ['Gò Quao', 'Lữ Bình Phục', '1017631', '34.000.000'])
+      expect(chu(xml)).not.toContain(sot);
+  });
+
+  it.each(MAU)(
+    '%s: số HĐ/biên bản in sẵn gốc theo chương trình',
+    async (mau) => {
+      const goc = mau.startsWith('nls') ? '128' : '127';
+      const t = chu(await docXml(mau));
+      expect(t).toContain(`Số: ${goc}.……/HĐ-ĐHSP`);
+      expect(t).toContain(`Số: ${goc}.……/BBNT-ĐHSP`);
+    },
+  );
+
+  it.each(MAU)(
+    '%s: mẫu dưới 50 triệu không có QĐ chỉ định và Mẫu 08a',
+    async (mau) => {
+      const t = chu(await docXml(mau));
+      const duoi = mau.includes('duoi');
+      expect(t.includes('{{so_qd}}')).toBe(!duoi);
+      expect(t.includes('Mẫu số 08a')).toBe(!duoi);
+    },
+  );
+
+  it.each(MAU)(
+    '%s: bảng kinh phí có dòng 40 tiết chỉ ở mẫu "le"',
+    async (mau) => {
+      const xml = await docXml(mau);
+      expect(xml.includes('{{so_luong_le}}')).toBe(mau.endsWith('-le'));
+    },
+  );
 });
 
 describe('dienXml', () => {

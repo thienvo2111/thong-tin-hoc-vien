@@ -55,7 +55,11 @@ import {
   hanRiengTuNgay,
   thongTinHan,
 } from './han-nop';
-import { giaTriMauHopDong, tenFileMauHopDong } from './mau-hop-dong';
+import {
+  chonMauHopDong,
+  giaTriMauHopDong,
+  tenFileMauHopDong,
+} from './mau-hop-dong';
 import { taoFileHopDong } from './mau-hop-dong.docx';
 
 /** M5: bản chụp Hồ sơ đơn vị lúc nộp — đủ mọi trường hồ sơ + thông tin chuyển khoản suy ra (U2). */
@@ -116,8 +120,6 @@ export const KHONG_THAY_HOP_DONG =
 export const DA_NOP_LIEN_HE =
   'Hợp đồng đã nộp — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh nếu cần mở lại';
 const CHUA_NOP = 'Hợp đồng chưa nộp';
-export const CHUA_CO_MAU =
-  'Chưa có mẫu hợp đồng cho chương trình này — liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh';
 
 const KEM = {
   dot_trien_khai: {
@@ -463,9 +465,10 @@ export class HopDongService {
   }
 
   /**
-   * Mẫu hợp đồng NLS (Hợp đồng + Biên bản nghiệm thu – thanh lý + Mẫu 08a) điền sẵn: chưa nộp → hồ sơ hiện tại và
-   * số liệu tạm tính; đã nộp → bản chụp và số liệu lúc nộp (cùng nguồn với màn hợp đồng). Chỉ đọc, không nhật ký
-   * (không có STK/CCCD cá nhân). HSG chưa có mẫu → 404.
+   * Mẫu hợp đồng NLS/HSG (Hợp đồng + Biên bản nghiệm thu – thanh lý, + Mẫu 08a khi ≥ 50 triệu) điền sẵn: chưa nộp →
+   * hồ sơ hiện tại và số liệu tạm tính; đã nộp → bản chụp và số liệu lúc nộp (cùng nguồn với màn hợp đồng). Mẫu chọn
+   * theo chương trình × giá trị × HSG có người 0,5 suất (chonMauHopDong). Chỉ đọc, không nhật ký (không có STK/CCCD
+   * cá nhân).
    */
   async mauHopDong(
     dotId: string,
@@ -473,22 +476,29 @@ export class HopDongService {
   ): Promise<{ buffer: Buffer; tenFile: string }> {
     const nc = await this.taiNguCanh(this.prisma, dotId, donViId);
     const h = nc.hopDong;
-    if (h.dot_trien_khai.chuong_trinh !== 'nls') {
-      throw new NotFoundAppException(CHUA_CO_MAU);
-    }
     const sl = soLieu(nc);
-    const giaTri = giaTriMauHopDong({
-      ten_don_vi: h.don_vi.ten_don_vi,
-      ho_so: sl.hoSo,
-      so_qd: h.so_qd,
-      ngay_qd: ngaySangChuoi(h.ngay_qd),
+    const mau = chonMauHopDong({
+      chuong_trinh: h.dot_trien_khai.chuong_trinh,
+      so_nguoi: sl.so_nguoi,
       tong_suat: sl.tong_suat,
-      don_gia: sl.don_gia,
       gia_tri: sl.gia_tri,
-      stk_chuyen_khoan: sl.chuyen_khoan?.stk ?? null,
     });
+    const giaTri = giaTriMauHopDong(
+      {
+        ten_don_vi: h.don_vi.ten_don_vi,
+        ho_so: sl.hoSo,
+        so_qd: h.so_qd,
+        ngay_qd: ngaySangChuoi(h.ngay_qd),
+        so_nguoi: sl.so_nguoi,
+        tong_suat: sl.tong_suat,
+        don_gia: sl.don_gia,
+        gia_tri: sl.gia_tri,
+        stk_chuyen_khoan: sl.chuyen_khoan?.stk ?? null,
+      },
+      mau.endsWith('-le'),
+    );
     return {
-      buffer: await taoFileHopDong(giaTri),
+      buffer: await taoFileHopDong(mau, giaTri),
       tenFile: tenFileMauHopDong(giaTri.ten_truong),
     };
   }
