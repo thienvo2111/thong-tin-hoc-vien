@@ -58,7 +58,7 @@ import {
 import {
   chonMauHopDong,
   giaTriMauHopDong,
-  sttHopDong,
+  capSttHopDong as capSttMoi,
   tenFileMauHopDong,
 } from './mau-hop-dong';
 import { taoFileHopDong } from './mau-hop-dong.docx';
@@ -475,19 +475,10 @@ export class HopDongService {
     dotId: string,
     donViId: string,
   ): Promise<{ buffer: Buffer; tenFile: string }> {
-    const [nc, cacTruong] = await Promise.all([
-      this.taiNguCanh(this.prisma, dotId, donViId),
-      this.prisma.hop_dong_boi_duong.findMany({
-        where: { dot_trien_khai_id: dotId },
-        select: { don_vi: { select: { id: true, ten_don_vi: true } } },
-      }),
-    ]);
+    const nc = await this.taiNguCanh(this.prisma, dotId, donViId);
     const h = nc.hopDong;
     const sl = soLieu(nc);
-    const stt = sttHopDong(
-      cacTruong.map((x) => ({ id: x.don_vi.id, ten: x.don_vi.ten_don_vi })),
-      donViId,
-    );
+    const stt = h.stt_hop_dong ?? (await this.capSttHopDong(dotId, h.id));
     const mau = chonMauHopDong({
       chuong_trinh: h.dot_trien_khai.chuong_trinh,
       so_nguoi: sl.so_nguoi,
@@ -510,6 +501,40 @@ export class HopDongService {
       buffer: await taoFileHopDong(mau, giaTri),
       tenFile: tenFileMauHopDong(giaTri.ten_truong),
     };
+  }
+
+  /**
+   * Khóa số hợp đồng: cấp stt cho MỌI hợp đồng chưa có số của đợt (nối tiếp theo tên, capSttHopDong) rồi trả số
+   * của hợp đồng cần. Khóa advisory theo đợt để 2 lượt tải đồng thời không cấp trùng (UNIQUE uq_hop_dong_dot_stt
+   * chặn thêm ở DB).
+   */
+  private capSttHopDong(dotId: string, hopDongId: string): Promise<number> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'stt_hop_dong:' + dotId}))`;
+      const ds = await tx.hop_dong_boi_duong.findMany({
+        where: { dot_trien_khai_id: dotId },
+        select: {
+          id: true,
+          stt_hop_dong: true,
+          don_vi: { select: { ten_don_vi: true } },
+        },
+      });
+      const moi = capSttMoi(
+        ds.map((x) => ({
+          id: x.id,
+          ten: x.don_vi.ten_don_vi,
+          stt: x.stt_hop_dong,
+        })),
+      );
+      for (const [id, stt] of moi) {
+        await tx.hop_dong_boi_duong.update({
+          where: { id },
+          data: { stt_hop_dong: stt },
+        });
+      }
+      const coSan = ds.find((x) => x.id === hopDongId)?.stt_hop_dong;
+      return coSan ?? (moi.get(hopDongId) as number);
+    });
   }
 
   /** O3/O4: Quản trị xem hợp đồng 1 trường — đủ giá trị (che STK là việc của giao diện). */

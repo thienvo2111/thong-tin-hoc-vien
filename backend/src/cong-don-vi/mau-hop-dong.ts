@@ -24,20 +24,23 @@ export function chonMauHopDong(d: {
 }
 
 /**
- * Số thứ tự hợp đồng của trường trong đợt (từ 1): theo đúng thứ tự danh sách trường của đợt ở màn Quản trị (tên
- * đơn vị tiếng Việt, rồi id). Số HĐ = "<gốc>.<stt 2 chữ số>" (NLS 128.01, HSG 127.01). Trường mới thêm vào đợt
- * có tên đứng trước sẽ đẩy số các trường sau lên 1 — in hợp đồng sau khi chốt danh sách trường.
+ * Số hợp đồng khóa cố định trong đợt: "<gốc>.<stt 2 chữ số>" (NLS 128.01, HSG 127.01), cột hop_dong.stt_hop_dong.
+ * Hợp đồng chưa có số được cấp nối tiếp số lớn nhất của đợt, theo tên đơn vị tiếng Việt rồi id (cùng thứ tự danh
+ * sách Quản trị) — lần cấp đầu đánh từ 1 theo danh sách; trường thêm sau nhận số cuối, không đẩy số trường khác.
+ * Trả về số mới cho từng id hợp đồng chưa có số.
  */
-export function sttHopDong(
-  ds: readonly { id: string; ten: string }[],
-  donViId: string,
-): number | null {
-  const i = [...ds]
+export function capSttHopDong(
+  ds: readonly { id: string; ten: string; stt: number | null }[],
+): Map<string, number> {
+  let tiep = Math.max(0, ...ds.map((x) => x.stt ?? 0)) + 1;
+  const moi = new Map<string, number>();
+  [...ds]
+    .filter((x) => x.stt === null)
     .sort(
       (a, b) => a.ten.localeCompare(b.ten, 'vi') || a.id.localeCompare(b.id),
     )
-    .findIndex((x) => x.id === donViId);
-  return i < 0 ? null : i + 1;
+    .forEach((x) => moi.set(x.id, tiep++));
+  return moi;
 }
 
 /** Chức vụ người đại diện Bên B: Trung tâm → Giám đốc, Trường → Hiệu trưởng (theo tên đơn vị trong câu). */
@@ -151,7 +154,7 @@ export interface DuLieuMauHopDong {
   tong_suat: number;
   don_gia: number | null;
   gia_tri: number | null;
-  /** Số thứ tự hợp đồng trong đợt (sttHopDong); null → chừa chỗ điền tay. */
+  /** Số thứ tự hợp đồng trong đợt (khóa cố định, capSttHopDong); null → chừa chỗ điền tay. */
   stt: number | null;
   /** STK chuyển khoản cho HCMUE (suy từ mã QHNS); null = chưa suy ra được → chừa chỗ điền tay. */
   stk_chuyen_khoan: string | null;

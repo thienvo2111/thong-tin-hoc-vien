@@ -914,6 +914,8 @@ model hop_dong_boi_duong {
   gia_tri_luc_nop      BigInt?
   // Issue #66 / ADR 0015 T3: hạn riêng của trường (23:59:59 giờ VN); NULL = theo hạn của đợt.
   han_rieng            DateTime?                   @db.Timestamptz(6)
+  // Số hợp đồng khóa cố định trong đợt (cấp lần đầu khi tải mẫu, nối tiếp theo tên); NULL = chưa cấp.
+  stt_hop_dong         Int?
 
   dot_trien_khai     dot_trien_khai  @relation(fields: [dot_trien_khai_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   don_vi             don_vi_cong_tac @relation(fields: [don_vi_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -921,6 +923,7 @@ model hop_dong_boi_duong {
   nop_boi_user       nguoi_dung?     @relation("hop_dong_nop_boi", fields: [nop_boi], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([dot_trien_khai_id, don_vi_id], map: "uq_hop_dong_dot_don_vi")
+  @@unique([dot_trien_khai_id, stt_hop_dong], map: "uq_hop_dong_dot_stt")
   @@index([don_vi_id], map: "idx_hop_dong_don_vi")
 }
 

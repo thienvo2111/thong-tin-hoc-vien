@@ -1266,6 +1266,51 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       expect(chu).not.toContain('Quyết định số');
     });
 
+    it('số HĐ khóa cố định: lần đầu cấp theo tên (tải đồng thời không trùng), trường thêm sau nối tiếp, số cũ không đổi', async () => {
+      const dKhoa = await taoDot('HSG khóa số', 3_000_000);
+      const taoTruong = async (ten: string) => {
+        const id = await taoDonVi(
+          `Trường THCS ${ten} Bịa ${suf}`,
+          'truong',
+          ids.so,
+        );
+        await prisma.hop_dong_boi_duong.create({
+          data: { dot_trien_khai_id: dKhoa, don_vi_id: id },
+        });
+        return id;
+      };
+      const soTrenMau = async (donViId: string) => {
+        const res = await http()
+          .get(urlMauQt(dKhoa, donViId))
+          .set(auth(token.quanTri))
+          .buffer(true)
+          .parse(nhiPhan)
+          .expect(200);
+        const m = (await vanBan(res.body as Buffer)).chu.match(
+          /Số: 127\.(\d+)\/HĐ-ĐHSP/,
+        );
+        return m?.[1];
+      };
+      const tM = await taoTruong('M');
+      const tP = await taoTruong('P');
+      // Tải đồng thời 2 trường lần đầu → cấp cả đợt 1 lần, không trùng số.
+      expect(await Promise.all([soTrenMau(tP), soTrenMau(tM)])).toEqual([
+        '02',
+        '01',
+      ]);
+      const tA = await taoTruong('A');
+      expect(await soTrenMau(tA)).toBe('03');
+      expect(await soTrenMau(tM)).toBe('01');
+      expect(await soTrenMau(tP)).toBe('02');
+      const luu = await prisma.hop_dong_boi_duong.findMany({
+        where: { dot_trien_khai_id: dKhoa },
+        select: { don_vi_id: true, stt_hop_dong: true },
+      });
+      expect(
+        Object.fromEntries(luu.map((x) => [x.don_vi_id, x.stt_hop_dong])),
+      ).toEqual({ [tM]: 1, [tP]: 2, [tA]: 3 });
+    });
+
     it('phân quyền: 401 không token; Sở → 403; trường gọi đường Quản trị → 403', async () => {
       await http().get(urlMau(dot.dNguong)).expect(401);
       await http().get(urlMau(dot.dNguong)).set(auth(token.so)).expect(403);

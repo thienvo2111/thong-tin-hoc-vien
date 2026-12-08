@@ -10,7 +10,7 @@ import {
   soNguoiNuaSuat,
   soTienBangChu,
   soViet,
-  sttHopDong,
+  capSttHopDong,
   tenFileMauHopDong,
   tenTruongTrongCau,
   type DuLieuMauHopDong,
@@ -177,24 +177,45 @@ describe('giaTriMauHopDong', () => {
   });
 });
 
-describe('sttHopDong (số hợp đồng tự động theo danh sách trường)', () => {
+describe('capSttHopDong (số hợp đồng khóa cố định trong đợt)', () => {
+  const td = (id: string, ten: string, stt: number | null = null) => ({
+    id,
+    ten,
+    stt,
+  });
   const ds = [
-    { id: 'c', ten: 'Trường THCS Đông Hòa' },
-    { id: 'a', ten: 'Trung tâm GDNN và GDTX cụm A' },
-    { id: 'b', ten: 'Trường THCS Bình Hòa' },
-    { id: 'e', ten: 'Trường THCS An Hòa' },
-    { id: 'd', ten: 'Trường THCS An Hòa' },
+    td('c', 'Trường THCS Đông Hòa'),
+    td('a', 'Trung tâm GDNN và GDTX cụm A'),
+    td('b', 'Trường THCS Bình Hòa'),
+    td('e', 'Trường THCS An Hòa'),
+    td('d', 'Trường THCS An Hòa'),
   ];
 
-  it('đánh từ 1 theo tên tiếng Việt ("Trung tâm" trước "Trường" vì u < ư; Đ sau D), trùng tên theo id', () => {
-    const thuTu = ['a', 'd', 'e', 'b', 'c'];
-    thuTu.forEach((id, i) => expect(sttHopDong(ds, id)).toBe(i + 1));
+  it('lần cấp đầu: từ 1 theo tên tiếng Việt ("Trung tâm" trước "Trường" vì u < ư; Đ sau D), trùng tên theo id', () => {
+    expect([...capSttHopDong(ds)]).toEqual([
+      ['a', 1],
+      ['d', 2],
+      ['e', 3],
+      ['b', 4],
+      ['c', 5],
+    ]);
   });
 
-  it('không có trong đợt → null; đợt 1 trường → 1', () => {
-    expect(sttHopDong(ds, 'x')).toBeNull();
-    expect(sttHopDong([], 'x')).toBeNull();
-    expect(sttHopDong([{ id: 'x', ten: 'A' }], 'x')).toBe(1);
+  it('đã có số: giữ nguyên (không trả lại); trường thêm sau nối tiếp số lớn nhất, không đẩy số ai', () => {
+    const moi = capSttHopDong([
+      td('x', 'Trường THCS Z', 1),
+      td('y', 'Trường THCS Y', 2),
+      td('a', 'Trường THCS A (thêm sau)'),
+    ]);
+    expect([...moi]).toEqual([['a', 3]]);
+  });
+
+  it('không lấp chỗ trống; tất cả đã có số hoặc đợt rỗng → không cấp gì', () => {
+    expect([
+      ...capSttHopDong([td('x', 'X', 1), td('y', 'Y', 3), td('z', 'Z')]),
+    ]).toEqual([['z', 4]]);
+    expect(capSttHopDong([td('x', 'X', 1)]).size).toBe(0);
+    expect(capSttHopDong([]).size).toBe(0);
   });
 
   it('ô stt_hop_dong: 2 chữ số, ≥ 100 giữ nguyên', () => {
