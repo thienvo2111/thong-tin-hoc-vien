@@ -2,8 +2,8 @@ import { readFileSync } from 'fs';
 import * as path from 'path';
 import * as JSZip from 'jszip';
 import {
-  NGUONG_MAU_DUOI,
   chonMauHopDong,
+  chucVuDaiDien,
   dienXml,
   docSo,
   giaTriMauHopDong,
@@ -89,8 +89,6 @@ const DAY_DU: DuLieuMauHopDong = {
     ma_so_thue: '1600000000',
     ma_nguon: '13',
   },
-  so_qd: '12/QĐ-THCSBH',
-  ngay_qd: '2026-09-27',
   so_nguoi: 17,
   tong_suat: 17,
   don_gia: 1_000_000,
@@ -104,6 +102,8 @@ describe('giaTriMauHopDong', () => {
       ten_truong: 'Trường THCS Bình Hòa',
       TEN_TRUONG: 'TRƯỜNG THCS BÌNH HÒA',
       nguoi_ky: 'Nguyễn Văn A',
+      chuc_vu: 'Hiệu trưởng',
+      CHUC_VU: 'HIỆU TRƯỞNG',
       sdt_dai_dien: '0900000000',
       dia_chi: 'Ấp 1, xã Bình Hòa, An Giang',
       tai_khoan:
@@ -111,9 +111,7 @@ describe('giaTriMauHopDong', () => {
       ma_qhns: '1234567',
       ma_so_thue: '1600000000',
       ma_nguon: '13',
-      so_qd: '12/QĐ-THCSBH',
-      ngay_qd: '27/09/2026',
-      tai_khoan_ben_a: 'HCMUE1234567 tại Ngân hàng PVcomBank',
+      stk_ben_a: 'HCMUE1234567',
       so_luong: '17',
       don_gia: '1.000.000',
       thanh_tien: '17.000.000',
@@ -125,12 +123,10 @@ describe('giaTriMauHopDong', () => {
     });
   });
 
-  it('chưa khai hồ sơ, chưa QĐ, chưa đơn giá: giữ chỗ trống như file gốc', () => {
+  it('chưa khai hồ sơ, chưa đơn giá: giữ chỗ trống như file gốc', () => {
     const g = giaTriMauHopDong({
       ...DAY_DU,
       ho_so: null,
-      so_qd: null,
-      ngay_qd: null,
       don_gia: null,
       gia_tri: null,
       stk_chuyen_khoan: null,
@@ -144,9 +140,7 @@ describe('giaTriMauHopDong', () => {
       ma_qhns: '…',
       ma_so_thue: '',
       ma_nguon: '12',
-      so_qd: '…/QĐ-…',
-      ngay_qd: '…',
-      tai_khoan_ben_a: 'HCMUE……… tại Ngân hàng PVcomBank',
+      stk_ben_a: 'HCMUE………',
       so_luong: '17',
       don_gia: '…',
       thanh_tien: '…',
@@ -178,13 +172,12 @@ describe('giaTriMauHopDong', () => {
   });
 });
 
-describe('chonMauHopDong / soNguoiNuaSuat', () => {
+describe('chonMauHopDong / soNguoiNuaSuat / chucVuDaiDien', () => {
   const chon = (
     chuong_trinh: 'nls' | 'hsg',
     so_nguoi: number,
     tong_suat: number,
-    gia_tri: number | null,
-  ) => chonMauHopDong({ chuong_trinh, so_nguoi, tong_suat, gia_tri });
+  ) => chonMauHopDong({ chuong_trinh, so_nguoi, tong_suat });
 
   it('số người 0,5 suất suy từ số người và tổng suất', () => {
     expect(soNguoiNuaSuat(10, 10)).toBe(0);
@@ -193,21 +186,32 @@ describe('chonMauHopDong / soNguoiNuaSuat', () => {
     expect(soNguoiNuaSuat(0, 0)).toBe(0);
   });
 
-  it('NLS: < 50 triệu → mẫu dưới; ≥ 50 triệu hoặc chưa có giá trị → mẫu trên', () => {
-    expect(chon('nls', 34, 34, 34_000_000)).toBe('nls-duoi');
-    expect(chon('nls', 49, 49, NGUONG_MAU_DUOI - 1)).toBe('nls-duoi');
-    expect(chon('nls', 50, 50, NGUONG_MAU_DUOI)).toBe('nls-tren');
-    expect(chon('nls', 80, 80, 80_000_000)).toBe('nls-tren');
-    expect(chon('nls', 5, 5, null)).toBe('nls-tren');
+  it('NLS: 1 mẫu cho mọi giá trị và số suất', () => {
+    expect(chon('nls', 34, 34)).toBe('nls');
+    expect(chon('nls', 120, 120)).toBe('nls');
+    expect(chon('nls', 0, 0)).toBe('nls');
   });
 
   it('HSG: có người 0,5 suất → mẫu "le" (kể cả tổng suất chẵn); không có → mẫu thường', () => {
-    expect(chon('hsg', 10, 10, 30_000_000)).toBe('hsg-duoi');
-    expect(chon('hsg', 10, 9.5, 28_500_000)).toBe('hsg-duoi-le');
-    expect(chon('hsg', 12, 11, 33_000_000)).toBe('hsg-duoi-le');
-    expect(chon('hsg', 20, 20, 60_000_000)).toBe('hsg-tren');
-    expect(chon('hsg', 20, 19.5, 58_500_000)).toBe('hsg-tren-le');
-    expect(chon('hsg', 3, 2.5, null)).toBe('hsg-tren-le');
+    expect(chon('hsg', 10, 10)).toBe('hsg');
+    expect(chon('hsg', 0, 0)).toBe('hsg');
+    expect(chon('hsg', 10, 9.5)).toBe('hsg-le');
+    expect(chon('hsg', 12, 11)).toBe('hsg-le');
+    expect(chon('hsg', 3, 2.5)).toBe('hsg-le');
+  });
+
+  it('chức vụ Bên B: Trung tâm → Giám đốc, Trường → Hiệu trưởng', () => {
+    expect(chucVuDaiDien('Trung tâm GDNN và GDTX cụm A')).toBe('Giám đốc');
+    expect(chucVuDaiDien('trung tâm GDTX B')).toBe('Giám đốc');
+    expect(chucVuDaiDien('Trường THCS Bình Hòa')).toBe('Hiệu trưởng');
+    expect(chucVuDaiDien('Trường Trung tâm X')).toBe('Hiệu trưởng');
+    const tt = giaTriMauHopDong({
+      ...DAY_DU,
+      ho_so: { ...DAY_DU.ho_so, ten_truong: 'Trung tâm GDNN và GDTX cụm A' },
+    });
+    expect(tt).toMatchObject({ chuc_vu: 'Giám đốc', CHUC_VU: 'GIÁM ĐỐC' });
+    const chuaKhai = giaTriMauHopDong({ ...DAY_DU, ho_so: null });
+    expect(chuaKhai.chuc_vu).toBe('Hiệu trưởng');
   });
 
   it('mẫu "le": dòng 1 = người 1 suất × đơn giá, dòng 2 = người 0,5 suất × nửa đơn giá, cộng đúng giá trị', () => {
@@ -247,15 +251,8 @@ describe('chonMauHopDong / soNguoiNuaSuat', () => {
   });
 });
 
-describe('6 file mẫu trong backend/templates', () => {
-  const MAU: MauHopDong[] = [
-    'nls-tren',
-    'nls-duoi',
-    'hsg-tren',
-    'hsg-duoi',
-    'hsg-tren-le',
-    'hsg-duoi-le',
-  ];
+describe('3 file mẫu trong backend/templates', () => {
+  const MAU: MauHopDong[] = ['nls', 'hsg', 'hsg-le'];
   const khoaBiet = new Set(Object.keys(giaTriMauHopDong(DAY_DU)));
   const docXml = async (mau: MauHopDong) => {
     const buf = readFileSync(
@@ -271,35 +268,54 @@ describe('6 file mẫu trong backend/templates', () => {
     const o = [...xml.matchAll(/\{\{([A-Za-z_]+)\}\}/g)].map((m) => m[1]);
     expect(o.length).toBeGreaterThan(0);
     for (const k of o) expect(khoaBiet).toContain(k);
-    for (const sot of ['Gò Quao', 'Lữ Bình Phục', '1017631', '34.000.000'])
-      expect(chu(xml)).not.toContain(sot);
+    const t = chu(xml);
+    for (const sot of [
+      'Gò Quao',
+      'Lữ Bình Phục',
+      '1017631',
+      '34.000.000',
+      '[',
+      'xxx',
+    ])
+      expect(t).not.toContain(sot);
   });
 
-  it.each(MAU)(
-    '%s: số HĐ/biên bản in sẵn gốc theo chương trình',
-    async (mau) => {
-      const goc = mau.startsWith('nls') ? '128' : '127';
+  it.each([
+    ['nls', '128', 'BBNT', '07'],
+    ['hsg', '127', 'NT', '04'],
+    ['hsg-le', '127', 'NT', '04'],
+  ] as const)(
+    '%s: số HĐ/nghiệm thu in sẵn gốc %s, ngày ký 12/10, nghiệm thu %s ngày %s/12',
+    async (mau, goc, nt, ngayNt) => {
       const t = chu(await docXml(mau));
       expect(t).toContain(`Số: ${goc}.……/HĐ-ĐHSP`);
-      expect(t).toContain(`Số: ${goc}.……/BBNT-ĐHSP`);
+      expect(t).toContain(`Số: ${goc}.……/${nt}-ĐHSP`);
+      expect(t).toContain(
+        `hợp đồng số ${goc}.……/${nt}-ĐHSP ngày ${ngayNt} tháng 12 năm 2026`,
+      );
+      expect(t).toContain(
+        `Hợp đồng số ${goc}.……/HĐ-ĐHSP ký ngày 12 tháng 10 năm 2026`,
+      );
     },
   );
 
-  it.each(MAU)('%s: căn cứ Bộ luật Dân sự 91/2015/QH13', async (mau) => {
-    const t = chu(await docXml(mau));
-    expect(t).toContain(
-      'Căn cứ Bộ luật Dân sự số 91/2015/QH13 ngày 24/11/2015 của Quốc hội;',
-    );
-    expect(t).not.toContain('QH11');
-  });
-
   it.each(MAU)(
-    '%s: mẫu dưới 50 triệu không có QĐ chỉ định và Mẫu 08a',
+    '%s: Bộ luật Dân sự QH13, không căn cứ QĐ, có Mẫu 08a, chức vụ Bên B theo ô',
     async (mau) => {
       const t = chu(await docXml(mau));
-      const duoi = mau.includes('duoi');
-      expect(t.includes('{{so_qd}}')).toBe(!duoi);
-      expect(t.includes('Mẫu số 08a')).toBe(!duoi);
+      expect(t).toContain(
+        'Căn cứ Bộ luật Dân sự số 91/2015/QH13 ngày 24/11/2015 của Quốc hội;',
+      );
+      expect(t).not.toContain('QH11');
+      expect(t).not.toContain('Quyết định số');
+      expect(t).toContain('Mẫu số 08a');
+      expect(t).toContain(
+        '{{stk_ben_a}} tại Ngân hàng TMCP Đại Chúng Việt Nam;',
+      );
+      expect(t).toContain('280 An Dương Vương, phường Chợ Quán');
+      expect(t.match(/\{\{chuc_vu\}\}/g)).toHaveLength(2);
+      expect(t.match(/\{\{CHUC_VU\}\}/g)).toHaveLength(3);
+      expect(t).not.toMatch(/GIÁM ĐỐC|Giám đốc/);
     },
   );
 

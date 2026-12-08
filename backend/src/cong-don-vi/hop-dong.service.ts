@@ -459,15 +459,15 @@ export class HopDongService {
     return this.cuaTruong(user, dotId);
   }
 
-  /** Trường tải bản hợp đồng (mẫu NLS) điền sẵn thông tin của chính mình. */
+  /** Trường tải bản hợp đồng (mẫu NLS/HSG) điền sẵn thông tin của chính mình. */
   mauHopDongTruong(user: AuthenticatedUser, dotId: string) {
     return this.mauHopDong(dotId, this.donViCua(user));
   }
 
   /**
-   * Mẫu hợp đồng NLS/HSG (Hợp đồng + Biên bản nghiệm thu – thanh lý, + Mẫu 08a khi ≥ 50 triệu) điền sẵn: chưa nộp →
-   * hồ sơ hiện tại và số liệu tạm tính; đã nộp → bản chụp và số liệu lúc nộp (cùng nguồn với màn hợp đồng). Mẫu chọn
-   * theo chương trình × giá trị × HSG có người 0,5 suất (chonMauHopDong). Chỉ đọc, không nhật ký (không có STK/CCCD
+   * Mẫu hợp đồng NLS/HSG (Hợp đồng + Biên bản nghiệm thu – thanh lý + Mẫu 08a) điền sẵn: chưa nộp → hồ sơ hiện tại
+   * và số liệu tạm tính; đã nộp → bản chụp và số liệu lúc nộp (cùng nguồn với màn hợp đồng). Mẫu chọn theo chương
+   * trình × HSG có người 0,5 suất (chonMauHopDong). Chỉ đọc, không nhật ký (không có STK/CCCD
    * cá nhân).
    */
   async mauHopDong(
@@ -481,14 +481,11 @@ export class HopDongService {
       chuong_trinh: h.dot_trien_khai.chuong_trinh,
       so_nguoi: sl.so_nguoi,
       tong_suat: sl.tong_suat,
-      gia_tri: sl.gia_tri,
     });
     const giaTri = giaTriMauHopDong(
       {
         ten_don_vi: h.don_vi.ten_don_vi,
         ho_so: sl.hoSo,
-        so_qd: h.so_qd,
-        ngay_qd: ngaySangChuoi(h.ngay_qd),
         so_nguoi: sl.so_nguoi,
         tong_suat: sl.tong_suat,
         don_gia: sl.don_gia,

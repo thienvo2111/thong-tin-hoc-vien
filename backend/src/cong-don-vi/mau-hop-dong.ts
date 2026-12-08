@@ -1,47 +1,31 @@
 // Mẫu hợp đồng NLS/HSG (file Word của Phòng KHTC/ĐT): quy tắc thuần (không DB) để chọn mẫu và điền ô {{khoa}}
-// trong backend/templates/hop-dong-<mau>.docx — Hợp đồng, Biên bản nghiệm thu – thanh lý (+ Mẫu 08a khi ≥ 50 triệu).
-// Ô chưa có dữ liệu giữ đúng chỗ trống như file gốc ("…") để Trường ĐHSP điền tay khi ký.
+// trong backend/templates/hop-dong-<mau>.docx — Hợp đồng, Biên bản nghiệm thu – thanh lý, Mẫu 08a.
+// Ô chưa có dữ liệu giữ chỗ trống ("…") để Trường ĐHSP điền tay khi ký.
 import type { HoSoDonViDuLieu } from './ho-so-don-vi.quy-tac';
 import { slugTenDot } from './sua-dong-danh-sach';
 import { giaTriTamTinh } from './quy-tac-hop-dong';
 
-/** Dưới ngưỡng này dùng mẫu rút gọn: không căn cứ QĐ chỉ định, không Mẫu 08a (user chốt 2026-12-08). */
-export const NGUONG_MAU_DUOI = 50_000_000;
-
-export type MauHopDong =
-  | 'nls-tren'
-  | 'nls-duoi'
-  | 'hsg-tren'
-  | 'hsg-duoi'
-  | 'hsg-tren-le'
-  | 'hsg-duoi-le';
+/** 1 mẫu NLS, 1 mẫu HSG (+ biến thể "le" khi có người 0,5 suất) — mẫu KHTC 2026-12-08, không căn cứ QĐ chỉ định. */
+export type MauHopDong = 'nls' | 'hsg' | 'hsg-le';
 
 /** Số người 0,5 suất (HSG chỉ học 1 giai đoạn, 40 tiết) suy từ số người + tổng suất (suất 1 hoặc 0,5). */
 export function soNguoiNuaSuat(soNguoi: number, tongSuat: number): number {
   return Math.round(2 * (soNguoi - tongSuat));
 }
 
-/**
- * Chọn mẫu: chương trình × giá trị (< 50 triệu → "duoi"; chưa có giá trị → "tren") × HSG có người 0,5 suất
- * (→ "le": bảng kinh phí 2 dòng 80 tiết / 40 tiết).
- */
+/** NLS → "nls"; HSG có người 0,5 suất → "hsg-le" (bảng kinh phí 2 dòng 80 tiết / 40 tiết), còn lại "hsg". */
 export function chonMauHopDong(d: {
   chuong_trinh: 'nls' | 'hsg';
   so_nguoi: number;
   tong_suat: number;
-  gia_tri: number | null;
 }): MauHopDong {
-  const muc =
-    d.gia_tri !== null && d.gia_tri < NGUONG_MAU_DUOI ? 'duoi' : 'tren';
-  if (d.chuong_trinh === 'nls') return `nls-${muc}`;
-  return soNguoiNuaSuat(d.so_nguoi, d.tong_suat) > 0
-    ? `hsg-${muc}-le`
-    : `hsg-${muc}`;
+  if (d.chuong_trinh === 'nls') return 'nls';
+  return soNguoiNuaSuat(d.so_nguoi, d.tong_suat) > 0 ? 'hsg-le' : 'hsg';
 }
 
-/** Tài khoản Bên A = STK chuyển khoản HCMUE+QHNS "tại Ngân hàng PVcomBank" (cách ghi user chốt 2026-12-04). */
-export function taiKhoanBenA(stk: string | null): string {
-  return `${stk ?? 'HCMUE………'} tại Ngân hàng PVcomBank`;
+/** Chức vụ người đại diện Bên B: Trung tâm → Giám đốc, Trường → Hiệu trưởng (theo tên đơn vị trong câu). */
+export function chucVuDaiDien(tenTrongCau: string): string {
+  return /^trung tâm\s/i.test(tenTrongCau) ? 'Giám đốc' : 'Hiệu trưởng';
 }
 
 const SO = [
@@ -123,12 +107,6 @@ export function tenTruongTrongCau(ten: string): string {
   return /^(trường|trung tâm)\s/i.test(t) ? t : `Trường ${t}`;
 }
 
-/** 'YYYY-MM-DD' → 'DD/MM/YYYY'. */
-function ngayViet(ngay: string): string {
-  const [y, m, d] = ngay.split('-');
-  return `${d}/${m}/${y}`;
-}
-
 const co = (v: string | null | undefined): v is string => !!v?.trim();
 
 /** Tài khoản của trường: "<STK> tại <Ngân hàng> - chi nhánh <Chi nhánh>". */
@@ -152,9 +130,6 @@ export interface DuLieuMauHopDong {
   ten_don_vi: string;
   /** Chưa nộp: hồ sơ hiện tại (null = chưa khai); đã nộp: bản chụp lúc nộp. */
   ho_so: Partial<HoSoDonViDuLieu> | null;
-  so_qd: string | null;
-  /** 'YYYY-MM-DD' */
-  ngay_qd: string | null;
   so_nguoi: number;
   tong_suat: number;
   don_gia: number | null;
@@ -167,15 +142,15 @@ export type KhoaMau =
   | 'ten_truong'
   | 'TEN_TRUONG'
   | 'nguoi_ky'
+  | 'chuc_vu'
+  | 'CHUC_VU'
   | 'sdt_dai_dien'
   | 'dia_chi'
   | 'tai_khoan'
   | 'ma_qhns'
   | 'ma_so_thue'
   | 'ma_nguon'
-  | 'so_qd'
-  | 'ngay_qd'
-  | 'tai_khoan_ben_a'
+  | 'stk_ben_a'
   | 'so_luong'
   | 'don_gia'
   | 'thanh_tien'
@@ -198,6 +173,7 @@ export function giaTriMauHopDong(
     co(hs.ten_truong) ? hs.ten_truong : d.ten_don_vi,
   );
   const daiDien = co(hs.nguoi_dai_dien) ? hs.nguoi_dai_dien.trim() : '…';
+  const chucVu = chucVuDaiDien(ten);
   const coTien = d.gia_tri !== null;
   const nua = le ? soNguoiNuaSuat(d.so_nguoi, d.tong_suat) : 0;
   const sl = le ? d.so_nguoi - nua : d.tong_suat;
@@ -209,15 +185,16 @@ export function giaTriMauHopDong(
     ten_truong: ten,
     TEN_TRUONG: ten.toLocaleUpperCase('vi-VN'),
     nguoi_ky: daiDien,
+    chuc_vu: chucVu,
+    CHUC_VU: chucVu.toLocaleUpperCase('vi-VN'),
     sdt_dai_dien: (hs.sdt_dai_dien ?? '').trim(),
     dia_chi: (hs.dia_chi ?? '').trim(),
     tai_khoan: taiKhoanTruong(hs),
     ma_qhns: (hs.ma_qhns ?? '').trim() || '…',
     ma_so_thue: (hs.ma_so_thue ?? '').trim(),
     ma_nguon: (hs.ma_nguon ?? '').trim() || '12',
-    so_qd: co(d.so_qd) ? d.so_qd.trim() : '…/QĐ-…',
-    ngay_qd: d.ngay_qd ? ngayViet(d.ngay_qd) : '…',
-    tai_khoan_ben_a: taiKhoanBenA(d.stk_chuyen_khoan),
+    // Bên A: STK chuyển khoản HCMUE+QHNS; chữ "tại Ngân hàng TMCP Đại Chúng Việt Nam" nằm sẵn trong mẫu.
+    stk_ben_a: d.stk_chuyen_khoan ?? 'HCMUE………',
     so_luong: soViet(sl),
     don_gia: d.don_gia === null ? '…' : soViet(d.don_gia),
     thanh_tien: tien(sl),
