@@ -1238,7 +1238,8 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       expect(chu).toContain('học sinh giỏi cấp trung học cơ sở');
       expect(chu).toContain('Số: 127.……/HĐ-ĐHSP');
       expect(chu).toContain('Số: 127.……/NT-ĐHSP');
-      expect(chu).toContain('ngày 04 tháng 12 năm 2026');
+      expect(chu).toContain('ngày 08 tháng 12 năm 2026');
+      expect(chu).not.toContain('04 tháng 12');
       expect(chu).not.toContain('Hạng mục: Bồi dưỡng phát triển năng lực số');
       const nua = Math.round(2 * (hd.so_nguoi - hd.tong_suat));
       expect(nua).toBeGreaterThan(0);
@@ -1301,7 +1302,7 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       expect(chu).toContain('280 An Dương Vương, phường Chợ Quán');
       // Số HĐ/biên bản in sẵn gốc 128 (điền tay phần sau dấu chấm); HĐ ngày 12/10/2026, nghiệm thu 07/12/2026.
       expect(chu).toContain('Số: 128.……/HĐ-ĐHSP');
-      expect(chu).toContain('Số: 128.……/BBNT-ĐHSP');
+      expect(chu).toContain('Số: 128.……/NT-ĐHSP');
       expect(chu).toContain(
         'Căn cứ hợp đồng bồi dưỡng số 128.……/HĐ-ĐHSP ngày 12 tháng 10 năm 2026',
       );
@@ -1310,8 +1311,9 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       expect(chu).toContain('Mẫu số 08a');
       expect(chu).not.toContain('Quyết định số');
       expect(chu).toContain(
-        'hợp đồng số 128.……/BBNT-ĐHSP ngày 07 tháng 12 năm 2026',
+        'hợp đồng số 128.……/NT-ĐHSP ngày 07 tháng 12 năm 2026',
       );
+      expect(chu).not.toContain('BBNT');
       expect(chu).not.toContain('năm 2025');
       expect(chu).not.toContain('ngày … tháng …');
     });

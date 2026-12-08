@@ -281,9 +281,9 @@ describe('3 file mẫu trong backend/templates', () => {
   });
 
   it.each([
-    ['nls', '128', 'BBNT', '07'],
-    ['hsg', '127', 'NT', '04'],
-    ['hsg-le', '127', 'NT', '04'],
+    ['nls', '128', 'NT', '07'],
+    ['hsg', '127', 'NT', '08'],
+    ['hsg-le', '127', 'NT', '08'],
   ] as const)(
     '%s: số HĐ/nghiệm thu in sẵn gốc %s, ngày ký 12/10, nghiệm thu %s ngày %s/12',
     async (mau, goc, nt, ngayNt) => {
