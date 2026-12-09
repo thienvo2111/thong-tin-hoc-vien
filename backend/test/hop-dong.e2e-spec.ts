@@ -1263,7 +1263,10 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       if (hd.don_gia !== null) expect(chu).toContain(soViet(hd.don_gia / 2));
       if (hd.gia_tri !== null) expect(chu).toContain(soViet(hd.gia_tri));
       expect(chu).toContain('Mẫu số 08a');
-      expect(chu).not.toContain('Quyết định số');
+      expect(chu).not.toContain('chỉ định');
+      expect(chu).toContain(
+        'Căn cứ Quyết định số 2585/SGDĐT-TCCB ngày 25/9/2026',
+      );
     });
 
     it('số HĐ khóa cố định: lần đầu cấp theo tên (tải đồng thời không trùng), trường thêm sau nối tiếp, số cũ không đổi', async () => {
@@ -1375,7 +1378,10 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       expect(chu).not.toContain('(40 tiết)');
       // Mẫu KHTC 2026-12-08: mọi giá trị đều có Mẫu 08a, không căn cứ QĐ chỉ định.
       expect(chu).toContain('Mẫu số 08a');
-      expect(chu).not.toContain('Quyết định số');
+      expect(chu).not.toContain('chỉ định');
+      expect(chu).toContain(
+        'Căn cứ Quyết định số 2585/SGDĐT-TCCB ngày 25/9/2026',
+      );
       expect(chu).toContain(
         `hợp đồng số ${so}/NT-ĐHSP ngày 07 tháng 12 năm 2026`,
       );

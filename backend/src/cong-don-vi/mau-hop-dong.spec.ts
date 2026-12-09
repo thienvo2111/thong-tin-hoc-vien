@@ -362,7 +362,18 @@ describe('3 file mẫu trong backend/templates', () => {
         'Căn cứ Bộ luật Dân sự số 91/2015/QH13 ngày 24/11/2015 của Quốc hội;',
       );
       expect(t).not.toContain('QH11');
-      expect(t).not.toContain('Quyết định số');
+      expect(t).not.toContain('chỉ định');
+      // Căn cứ QĐ 2585 (giao dự toán điều chỉnh) ngay sau CV 6766, đúng 1 lần.
+      const i6766 = t.indexOf('Căn cứ Công văn số 6766/SGDĐT-TCCB');
+      const i2585 = t.indexOf(
+        'Căn cứ Quyết định số 2585/SGDĐT-TCCB ngày 25/9/2026',
+      );
+      expect(i6766).toBeGreaterThan(-1);
+      expect(i2585).toBeGreaterThan(i6766);
+      expect(t.slice(i6766, i2585)).toMatch(
+        /^Căn cứ Công văn số 6766[^]*?học sinh giỏi;$/,
+      );
+      expect(t.split('2585/SGDĐT-TCCB')).toHaveLength(2);
       expect(t).toContain('Mẫu số 08a');
       expect(t).toContain(
         '{{stk_ben_a}} tại Ngân hàng TMCP Đại Chúng Việt Nam;',
