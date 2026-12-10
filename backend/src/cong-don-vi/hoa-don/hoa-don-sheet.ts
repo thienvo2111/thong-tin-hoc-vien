@@ -1,0 +1,158 @@
+// Hóa đơn từ Google Sheet của Phòng KHTC (tab "VNPT" — mỗi dòng 1 hóa đơn, cột theo mẫu nhập VNPT Invoice):
+// quy tắc thuần (không DB, không mạng) để đọc bảng theo TÊN cột và khớp từng dòng về đúng trường.
+// Khớp theo mã trường ở cột Extra1 ("TR-AG-036-HCMUE1017904" → "TR-AG-036"), kiểm tra chéo mã QHNS.
+
+/** Tên cột (dòng tiêu đề) cần có trong tab hóa đơn. */
+export const COT_HOA_DON = {
+  ngay: 'NgayHoaDon',
+  ten_khach_hang: 'TenKhachHang',
+  qhns: 'MaDVQHNSach',
+  san_pham: 'SanPham',
+  so_luong: 'SoLuong',
+  don_gia: 'DonGia',
+  tong_cong: 'TongCong',
+  fkey: 'Fkey',
+  extra1: 'Extra1',
+  link_nhap: 'Link hóa đơn NHÁP',
+} as const;
+type KhoaCot = keyof typeof COT_HOA_DON;
+
+/** 1 dòng hóa đơn đã đọc (chưa khớp trường). dong = số dòng trên sheet (tiêu đề là dòng 1). */
+export interface DongHoaDon {
+  dong: number;
+  ten_khach_hang: string;
+  ma_truong: string | null;
+  qhns: string | null;
+  /** QHNS trong Extra1 (sau "HCMUE") — null nếu Extra1 không đúng dạng. */
+  qhns_extra1: string | null;
+  fkey: string | null;
+  /** 'YYYY-MM-DD'; null nếu ô trống / sai dạng dd/mm/yyyy. */
+  ngay: string | null;
+  san_pham: string;
+  so_luong: number | null;
+  don_gia: number | null;
+  tong_cong: number | null;
+  /** Chỉ link https://drive.google.com/… — link khác bỏ (không đưa link lạ cho trường). */
+  link_nhap: string | null;
+}
+
+export interface BangHoaDon {
+  dong: DongHoaDon[];
+  /** Tên cột bắt buộc không thấy trong dòng tiêu đề. */
+  cot_thieu: string[];
+}
+
+/** Cột thiếu thì cả bảng không dùng được (không đoán cột theo vị trí). */
+const COT_BAT_BUOC: KhoaCot[] = ['extra1', 'qhns', 'tong_cong', 'link_nhap'];
+
+const o = (v: unknown): string => (v == null ? '' : String(v).trim());
+
+/** "38000000" / "38.000.000" / "38,000,000" → 38000000; không có chữ số → null. */
+export function soNguyen(v: unknown): number | null {
+  const chu = o(v).replace(/[.,\s]/g, '');
+  return /^\d+$/.test(chu) ? Number(chu) : null;
+}
+
+/** "09/12/2026" (dd/mm/yyyy) → "2026-12-09"; ngày không có thật / sai dạng → null. */
+export function ngayIso(v: unknown): string | null {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(o(v));
+  if (!m) return null;
+  const [d, t, n] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const lich = new Date(Date.UTC(n, t - 1, d));
+  if (lich.getUTCMonth() !== t - 1 || lich.getUTCDate() !== d) return null;
+  return `${n}-${String(t).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+/** "TR-AG-036-HCMUE1017904" → { ma: "TR-AG-036", qhns: "1017904" }; sai dạng → null. */
+export function tachExtra1(v: unknown): { ma: string; qhns: string } | null {
+  const m = /^(.+)-HCMUE(\d+)$/i.exec(o(v));
+  return m ? { ma: m[1].trim(), qhns: m[2] } : null;
+}
+
+export function linkDrive(v: unknown): string | null {
+  const s = o(v);
+  return /^https:\/\/drive\.google\.com\/[^\s"'<>]+$/.test(s) ? s : null;
+}
+
+/** Bảng giá trị từ Sheets API (dòng đầu là tiêu đề) → các dòng hóa đơn; bỏ dòng trống hẳn. */
+export function docBangHoaDon(
+  values: readonly (readonly unknown[])[],
+): BangHoaDon {
+  const [tieuDe = [], ...than] = values;
+  const viTri = new Map(tieuDe.map((t, i) => [o(t), i]));
+  const cot_thieu = COT_BAT_BUOC.map((k) => COT_HOA_DON[k]).filter(
+    (t) => !viTri.has(t),
+  );
+  if (cot_thieu.length) return { dong: [], cot_thieu };
+  const lay = (hang: readonly unknown[], k: KhoaCot) => {
+    const i = viTri.get(COT_HOA_DON[k]);
+    return i === undefined ? '' : o(hang[i]);
+  };
+  const dong: DongHoaDon[] = [];
+  than.forEach((hang, i) => {
+    if (!hang.some((x) => o(x) !== '')) return;
+    const e1 = tachExtra1(lay(hang, 'extra1'));
+    dong.push({
+      dong: i + 2,
+      ten_khach_hang: lay(hang, 'ten_khach_hang'),
+      ma_truong: e1?.ma ?? null,
+      qhns: lay(hang, 'qhns') || null,
+      qhns_extra1: e1?.qhns ?? null,
+      fkey: lay(hang, 'fkey') || null,
+      ngay: ngayIso(lay(hang, 'ngay')),
+      san_pham: lay(hang, 'san_pham'),
+      so_luong: soNguyen(lay(hang, 'so_luong')),
+      don_gia: soNguyen(lay(hang, 'don_gia')),
+      tong_cong: soNguyen(lay(hang, 'tong_cong')),
+      link_nhap: linkDrive(lay(hang, 'link_nhap')),
+    });
+  });
+  return { dong, cot_thieu };
+}
+
+/** Thông tin trường trong cổng để khớp: mã trường (don_vi.ma_don_vi) → id, tên, QHNS hồ sơ hiện tại. */
+export interface TruongDeKhop {
+  id: string;
+  ten: string;
+  ma: string;
+  qhns: string | null;
+}
+
+export type KetQuaKhop =
+  { khop: true; don_vi_id: string } | { khop: false; ly_do: string };
+
+/**
+ * Dòng hiện cho trường khi: Extra1 đúng dạng, mã trường có trong cổng, QHNS của dòng = QHNS trong Extra1, và
+ * (hồ sơ chưa có QHNS hoặc QHNS hồ sơ = QHNS của dòng). Lệch → không hiện, báo Quản trị kèm lý do.
+ */
+export function khopTruong(
+  d: DongHoaDon,
+  theoMa: ReadonlyMap<string, TruongDeKhop>,
+): KetQuaKhop {
+  if (!d.ma_truong || !d.qhns_extra1) {
+    return {
+      khop: false,
+      ly_do: 'Cột Extra1 không đúng dạng "<mã trường>-HCMUE<QHNS>"',
+    };
+  }
+  const t = theoMa.get(d.ma_truong.toUpperCase());
+  if (!t) {
+    return {
+      khop: false,
+      ly_do: `Không có trường mã ${d.ma_truong} trên cổng`,
+    };
+  }
+  if (d.qhns !== d.qhns_extra1) {
+    return {
+      khop: false,
+      ly_do: `QHNS cột MaDVQHNSach (${d.qhns ?? 'trống'}) khác QHNS trong Extra1 (${d.qhns_extra1})`,
+    };
+  }
+  if (t.qhns && t.qhns !== d.qhns) {
+    return {
+      khop: false,
+      ly_do: `QHNS ${d.qhns} khác hồ sơ đơn vị của ${t.ten} (${t.qhns})`,
+    };
+  }
+  return { khop: true, don_vi_id: t.id };
+}

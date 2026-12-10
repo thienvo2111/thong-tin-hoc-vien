@@ -19,7 +19,11 @@ import { validationExceptionFactory } from '../../src/common/pipes/validation-ex
 // (đúng 10/phút) chỉ cần kiểm chứng ở 1 nơi: test/rate-limit.e2e-spec.ts,
 // nơi KHÔNG override option này.
 export async function createTestApp(
-  opts: { raiseThrottlerLimit?: boolean } = {},
+  opts: {
+    raiseThrottlerLimit?: boolean;
+    /** Thay provider (vd nguồn Google Sheet hóa đơn) bằng giá trị giả — không gọi mạng thật trong e2e. */
+    thayProvider?: { token: unknown; value: unknown }[];
+  } = {},
 ): Promise<INestApplication> {
   let builder: TestingModuleBuilder = Test.createTestingModule({
     imports: [AppModule],
@@ -28,6 +32,9 @@ export async function createTestApp(
     builder = builder
       .overrideProvider(getOptionsToken())
       .useValue([{ name: 'default', ttl: 60000, limit: 100000 }]);
+  }
+  for (const p of opts.thayProvider ?? []) {
+    builder = builder.overrideProvider(p.token).useValue(p.value);
   }
   const moduleRef = await builder.compile();
 

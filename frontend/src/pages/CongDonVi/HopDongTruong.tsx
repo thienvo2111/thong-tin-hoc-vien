@@ -39,6 +39,7 @@ import { NHAN_CHUONG_TRINH_NGAN, TRANG_THAI_HOP_DONG } from './hopDongNhan';
 import { HopChuyenKhoan } from './HoSoDonViChung';
 import { DanhSachLyDoChan, SoLieuHopDong, ThongTinPhan4 } from './HopDongChung';
 import { HIEN_MAU_HOP_DONG_CHO_TRUONG, MauHopDong } from './MauHopDong';
+import { HoaDonTruong } from './HoaDon';
 
 const XAC_NHAN_NOP =
   'Sau khi nộp, danh sách và thông tin hợp đồng chỉ xem được. Cần sửa phải liên hệ Trường Đại học Sư phạm Thành phố Hồ Chí Minh mở lại.';
@@ -140,6 +141,7 @@ function NoiDung({ dotId, data }: { dotId: string; data: HopDongPhanHoi }) {
       <SoLieuHopDong data={data} />
       <HoSoVaChuyenKhoan data={data} />
       {HIEN_MAU_HOP_DONG_CHO_TRUONG && <MauHopDong url={urlMauHopDongTruong(dotId)} tenGoiY={data.dot.ten} />}
+      <HoaDonTruong />
 
       {daNop || hetHan ? (
         <ThongTinPhan4 data={data} />

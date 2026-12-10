@@ -9,6 +9,7 @@ import { truongDanhSachHandlers } from './truongDanhSach';
 import { deNghiSuaHandlers } from './deNghiSua';
 import { hoSoDonViHandlers } from './hoSoDonVi';
 import { hopDongHandlers } from './hopDong';
+import { hoaDonHandlers } from './hoaDon';
 import { tienDoDotHandlers } from './tienDoDot';
 import { chuongTrinhHandlers } from './chuongTrinh';
 import { donViTienDoHandlers } from './donViTienDo';
@@ -119,6 +120,7 @@ export const handlers = [
   ...deNghiSuaHandlers,
   ...hoSoDonViHandlers,
   ...hopDongHandlers,
+  ...hoaDonHandlers,
   ...tienDoDotHandlers,
   ...chuongTrinhHandlers,
   ...donViTienDoHandlers,

@@ -24,6 +24,7 @@ import { taiFileTuBlob } from '@/lib/taiFile';
 import { dinhDangSuat } from './danhSachThamGiaNhan';
 import { TRANG_THAI_DANH_SACH, TRANG_THAI_HOP_DONG, dinhDangGiaTri } from './hopDongNhan';
 import { dotDangChon } from './dotMacDinh';
+import { KiemTraHoaDonQuanTri } from './HoaDon';
 
 export const DA_XUAT_KHTC = 'Đã xuất — file chứa STK cá nhân, chỉ gửi Phòng KHTC';
 export const CHUA_CO_HOP_DONG_NOP = 'Chưa có hợp đồng nào đã nộp — chưa xuất được file cho KHTC';
@@ -62,6 +63,7 @@ export default function QuanTriHopDong() {
         <Title order={1} size="h3">
           Hợp đồng
         </Title>
+        <KiemTraHoaDonQuanTri />
         {dsDot.isLoading && <Skeleton height={56} radius="md" />}
         {dsDot.isError && <Alert color="red">{thongDiepLoiChung(dsDot.error)}</Alert>}
         {dsDot.data && dsDot.data.length === 0 && <Text c="dimmed">Chưa có đợt triển khai nào.</Text>}

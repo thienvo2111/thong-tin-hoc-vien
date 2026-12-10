@@ -39,6 +39,16 @@ import { TaiKhoanTruongDotService } from './tai-khoan-truong-dot.service';
 // ScopeService (trường trong phạm vi Sở của đợt, issue #58). HocVienModule cho đường sửa hồ sơ của Quản trị
 // (issue #69 / Y2: đồng bộ ngược thông tin cá nhân dòng NLS) — không vòng lặp (HocVienModule không import ngược).
 // NguoiDungModule cho TaiKhoanDonViService (T4: cấp tài khoản trường của đợt).
+import {
+  HoaDonQuanTriController,
+  HoaDonTruongController,
+} from './hoa-don/hoa-don.controller';
+import {
+  HoaDonService,
+  NGUON_HOA_DON,
+  taoNguonHoaDonTuEnv,
+} from './hoa-don/hoa-don.service';
+
 @Module({
   imports: [AuthModule, HocVienModule, NguoiDungModule, TinhHinhDiHocModule],
   controllers: [
@@ -56,6 +66,8 @@ import { TaiKhoanTruongDotService } from './tai-khoan-truong-dot.service';
     ToiChuongTrinhController,
     DonViTienDoController,
     TaiKhoanTruongDotController,
+    HoaDonTruongController,
+    HoaDonQuanTriController,
   ],
   providers: [
     DotTrienKhaiService,
@@ -71,6 +83,8 @@ import { TaiKhoanTruongDotService } from './tai-khoan-truong-dot.service';
     ToiChuongTrinhService,
     DonViTienDoService,
     TaiKhoanTruongDotService,
+    HoaDonService,
+    { provide: NGUON_HOA_DON, useFactory: taoNguonHoaDonTuEnv },
   ],
 })
 export class CongDonViModule {}

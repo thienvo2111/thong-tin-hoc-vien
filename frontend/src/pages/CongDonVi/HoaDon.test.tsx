@@ -1,0 +1,181 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { renderTrang } from '@/test/testUtils';
+import { datToken } from '@/auth/tokenStore';
+import { server } from '@/test/mocks/server';
+import type { HoaDonCuaTruong, KiemTraHoaDon } from '@/api/hoaDon';
+import { CHUA_CO_HOA_DON, CHUA_DOC_DUOC, HoaDonTruong, KiemTraHoaDonQuanTri } from './HoaDon';
+
+// Hóa đơn từ Google Sheet KHTC: thẻ của trường + thẻ kiểm tra của Quản trị. Mọi giá trị đều BỊA.
+const URL_TRUONG = '/cong-don-vi/truong/hoa-don';
+const URL_KT = '/cong-don-vi/hoa-don/kiem-tra';
+const LINK = 'https://drive.google.com/file/d/bia-1/view';
+
+const traTruong = (body: HoaDonCuaTruong) => server.use(http.get(URL_TRUONG, () => HttpResponse.json(body)));
+
+beforeEach(() => datToken('token-gia-lap'));
+
+describe('HoaDonTruong (trường)', () => {
+  it('máy chủ chưa cấu hình (bat false) → không hiện thẻ', async () => {
+    let daGoi = false;
+    server.use(
+      http.get(URL_TRUONG, () => {
+        daGoi = true;
+        return HttpResponse.json({ bat: false, cap_nhat_luc: null, hoa_don: [] });
+      }),
+    );
+    renderTrang(<HoaDonTruong />);
+    await waitFor(() => expect(daGoi).toBe(true));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByRole('region', { name: 'Hóa đơn' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Hóa đơn' })).not.toBeInTheDocument();
+  });
+
+  it('có hóa đơn: ngày, nội dung, số lượng × đơn giá, tổng, nút Xem hóa đơn nháp mở link Drive ở tab mới', async () => {
+    traTruong({
+      bat: true,
+      cap_nhat_luc: '2026-12-10T02:30:00Z',
+      hoa_don: [
+        {
+          fkey: 'FK-1',
+          ngay: '2026-12-09',
+          san_pham: 'Bồi dưỡng phát triển năng lực số',
+          so_luong: 38,
+          don_gia: 1_000_000,
+          tong_cong: 38_000_000,
+          link_nhap: LINK,
+        },
+        {
+          fkey: 'FK-2',
+          ngay: '2026-12-01',
+          san_pham: 'Bồi dưỡng bổ sung',
+          so_luong: null,
+          don_gia: null,
+          tong_cong: 5_000_000,
+          link_nhap: null,
+        },
+      ],
+    });
+    renderTrang(<HoaDonTruong />);
+    const hd1 = await screen.findByRole('article', { name: 'Hóa đơn ngày 09/12/2026' });
+    const the = screen.getByRole('region', { name: 'Hóa đơn' });
+    expect(within(hd1).getByText('Bồi dưỡng phát triển năng lực số')).toBeInTheDocument();
+    expect(within(hd1).getByText(/38 học viên ×/)).toBeInTheDocument();
+    expect(within(hd1).getByText(/38\.000\.000/)).toBeInTheDocument();
+    const nut = within(hd1).getByRole('link', { name: 'Xem hóa đơn nháp' });
+    expect(nut).toHaveAttribute('href', LINK);
+    expect(nut).toHaveAttribute('target', '_blank');
+    expect(nut).toHaveAttribute('rel', 'noopener noreferrer');
+    const hd2 = within(the).getByRole('article', { name: 'Hóa đơn ngày 01/12/2026' });
+    expect(within(hd2).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(hd2).getByText('Chưa có file hóa đơn')).toBeInTheDocument();
+    expect(within(the).getByText(/Cập nhật lúc 10\/12\/2026 09:30/)).toBeInTheDocument();
+  });
+
+  it('chưa có hóa đơn → thông báo chờ KHTC', async () => {
+    traTruong({ bat: true, cap_nhat_luc: '2026-12-10T02:30:00Z', hoa_don: [] });
+    renderTrang(<HoaDonTruong />);
+    expect(await screen.findByText(CHUA_CO_HOA_DON)).toBeInTheDocument();
+  });
+
+  it('máy chủ chưa đọc được sheet (503) → báo thử lại, bấm Thử lại gọi lại', async () => {
+    let lan = 0;
+    server.use(
+      http.get(URL_TRUONG, () => {
+        lan++;
+        return HttpResponse.json(
+          { error: { code: 'HOA_DON_CHUA_DOC_DUOC', message: 'Chưa đọc được bảng hóa đơn, vui lòng thử lại sau.' } },
+          { status: 503 },
+        );
+      }),
+    );
+    renderTrang(<HoaDonTruong />);
+    expect(await screen.findByText(CHUA_DOC_DUOC)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await waitFor(() => expect(lan).toBe(2));
+  });
+});
+
+const KT: KiemTraHoaDon = {
+  bat: true,
+  cap_nhat_luc: '2026-12-10T02:30:00Z',
+  loi: null,
+  cot_thieu: [],
+  tong_dong: 12,
+  so_khop: 10,
+  khong_khop: [
+    {
+      dong: 5,
+      ten_khach_hang: 'Trường Bịa Năm',
+      ma_truong: 'TR-AG-999',
+      ly_do: 'Không có trường mã TR-AG-999 trên cổng',
+    },
+    { dong: 9, ten_khach_hang: '', ma_truong: null, ly_do: 'Cột Extra1 không đúng dạng' },
+  ],
+  thieu_link: [{ dong: 3, ten_khach_hang: 'Trường Bịa Ba', ma_truong: 'TR-AG-903', ly_do: 'Chưa có link' }],
+};
+
+describe('KiemTraHoaDonQuanTri', () => {
+  it('chưa cấu hình → nói rõ trường chưa thấy thẻ, không có nút đọc lại', async () => {
+    renderTrang(<KiemTraHoaDonQuanTri />);
+    expect(await screen.findByText(/Máy chủ chưa cấu hình đọc sheet hóa đơn/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Đọc lại sheet' })).not.toBeInTheDocument();
+  });
+
+  it('số khớp, dòng lệch kèm số dòng sheet + lý do, dòng thiếu file', async () => {
+    server.use(http.get(URL_KT, () => HttpResponse.json(KT)));
+    renderTrang(<KiemTraHoaDonQuanTri />);
+    expect(await screen.findByText('10/12 hóa đơn khớp trường')).toBeInTheDocument();
+    const lech = screen.getByRole('list', { name: 'Chưa hiện cho trường (cần sửa sheet)' });
+    expect(
+      within(lech)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([
+      'Dòng 5 – Trường Bịa Năm: Không có trường mã TR-AG-999 trên cổng',
+      'Dòng 9 – không tên: Cột Extra1 không đúng dạng',
+    ]);
+    expect(
+      within(screen.getByRole('list', { name: 'Đã hiện nhưng chưa có file hóa đơn nháp' })).getByText(/Dòng 3/),
+    ).toBeInTheDocument();
+  });
+
+  it('Đọc lại sheet → gọi ?lam_moi=true và hiện lỗi Google nếu có', async () => {
+    const goi: string[] = [];
+    server.use(
+      http.get(URL_KT, ({ request }) => {
+        const u = new URL(request.url);
+        goi.push(u.search);
+        return HttpResponse.json(
+          u.searchParams.get('lam_moi') === 'true'
+            ? {
+                ...KT,
+                loi: 'Google Sheets trả 403: The caller does not have permission',
+                tong_dong: 0,
+                so_khop: 0,
+                khong_khop: [],
+                thieu_link: [],
+              }
+            : KT,
+        );
+      }),
+    );
+    renderTrang(<KiemTraHoaDonQuanTri />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Đọc lại sheet' }));
+    expect(await screen.findByText('Google Sheets trả 403: The caller does not have permission')).toBeInTheDocument();
+    expect(goi).toEqual(['', '?lam_moi=true']);
+    expect(screen.queryByText(/hóa đơn khớp trường/)).not.toBeInTheDocument();
+  });
+
+  it('sheet thiếu cột → báo tên cột', async () => {
+    server.use(
+      http.get(URL_KT, () =>
+        HttpResponse.json({ ...KT, cot_thieu: ['Extra1'], tong_dong: 0, so_khop: 0, khong_khop: [], thieu_link: [] }),
+      ),
+    );
+    renderTrang(<KiemTraHoaDonQuanTri />);
+    expect(await screen.findByText(/Không thấy cột: Extra1/)).toBeInTheDocument();
+  });
+});
