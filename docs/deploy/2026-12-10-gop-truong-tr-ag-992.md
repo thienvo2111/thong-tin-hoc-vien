@@ -45,6 +45,12 @@ Không cần `git pull` trên VPS (tránh kéo code chưa deploy):
 scp -P 2463 scripts\vps\gop-truong-sap-nhap.sql thienvpt@<IP-gateway>:~/
 ```
 
+Trên VPS, bỏ ký tự xuống dòng Windows (nếu có) — `\if`/`\endif` của psql hỏng khi còn `\r`:
+
+```bash
+sed -i 's/\r$//' ~/gop-truong-sap-nhap.sql
+```
+
 ## 2. Backup (trên VPS)
 
 ```bash
