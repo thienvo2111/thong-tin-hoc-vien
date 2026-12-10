@@ -478,7 +478,9 @@ export class HopDongService {
     const nc = await this.taiNguCanh(this.prisma, dotId, donViId);
     const h = nc.hopDong;
     const sl = soLieu(nc);
-    const stt = h.stt_hop_dong ?? (await this.capSttHopDong(dotId, h.id));
+    const stt =
+      h.stt_hop_dong ??
+      ((await khoaSoHopDongDot(this.prisma, dotId)).get(h.id) as number);
     const mau = chonMauHopDong({
       chuong_trinh: h.dot_trien_khai.chuong_trinh,
       so_nguoi: sl.so_nguoi,
@@ -501,40 +503,6 @@ export class HopDongService {
       buffer: await taoFileHopDong(mau, giaTri),
       tenFile: tenFileMauHopDong(giaTri.ten_truong),
     };
-  }
-
-  /**
-   * Khóa số hợp đồng: cấp stt cho MỌI hợp đồng chưa có số của đợt (nối tiếp theo tên, capSttHopDong) rồi trả số
-   * của hợp đồng cần. Khóa advisory theo đợt để 2 lượt tải đồng thời không cấp trùng (UNIQUE uq_hop_dong_dot_stt
-   * chặn thêm ở DB).
-   */
-  private capSttHopDong(dotId: string, hopDongId: string): Promise<number> {
-    return this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'stt_hop_dong:' + dotId}))`;
-      const ds = await tx.hop_dong_boi_duong.findMany({
-        where: { dot_trien_khai_id: dotId },
-        select: {
-          id: true,
-          stt_hop_dong: true,
-          don_vi: { select: { ten_don_vi: true } },
-        },
-      });
-      const moi = capSttMoi(
-        ds.map((x) => ({
-          id: x.id,
-          ten: x.don_vi.ten_don_vi,
-          stt: x.stt_hop_dong,
-        })),
-      );
-      for (const [id, stt] of moi) {
-        await tx.hop_dong_boi_duong.update({
-          where: { id },
-          data: { stt_hop_dong: stt },
-        });
-      }
-      const coSan = ds.find((x) => x.id === hopDongId)?.stt_hop_dong;
-      return coSan ?? (moi.get(hopDongId) as number);
-    });
   }
 
   /** O3/O4: Quản trị xem hợp đồng 1 trường — đủ giá trị (che STK là việc của giao diện). */
@@ -678,4 +646,42 @@ export class HopDongService {
     }
     return user.don_vi_id;
   }
+}
+
+/**
+ * Khóa số hợp đồng của đợt: cấp stt cho MỌI hợp đồng chưa có số (nối tiếp theo tên, capSttHopDong) rồi trả số của
+ * mọi hợp đồng trong đợt (id → stt). Gọi khi tải mẫu hợp đồng và khi xuất Excel KHTC. Khóa advisory theo đợt để 2
+ * lượt cùng lúc không cấp trùng (đã có uq_hop_dong_dot_stt chặn cuối).
+ */
+export function khoaSoHopDongDot(
+  prisma: PrismaService,
+  dotId: string,
+): Promise<Map<string, number>> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'stt_hop_dong:' + dotId}))`;
+    const ds = await tx.hop_dong_boi_duong.findMany({
+      where: { dot_trien_khai_id: dotId },
+      select: {
+        id: true,
+        stt_hop_dong: true,
+        don_vi: { select: { ten_don_vi: true } },
+      },
+    });
+    const moi = capSttMoi(
+      ds.map((x) => ({
+        id: x.id,
+        ten: x.don_vi.ten_don_vi,
+        stt: x.stt_hop_dong,
+      })),
+    );
+    for (const [id, stt] of moi) {
+      await tx.hop_dong_boi_duong.update({
+        where: { id },
+        data: { stt_hop_dong: stt },
+      });
+    }
+    return new Map(
+      ds.map((x) => [x.id, x.stt_hop_dong ?? (moi.get(x.id) as number)]),
+    );
+  });
 }

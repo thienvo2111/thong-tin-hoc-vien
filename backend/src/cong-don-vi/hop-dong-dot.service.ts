@@ -8,7 +8,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NhatKyService } from '../nhat-ky/nhat-ky.service';
 import { NotFoundAppException } from '../common/exceptions/app.exceptions';
 import { layDuLieu } from './ho-so-don-vi.service';
-import { soLieuHopDong } from './hop-dong.service';
+import { khoaSoHopDongDot, soLieuHopDong } from './hop-dong.service';
+import { soHopDong } from './mau-hop-dong';
 import { ngaySangChuoi, ngayVietNam } from './dot-trien-khai.service';
 import { thongTinHan } from './han-nop';
 import { quaHan } from './tien-do-dot';
@@ -133,6 +134,10 @@ export class HopDongDotService {
         don_vi: { select: { id: true, ma_don_vi: true, ten_don_vi: true } },
       },
     });
+    // Số hợp đồng khóa cố định: xuất Excel cũng cấp số (như lần tải mẫu đầu) để KHTC có đủ số/ngày.
+    const stt = hopDong.length
+      ? await khoaSoHopDongDot(this.prisma, dotId)
+      : new Map<string, number>();
     const donViIds = hopDong.map((h) => h.don_vi_id);
     const dong = donViIds.length
       ? await this.prisma.danh_sach_tham_gia.findMany({
@@ -169,6 +174,7 @@ export class HopDongDotService {
         so_qd: h.so_qd,
         ngay_qd: ngaySangChuoi(h.ngay_qd),
         diem_hoc_truc_tiep: h.diem_hoc_truc_tiep,
+        ...soHopDong(d.chuong_trinh, stt.get(h.id) ?? null),
         so_nguoi: sl.so_nguoi,
         tong_suat: sl.tong_suat,
         don_gia: sl.don_gia,

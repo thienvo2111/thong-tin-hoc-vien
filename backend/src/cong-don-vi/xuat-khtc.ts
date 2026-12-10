@@ -53,6 +53,10 @@ export type KhoaCotKhac =
   | 'so_qd'
   | 'ngay_qd'
   | 'diem_hoc_truc_tiep'
+  | 'so_hop_dong'
+  | 'ngay_ky'
+  | 'so_nghiem_thu'
+  | 'ngay_nghiem_thu'
   | 'ma_truong'
   | 'so_nguoi'
   | 'tong_suat'
@@ -145,7 +149,11 @@ export const COT_HOP_DONG_KHTC: readonly CotKhtc<KhoaCotHopDong>[] = [
   cotHoSo('muc_dap_ung_csvc'),
   cotHoSo('luu_tru'),
   cotHoSo('di_chuyen'),
-  // Thêm (không có trong form)
+  // Thêm (không có trong form) — số/ngày hợp đồng, nghiệm thu: số khóa cố định trong đợt (như mẫu Word)
+  cot('so_hop_dong', 'Số hợp đồng', 'ma'),
+  cot('ngay_ky', 'Ngày ký hợp đồng', 'ngay'),
+  cot('so_nghiem_thu', 'Số nghiệm thu – thanh lý', 'ma'),
+  cot('ngay_nghiem_thu', 'Ngày nghiệm thu – thanh lý', 'ngay'),
   cot('ma_truong', 'Mã trường', 'ma'),
   cot('so_nguoi', 'Số người', 'so'),
   cot('tong_suat', 'Tổng suất', 'suat'),
@@ -217,6 +225,11 @@ export interface HopDongKhtc {
   so_qd: string | null;
   ngay_qd: string | null;
   diem_hoc_truc_tiep: boolean;
+  /** Số "128.01/HĐ-ĐHSP" (null khi chưa cấp), ngày 'YYYY-MM-DD' — từ soHopDong (mau-hop-dong.ts). */
+  so_hop_dong: string | null;
+  ngay_ky: string | null;
+  so_nghiem_thu: string | null;
+  ngay_nghiem_thu: string | null;
   so_nguoi: number;
   tong_suat: number;
   don_gia: number | null;
@@ -273,6 +286,10 @@ export function dongHopDongKhtc(h: HopDongKhtc): GiaTriO[] {
     so_qd: h.so_qd,
     ngay_qd: oNgay(h.ngay_qd),
     diem_hoc_truc_tiep: h.diem_hoc_truc_tiep ? 'Có' : 'Không',
+    so_hop_dong: h.so_hop_dong,
+    ngay_ky: oNgay(h.ngay_ky),
+    so_nghiem_thu: h.so_nghiem_thu,
+    ngay_nghiem_thu: oNgay(h.ngay_nghiem_thu),
     ma_truong: h.ma_truong,
     so_nguoi: h.so_nguoi,
     tong_suat: h.tong_suat,

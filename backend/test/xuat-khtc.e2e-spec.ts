@@ -458,6 +458,48 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
       expect(ws.getColumn(cotMst).numFmt).toBe('@');
     });
 
+    it('"Hợp đồng": số HĐ/nghiệm thu khóa cố định cấp ngay khi xuất (mọi trường của đợt theo tên), ngày ký 12/10, nghiệm thu 08/12 (HSG)', async () => {
+      const ws = doc.wb.getWorksheet('Hợp đồng') as ExcelJS.Worksheet;
+      const o = (dong: number, key: string) =>
+        ws
+          .getRow(dong)
+          .getCell(COT_HOP_DONG_KHTC.findIndex((c) => c.key === key) + 1).value;
+      expect(o(2, 'so_hop_dong')).toBe('127.01/HĐ-ĐHSP');
+      expect(o(2, 'so_nghiem_thu')).toBe('127.01/NT-ĐHSP');
+      expect(o(2, 'ngay_ky')).toEqual(new Date('2026-10-12T00:00:00Z'));
+      expect(o(2, 'ngay_nghiem_thu')).toEqual(new Date('2026-12-08T00:00:00Z'));
+      expect(o(3, 'so_hop_dong')).toBe('127.02/HĐ-ĐHSP');
+      expect(o(3, 'so_nghiem_thu')).toBe('127.02/NT-ĐHSP');
+      // Số đã ghi vào DB cho CẢ trường chưa nộp (C) — cùng thứ tự danh sách; đợt khác không bị đụng.
+      const so = async (dotId: string, donViId: string) =>
+        (
+          await prisma.hop_dong_boi_duong.findUniqueOrThrow({
+            where: {
+              dot_trien_khai_id_don_vi_id: {
+                dot_trien_khai_id: dotId,
+                don_vi_id: donViId,
+              },
+            },
+            select: { stt_hop_dong: true },
+          })
+        ).stt_hop_dong;
+      expect([
+        await so(dot1, tr.A),
+        await so(dot1, tr.B),
+        await so(dot1, tr.C),
+      ]).toEqual([1, 2, 3]);
+      expect(await so(dot2, tr.D)).toBeNull();
+      // Xuất lại: số giữ nguyên.
+      const lai = await docFile((await taiExcel(dot1)).body as Buffer);
+      const cot = COT_HOP_DONG_KHTC.findIndex((c) => c.key === 'so_hop_dong');
+      expect(
+        lai
+          .dongCua('Hợp đồng')
+          .slice(1)
+          .map((d) => d[cot]),
+      ).toEqual(['127.01/HĐ-ĐHSP', '127.02/HĐ-ĐHSP']);
+    });
+
     it('"Danh sách GV": 5 dòng (A 3 + B 2) theo trường rồi họ tên, nhãn giai đoạn, suất, ngày sinh', () => {
       const dong = doc.dongCua('Danh sách GV');
       expect(dong[0]).toEqual([

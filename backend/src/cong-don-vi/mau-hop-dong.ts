@@ -43,6 +43,40 @@ export function capSttHopDong(
   return moi;
 }
 
+/**
+ * Số gốc + ngày ký + ngày nghiệm thu theo chương trình — PHẢI khớp chữ cố định trong mẫu Word (mau-hop-dong.spec.ts
+ * đối chiếu): NLS 128.xx/HĐ-ĐHSP ngày 12/10/2026, nghiệm thu 128.xx/NT-ĐHSP ngày 07/12/2026; HSG 127, nghiệm thu 08/12.
+ */
+export const SO_HOP_DONG = {
+  nls: { goc: 128, ngay_ky: '2026-10-12', ngay_nghiem_thu: '2026-12-07' },
+  hsg: { goc: 127, ngay_ky: '2026-10-12', ngay_nghiem_thu: '2026-12-08' },
+} as const;
+
+/** stt → 2 chữ số ("01"); null → chỗ trống điền tay. */
+export function sttHaiSo(stt: number | null): string {
+  return stt === null ? '……' : String(stt).padStart(2, '0');
+}
+
+/** Số/ngày hợp đồng và nghiệm thu của 1 trường (ngày 'YYYY-MM-DD'); chưa có stt → số null. */
+export function soHopDong(
+  chuongTrinh: 'nls' | 'hsg',
+  stt: number | null,
+): {
+  so_hop_dong: string | null;
+  ngay_ky: string;
+  so_nghiem_thu: string | null;
+  ngay_nghiem_thu: string;
+} {
+  const c = SO_HOP_DONG[chuongTrinh];
+  const so = stt === null ? null : `${c.goc}.${sttHaiSo(stt)}`;
+  return {
+    so_hop_dong: so && `${so}/HĐ-ĐHSP`,
+    ngay_ky: c.ngay_ky,
+    so_nghiem_thu: so && `${so}/NT-ĐHSP`,
+    ngay_nghiem_thu: c.ngay_nghiem_thu,
+  };
+}
+
 /** Chức vụ người đại diện Bên B: Trung tâm → Giám đốc, Trường → Hiệu trưởng (theo tên đơn vị trong câu). */
 export function chucVuDaiDien(tenTrongCau: string): string {
   return /^trung tâm\s/i.test(tenTrongCau) ? 'Giám đốc' : 'Hiệu trưởng';
@@ -218,7 +252,7 @@ export function giaTriMauHopDong(
     ma_nguon: (hs.ma_nguon ?? '').trim() || '12',
     // Bên A: STK chuyển khoản HCMUE+QHNS; chữ "tại Ngân hàng TMCP Đại Chúng Việt Nam" nằm sẵn trong mẫu.
     stk_ben_a: d.stk_chuyen_khoan ?? 'HCMUE………',
-    stt_hop_dong: d.stt === null ? '……' : String(d.stt).padStart(2, '0'),
+    stt_hop_dong: sttHaiSo(d.stt),
     so_luong: soViet(sl),
     don_gia: d.don_gia === null ? '…' : soViet(d.don_gia),
     thanh_tien: tien(sl),

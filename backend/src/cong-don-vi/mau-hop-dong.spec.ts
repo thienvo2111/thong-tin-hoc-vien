@@ -11,6 +11,8 @@ import {
   soTienBangChu,
   soViet,
   capSttHopDong,
+  SO_HOP_DONG,
+  soHopDong,
   tenFileMauHopDong,
   tenTruongTrongCau,
   type DuLieuMauHopDong,
@@ -174,6 +176,36 @@ describe('giaTriMauHopDong', () => {
       },
     });
     expect(chiStk.tai_khoan).toBe('9527000000');
+  });
+});
+
+describe('soHopDong (số/ngày cho Excel KHTC)', () => {
+  it('NLS: 128.xx, ký 12/10, nghiệm thu 07/12', () => {
+    expect(soHopDong('nls', 1)).toEqual({
+      so_hop_dong: '128.01/HĐ-ĐHSP',
+      ngay_ky: '2026-10-12',
+      so_nghiem_thu: '128.01/NT-ĐHSP',
+      ngay_nghiem_thu: '2026-12-07',
+    });
+  });
+
+  it('HSG: 127.xx, ký 12/10, nghiệm thu 08/12; stt ≥ 100 giữ nguyên', () => {
+    expect(soHopDong('hsg', 12)).toEqual({
+      so_hop_dong: '127.12/HĐ-ĐHSP',
+      ngay_ky: '2026-10-12',
+      so_nghiem_thu: '127.12/NT-ĐHSP',
+      ngay_nghiem_thu: '2026-12-08',
+    });
+    expect(soHopDong('hsg', 123).so_hop_dong).toBe('127.123/HĐ-ĐHSP');
+  });
+
+  it('chưa có stt → số null, ngày vẫn có', () => {
+    expect(soHopDong('nls', null)).toEqual({
+      so_hop_dong: null,
+      ngay_ky: '2026-10-12',
+      so_nghiem_thu: null,
+      ngay_nghiem_thu: '2026-12-07',
+    });
   });
 });
 
@@ -350,6 +382,28 @@ describe('3 file mẫu trong backend/templates', () => {
       );
       expect(t).toContain(
         `Hợp đồng số ${goc}.{{stt_hop_dong}}/HĐ-ĐHSP ký ngày 12 tháng 10 năm 2026`,
+      );
+    },
+  );
+
+  // Excel KHTC lấy số/ngày từ SO_HOP_DONG — phải khớp chữ in sẵn trong mẫu Word, lệch là test đỏ.
+  it.each([
+    ['nls', 'nls'],
+    ['hsg', 'hsg'],
+    ['hsg-le', 'hsg'],
+  ] as const)(
+    '%s: SO_HOP_DONG.%s khớp số gốc + ngày trong mẫu',
+    async (mau, ct) => {
+      const t = chu(await docXml(mau));
+      const c = SO_HOP_DONG[ct];
+      const [, thKy, ngKy] = c.ngay_ky.split('-').map(Number);
+      const [, thNt, ngNt] = c.ngay_nghiem_thu.split('-').map(Number);
+      const hai = (n: number) => String(n).padStart(2, '0');
+      expect(t).toContain(
+        `Hợp đồng số ${c.goc}.{{stt_hop_dong}}/HĐ-ĐHSP ký ngày ${hai(ngKy)} tháng ${thKy} năm 2026`,
+      );
+      expect(t).toContain(
+        `hợp đồng số ${c.goc}.{{stt_hop_dong}}/NT-ĐHSP ngày ${hai(ngNt)} tháng ${thNt} năm 2026`,
       );
     },
   );

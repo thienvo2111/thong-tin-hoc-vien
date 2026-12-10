@@ -67,6 +67,10 @@ function hopDong(p: Partial<HopDongKhtc> = {}): HopDongKhtc {
     so_qd: '01/QĐ-BIA',
     ngay_qd: '2026-11-05',
     diem_hoc_truc_tiep: true,
+    so_hop_dong: '128.01/HĐ-ĐHSP',
+    ngay_ky: '2026-10-12',
+    so_nghiem_thu: '128.01/NT-ĐHSP',
+    ngay_nghiem_thu: '2026-12-07',
     so_nguoi: 3,
     tong_suat: 2.5,
     don_gia: 1_234_567,
@@ -143,6 +147,10 @@ describe('COT_HOP_DONG_KHTC — thứ tự cột Google Form', () => {
       'Mức đáp ứng CSVC',
       'Lưu trú gần trường (kèm SĐT)',
       'Di chuyển từ TP.HCM (kèm SĐT)',
+      'Số hợp đồng',
+      'Ngày ký hợp đồng',
+      'Số nghiệm thu – thanh lý',
+      'Ngày nghiệm thu – thanh lý',
       'Mã trường',
       'Số người',
       'Tổng suất',
@@ -190,6 +198,8 @@ describe('COT_HOP_DONG_KHTC — thứ tự cột Google Form', () => {
       'kt_mst',
       'ma_truong',
       'stk_chuyen_khoan',
+      'so_hop_dong',
+      'so_nghiem_thu',
     ]) {
       expect([k, kieu[k]]).toEqual([k, 'ma']);
     }
@@ -198,6 +208,8 @@ describe('COT_HOP_DONG_KHTC — thứ tự cột Google Form', () => {
     expect(kieu.tong_suat).toBe('suat');
     expect(kieu.dau_thoi_gian).toBe('ngay_gio');
     expect(kieu.ngay_qd).toBe('ngay');
+    expect(kieu.ngay_ky).toBe('ngay');
+    expect(kieu.ngay_nghiem_thu).toBe('ngay');
     expect(kieu.ngay_nop).toBe('ngay');
   });
 });
@@ -220,6 +232,12 @@ describe('dongHopDongKhtc', () => {
     expect(giaTri(h, 'ngay_qd')).toEqual(new Date('2026-11-05T00:00:00Z'));
     expect(giaTri(h, 'diem_hoc_truc_tiep')).toBe('Có');
     expect(giaTri(h, 'ma_truong')).toBe('0001');
+    expect(giaTri(h, 'so_hop_dong')).toBe('128.01/HĐ-ĐHSP');
+    expect(giaTri(h, 'ngay_ky')).toEqual(new Date('2026-10-12T00:00:00Z'));
+    expect(giaTri(h, 'so_nghiem_thu')).toBe('128.01/NT-ĐHSP');
+    expect(giaTri(h, 'ngay_nghiem_thu')).toEqual(
+      new Date('2026-12-07T00:00:00Z'),
+    );
     expect(giaTri(h, 'so_nguoi')).toBe(3);
     expect(giaTri(h, 'tong_suat')).toBe(2.5);
     expect(giaTri(h, 'don_gia')).toBe(1_234_567);
@@ -247,6 +265,13 @@ describe('dongHopDongKhtc', () => {
     expect(giaTri(h, 'diem_hoc_truc_tiep')).toBe('Không');
     expect(giaTri(h, 'ngay_qd')).toBeNull();
     expect(giaTri(h, 'so_qd')).toBeNull();
+  });
+
+  it('chưa cấp số hợp đồng → ô số trống, ô ngày vẫn có', () => {
+    const h = hopDong({ so_hop_dong: null, so_nghiem_thu: null });
+    expect(giaTri(h, 'so_hop_dong')).toBeNull();
+    expect(giaTri(h, 'so_nghiem_thu')).toBeNull();
+    expect(giaTri(h, 'ngay_ky')).toEqual(new Date('2026-10-12T00:00:00Z'));
   });
 
   it('bản chụp cũ thiếu khóa → ô trống, không lỗi', () => {
