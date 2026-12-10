@@ -44,6 +44,7 @@ import {
 } from '../common/exceptions/app.exceptions';
 import {
   FieldMessage,
+  loiTruongDangSua,
   matKhauMacDinhTuNgaySinh,
   validateEmail,
   validateHoTen,
@@ -1177,10 +1178,13 @@ export class HocVienService {
       mon_giang_day_id: dto.mon_giang_day_id ?? existing.mon_giang_day_id,
     };
 
-    const { loi } = await this.validateHocVien(merged, {
+    const { loi: loiDayDu } = await this.validateHocVien(merged, {
       requireFull: false,
       excludeHocVienId: existing.id,
     });
+    // ADR 0015 Y2 (đồng bộ từ Cổng đơn vị — nơi gọi duy nhất có txNgoai): chỉ chặn lỗi của trường ĐANG đổi.
+    // Hồ sơ tạo lẻ / import MOET được phép thiếu SĐT… — trường chưa khai đó không được chặn việc đổi giới tính.
+    const loi = txNgoai ? loiTruongDangSua(loiDayDu, dto) : loiDayDu;
     if (loi.length > 0) {
       throw new ValidationException('Dữ liệu cập nhật không hợp lệ', loi);
     }

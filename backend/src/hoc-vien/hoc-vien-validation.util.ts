@@ -157,3 +157,21 @@ export function matKhauMacDinhTuNgaySinh(
   const yyyy = String(nam).padStart(4, '0');
   return `${dd}${mm}${yyyy}`;
 }
+
+const NHOM_NGAY_SINH = ['ngay_sinh', 'thang_sinh', 'nam_sinh'];
+
+/** Lỗi kiểm tra thuộc trường có trong dto (ngày/tháng/năm sinh tính chung 1 nhóm). */
+export function loiTruongDangSua(
+  loi: readonly FieldMessage[],
+  dto: object,
+): FieldMessage[] {
+  const sua = new Set(
+    Object.entries(dto)
+      .filter(([, v]) => v !== undefined)
+      .map(([k]) => k),
+  );
+  if (NHOM_NGAY_SINH.some((k) => sua.has(k))) {
+    NHOM_NGAY_SINH.forEach((k) => sua.add(k));
+  }
+  return loi.filter((l) => sua.has(l.field));
+}

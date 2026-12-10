@@ -449,6 +449,62 @@ describe('Đồng bộ ngược hồ sơ học viên NLS - Cổng đơn vị (e2
       expect((await hvDb(hv.h2)).ho_ten).toBe(ten('Hồ Sơ Hai'));
     });
 
+    it('học viên bổ sung (tạo lẻ: không SĐT, không giới tính) → đồng bộ giới tính được; trường chưa khai không chặn', async () => {
+      // Hồ sơ như POST /hoc-vien/tao-le: import_moet, SĐT tùy chọn (bỏ trống), không có giới tính.
+      const h = await prisma.hoc_vien.create({
+        data: {
+          nguon_tao: 'import_moet',
+          ma_dinh_danh_moet: `DBHSh4${suf}`,
+          ho_ten: ten('Hồ Sơ Bổ Sung'),
+          ngay_sinh: 4,
+          thang_sinh: 3,
+          nam_sinh: 1991,
+          don_vi_cong_tac_id: ids.tA,
+          trang_thai: 'da_duyet',
+          nguoi_duyet_id: userId.quanTri,
+          cap_duyet_thuc_te: 'quan_tri',
+          ngay_duyet: new Date(),
+        },
+      });
+      hocVienIds.push(h.id);
+      const d = await taoDong(h.ho_ten, h.id);
+      const id = await guiDeNghi({
+        loai: 'sua',
+        dong_id: d,
+        gia_tri: { gioi_tinh: 'Nam' },
+      });
+      const res = await apDung(id, { dong_bo_ho_so_hoc_vien: true });
+      expect(res.status).toBe(200);
+      expect(res.body.dong_bo).toEqual({
+        hoc_vien_id: h.id,
+        truong: ['gioi_tinh'],
+        so_truong: 1,
+      });
+      const sau = await hvDb(h.id);
+      expect(sau.gioi_tinh).toBe('nam');
+      expect(sau.so_dien_thoai_lien_he).toBeNull();
+      expect(await lichSu(h.id)).toEqual([
+        expect.objectContaining({
+          truong: 'gioi_tinh',
+          gia_tri_cu: null,
+          gia_tri_moi: 'nam',
+          vai_tro_nguoi_sua: 'quan_tri',
+        }),
+      ]);
+
+      // Trường ĐANG đổi vẫn bị kiểm tra: họ tên có chữ số → 400 ho_ten (không phải lỗi SĐT chưa khai).
+      const id2 = await guiDeNghi({
+        loai: 'sua',
+        dong_id: d,
+        gia_tri: { ho_ten: ten('Bổ Sung Số 9') },
+      });
+      const loi = await apDung(id2, { dong_bo_ho_so_hoc_vien: true });
+      expect(loi.status).toBe(400);
+      expect(loi.body.error.fields).toEqual([
+        expect.objectContaining({ field: 'ho_ten' }),
+      ]);
+    });
+
     it('đề nghị thêm / bớt người kèm cờ → 400 dong_bo_ho_so_hoc_vien, đề nghị vẫn chờ', async () => {
       const them = await guiDeNghi({
         loai: 'them',
