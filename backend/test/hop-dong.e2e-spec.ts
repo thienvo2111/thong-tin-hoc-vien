@@ -1312,6 +1312,12 @@ describe('Hợp đồng - nháp, nộp, khóa, mở lại - Cổng đơn vị (e
       expect(
         Object.fromEntries(luu.map((x) => [x.don_vi_id, x.stt_hop_dong])),
       ).toEqual({ [tM]: 1, [tP]: 2, [tA]: 3 });
+      // Cả 3 trường danh sách 0 người, chưa nộp (vd. đã sáp nhập) → không hiện ở danh sách hợp đồng Quản trị.
+      const ds = await http()
+        .get(urlQt(dKhoa, 'hop-dong'))
+        .set(auth(token.quanTri))
+        .expect(200);
+      expect(ds.body.items).toEqual([]);
     });
 
     it('phân quyền: 401 không token; Sở → 403; trường gọi đường Quản trị → 403', async () => {

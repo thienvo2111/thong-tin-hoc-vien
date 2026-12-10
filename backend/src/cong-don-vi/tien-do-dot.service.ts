@@ -11,6 +11,7 @@ import { layDuLieu } from './ho-so-don-vi.service';
 import { soLieuHopDong, tinhTrangHoSoHopDong } from './hop-dong.service';
 import { ngayVietNam } from './dot-trien-khai.service';
 import { thongTinHan } from './han-nop';
+import { hienTrongDot } from './quy-tac-hop-dong';
 import {
   LocTienDo,
   TongHopTienDo,
@@ -236,6 +237,7 @@ export class TienDoDotService {
       const d = dotTheoId.get(h.dot_trien_khai_id) as DotTienDoGoc;
       const han = thongTinHan(d.han_nop, h.han_rieng, now);
       const dem = demDong.get(khoa(h.dot_trien_khai_id, h.don_vi_id));
+      if (!hienTrongDot(dem?._count._all ?? 0, h.trang_thai_hop_dong)) continue;
       const hoSoHienTai = hoSoTheo.get(h.don_vi_id) ?? null;
       const sl = soLieuHopDong(h, {
         so_nguoi: dem?._count._all ?? 0,

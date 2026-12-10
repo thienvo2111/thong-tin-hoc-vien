@@ -13,7 +13,7 @@ import { soHopDong } from './mau-hop-dong';
 import { ngaySangChuoi, ngayVietNam } from './dot-trien-khai.service';
 import { thongTinHan } from './han-nop';
 import { quaHan } from './tien-do-dot';
-import type { GiaiDoanThamGia } from './quy-tac-hop-dong';
+import { hienTrongDot, type GiaiDoanThamGia } from './quy-tac-hop-dong';
 import { BanChupKhtc, cheStk, tenFileKhtc } from './xuat-khtc';
 import { taoFileKhtc } from './xuat-khtc.excel';
 
@@ -84,7 +84,13 @@ export class HopDongDotService {
     const demDong = new Map(soDong.map((x) => [x.don_vi_id, x]));
     const hoSoTheo = new Map(hoSo.map((h) => [h.don_vi_id, layDuLieu(h)]));
     const now = new Date();
-    const items = hopDong.map((h): DongHopDongQuanTri => {
+    const hien = hopDong.filter((h) =>
+      hienTrongDot(
+        demDong.get(h.don_vi_id)?._count._all ?? 0,
+        h.trang_thai_hop_dong,
+      ),
+    );
+    const items = hien.map((h): DongHopDongQuanTri => {
       const dem = demDong.get(h.don_vi_id);
       const sl = soLieuHopDong(h, {
         so_nguoi: dem?._count._all ?? 0,

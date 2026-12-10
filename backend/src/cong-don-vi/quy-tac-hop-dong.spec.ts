@@ -9,6 +9,7 @@ import {
   TrangThaiDanhSach,
   YKienTruong,
   giaTriTamTinh,
+  hienTrongDot,
   khopTruong,
   kiemTraXacNhan,
   suatTheoChuongTrinh,
@@ -650,5 +651,19 @@ describe('suatTheoChuongTrinh (2026-12-01)', () => {
     expect(suatTheoChuongTrinh('hsg', 'ca_hai')).toBe(1);
     expect(suatTheoChuongTrinh('hsg', 'chi_gd1')).toBe(0.5);
     expect(suatTheoChuongTrinh('hsg', 'chi_gd2')).toBe(0.5);
+  });
+});
+
+// Trường 0 người (vd. đã sáp nhập sang trường khác) không hiện ở các bảng theo trường của đợt.
+describe('hienTrongDot', () => {
+  it.each([
+    [1, 'chua_nop', true],
+    [235, 'chua_nop', true],
+    [0, 'chua_nop', false],
+    // Đã nộp: số liệu lấy từ bản chụp lúc nộp — luôn hiện dù danh sách hiện tại trống.
+    [0, 'da_nop', true],
+    [3, 'da_nop', true],
+  ] as const)('%i người, %s → %s', (soNguoi, trangThai, ketQua) => {
+    expect(hienTrongDot(soNguoi, trangThai)).toBe(ketQua);
   });
 });

@@ -274,7 +274,7 @@ describe('Tiến độ đợt - Cổng đơn vị (e2e)', () => {
       don_gia_luc_nop: DON_GIA,
       gia_tri_luc_nop: BigInt(8_024_686),
     });
-    // E: có dòng hợp đồng nhưng danh sách trống.
+    // E: có dòng hợp đồng nhưng danh sách trống (0 người — vd. trường đã sáp nhập) → KHÔNG hiện ở tiến độ.
     await taoHopDong(dot1, tr.E);
     // Đợt khác: A (thêm 2 dòng) + F — không được lẫn vào đợt 1.
     await taoDong(dot2, tr.A, [1, 1]);
@@ -364,8 +364,8 @@ describe('Tiến độ đợt - Cổng đơn vị (e2e)', () => {
       });
     });
 
-    it('mỗi dòng hop_dong của đợt 1 dòng (kể cả E danh sách trống), theo tên trường; không lẫn đợt khác', () => {
-      expect(tenTruong(body.dong)).toEqual(theoTen('A', 'B', 'C', 'D', 'E'));
+    it('mỗi dòng hop_dong có người của đợt 1 dòng, theo tên trường; không lẫn đợt khác', () => {
+      expect(tenTruong(body.dong)).toEqual(theoTen('A', 'B', 'C', 'D'));
       expect(tenTruong(body.dong)).not.toContain(tr.F);
     });
 
@@ -438,24 +438,19 @@ describe('Tiến độ đợt - Cổng đơn vị (e2e)', () => {
       });
     });
 
-    it('E: danh sách trống → 0 người, 0 suất, giá trị 0', () => {
-      expect(dongCua('E')).toMatchObject({
-        so_nguoi: 0,
-        tong_suat: 0,
-        gia_tri: 0,
-        trang_thai_danh_sach: 'cho_xac_nhan',
-        so_de_nghi_cho: 0,
-      });
+    it('E: danh sách trống (0 người, chưa nộp) → không hiện', () => {
+      expect(dongCua('E')).toBeUndefined();
+      expect(tenTruong(body.dong)).not.toContain(tr.E);
     });
 
     it('tổng hợp trên mọi trường của đợt', () => {
       expect(body.tong_hop).toEqual({
-        so_truong: 5,
+        so_truong: 4,
         so_da_xac_nhan_ds: 2,
         so_bao_sai_lech: 1,
         so_da_nop: 1,
         so_qua_han: 0, // issue #66: hạn đợt 31/12/2026 chưa tới
-        tong_nguoi: 3 + 2 + 1 + 7 + 0,
+        tong_nguoi: 3 + 2 + 1 + 7,
         tong_suat: 11.5,
         tong_gia_tri: 3_086_418 + 1_851_851 + DON_GIA + 8_024_686,
       });
@@ -464,15 +459,15 @@ describe('Tiến độ đợt - Cổng đơn vị (e2e)', () => {
 
   describe('GET tiến độ — bộ lọc', () => {
     it.each<[string, Truong[]]>([
-      ['tat_ca', ['A', 'B', 'C', 'D', 'E']],
-      ['chua_xac_nhan_ds', ['A', 'B', 'E']],
+      ['tat_ca', ['A', 'B', 'C', 'D']],
+      ['chua_xac_nhan_ds', ['A', 'B']],
       ['bao_sai_lech', ['B']],
-      ['chua_nop_hd', ['A', 'B', 'C', 'E']],
+      ['chua_nop_hd', ['A', 'B', 'C']],
     ])('loc=%s → đúng các trường; tong_hop không đổi', async (loc, ds) => {
       const res = await layTienDo(dot1, loc);
       expect(res.status).toBe(200);
       expect(tenTruong(res.body.dong)).toEqual(theoTen(...ds));
-      expect(res.body.tong_hop.so_truong).toBe(5);
+      expect(res.body.tong_hop.so_truong).toBe(4);
     });
 
     it('loc không hợp lệ → 400 VALIDATION_ERROR (cả 2 endpoint)', async () => {
@@ -519,7 +514,7 @@ describe('Tiến độ đợt - Cổng đơn vị (e2e)', () => {
       'Email',
     ];
 
-    it('loc=tat_ca: xlsx, no-store, tên file theo đợt; A, B, C, E (không D đã nộp); số liệu + liên hệ', async () => {
+    it('loc=tat_ca: xlsx, no-store, tên file theo đợt; A, B, C (không D đã nộp, không E 0 người); số liệu + liên hệ', async () => {
       const res = await taiExcel(dot1, 'tat_ca');
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toContain('spreadsheetml');
@@ -532,13 +527,8 @@ describe('Tiến độ đợt - Cổng đơn vị (e2e)', () => {
       expect(dong[0]).toEqual(TIEU_DE);
       expect(sh.getRow(1).font?.bold).toBe(true);
       expect(sh.views[0]).toMatchObject({ state: 'frozen', ySplit: 1 });
-      expect(dong.slice(1).map((d) => d[2])).toEqual([
-        ten.A,
-        ten.B,
-        ten.C,
-        ten.E,
-      ]);
-      const [a, b, c, e] = dong.slice(1);
+      expect(dong.slice(1).map((d) => d[2])).toEqual([ten.A, ten.B, ten.C]);
+      const [a, b, c] = dong.slice(1);
       const HAN_DOT = new Date('2026-12-31T00:00:00Z'); // issue #66: ô ngày hạn hiệu lực
       expect(a.slice(0, 14)).toEqual([
         1,
@@ -583,18 +573,17 @@ describe('Tiến độ đợt - Cổng đơn vị (e2e)', () => {
         `lienhe-c-${suf}@mau.test`,
       ]);
       expect(sh.getRow(4).getCell(6).numFmt).toBe('#,##0');
-      expect(e.slice(3, 6)).toEqual([0, 0, 0]);
     });
 
-    it('loc=chua_xac_nhan_ds → A, B, E (không C, không D); loc=chua_nop_hd = tat_ca', async () => {
+    it('loc=chua_xac_nhan_ds → A, B (không C, D, E); loc=chua_nop_hd = tat_ca', async () => {
       const r1 = await taiExcel(dot1, 'chua_xac_nhan_ds');
       expect(r1.status).toBe(200);
       const ds1 = (await docSheet(r1.body as Buffer)).dong.slice(1);
-      expect(ds1.map((d) => d[2])).toEqual([ten.A, ten.B, ten.E]);
-      expect(ds1.map((d) => d[0])).toEqual([1, 2, 3]);
+      expect(ds1.map((d) => d[2])).toEqual([ten.A, ten.B]);
+      expect(ds1.map((d) => d[0])).toEqual([1, 2]);
       const r2 = await taiExcel(dot1, 'chua_nop_hd');
       const ds2 = (await docSheet(r2.body as Buffer)).dong.slice(1);
-      expect(ds2.map((d) => d[2])).toEqual([ten.A, ten.B, ten.C, ten.E]);
+      expect(ds2.map((d) => d[2])).toEqual([ten.A, ten.B, ten.C]);
     });
 
     it('không có trường nào khớp → file hợp lệ chỉ có tiêu đề (đợt khác, loc=bao_sai_lech)', async () => {
@@ -616,7 +605,7 @@ describe('Tiến độ đợt - Cổng đơn vị (e2e)', () => {
       }
       expect(nk.slice(0, 2).map((n) => n.chi_tiet)).toEqual(
         expect.arrayContaining([
-          { dot_trien_khai_id: dot1, loc: 'tat_ca', so_truong: 4 },
+          { dot_trien_khai_id: dot1, loc: 'tat_ca', so_truong: 3 },
           { dot_trien_khai_id: dot1, loc: 'bao_sai_lech', so_truong: 1 },
         ]),
       );

@@ -60,6 +60,17 @@ export function tongSuat(dong: readonly { ty_le_suat: number }[]): number {
 }
 
 /**
+ * Trường có dòng hợp đồng nhưng danh sách 0 người và chưa nộp (vd. đã sáp nhập sang trường khác) không hiện ở
+ * các bảng theo trường của đợt (Tiến độ, Hợp đồng, Tài khoản trường). Đã nộp: luôn hiện (số liệu từ bản chụp).
+ */
+export function hienTrongDot(
+  soNguoi: number,
+  trangThaiHopDong: 'chua_nop' | 'da_nop',
+): boolean {
+  return soNguoi > 0 || trangThaiHopDong === 'da_nop';
+}
+
+/**
  * ADR 0015 S5: giá trị tạm tính = tổng suất × đơn giá, làm tròn đến đồng theo quy tắc nửa lên
  * (x,5 đồng → x+1). Tính trên số nửa suất (số nguyên) nên không lệch số thực. Chưa có đơn giá → null.
  */

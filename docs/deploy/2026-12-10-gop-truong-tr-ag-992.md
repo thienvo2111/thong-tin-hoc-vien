@@ -110,3 +110,22 @@ Dòng cuối phải là `ĐÃ GHI (COMMIT)`.
 Ưu tiên khôi phục backup bước 2 nếu chưa có thao tác mới sau khi gộp. Nếu đã có thao tác mới: nhật ký
 `gop_truong_sap_nhap` chứa `hoc_vien_ids` và `dong_ids` theo từng trường cũ + `hop_dong_truoc` → viết SQL chuyển ngược
 theo đúng các id đó (không dùng điều kiện theo trường mới, vì 992 có thể đã có học viên khác).
+
+## 6. Trường 0 người: ẩn khỏi cổng + ngưng tài khoản (bổ sung 2026-12-10)
+
+**Ẩn (code, cần deploy, không migration):** trường có dòng hợp đồng nhưng danh sách 0 người và chưa nộp không còn hiện
+ở Tiến độ đợt (Quản trị, Sở/Phòng, Excel), danh sách Hợp đồng của Quản trị, Tài khoản trường theo đợt (không được cấp
+tài khoản). Quy tắc chung: `hienTrongDot` trong `backend/src/cong-don-vi/quy-tac-hop-dong.ts`. Số hợp đồng đã cấp giữ nguyên.
+
+**Ngưng tài khoản (dữ liệu, không cần deploy):** `scripts/vps/ngung-tai-khoan-truong-khong-hoc-vien.sql` — ngưng tài
+khoản `truong` của trường 0 học viên NLS + 0 người trong mọi danh sách + không có hợp đồng đã nộp. Phiên đang mở bị chặn
+ngay. Mở lại ở Quản trị → Đơn vị & tài khoản.
+
+```bash
+cd ~/apps/boi-duong-nls
+export DB_URL="$(grep '^DATABASE_URL=' backend/.env | cut -d= -f2- | tr -d '"' | sed 's/?.*//')"
+# chạy thử — xem danh sách "Tài khoản sẽ NGƯNG"
+psql "$DB_URL" -v ON_ERROR_STOP=1 -v quan_tri=<qt> -v ma=TR-AG-112,TR-AG-113,TR-AG-114 -f ~/ngung-tai-khoan-truong-khong-hoc-vien.sql
+# ghi thật: thêm -v xac_nhan=1
+unset DB_URL
+```
