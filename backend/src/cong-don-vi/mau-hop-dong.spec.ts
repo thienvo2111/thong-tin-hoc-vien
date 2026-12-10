@@ -439,6 +439,27 @@ describe('3 file mẫu trong backend/templates', () => {
     },
   );
 
+  // KHTC 2026-12-09: ô "Nội dung" trong bảng kinh phí KHÔNG ghi tên trường (ảnh hưởng xuất hóa đơn); tên trường chỉ
+  // ở ô "BÊN B" và dòng "Hạng mục". 3 bảng: Hợp đồng, Biên bản nghiệm thu – thanh lý, Mẫu 08a.
+  it.each([
+    ['nls', 3],
+    ['hsg', 3],
+    ['hsg-le', 6],
+  ] as const)(
+    '%s: %d ô "Nội dung" bảng kinh phí không kèm tên trường',
+    async (mau, soO) => {
+      const xml = await docXml(mau);
+      const o = (xml.match(/<w:tc>[^]*?<\/w:tc>/g) ?? [])
+        .map(chu)
+        .filter((x) => x.startsWith('Bồi dưỡng'));
+      expect(o).toHaveLength(soO);
+      for (const x of o) expect(x).not.toMatch(/\{\{ten_truong\}\}|\bcủa\s*$/);
+      const t = chu(xml);
+      expect(t.match(/\{\{TEN_TRUONG\}\}/g)).toHaveLength(2);
+      expect(t.match(/Hạng mục: [^]*?\{\{ten_truong\}\}/g)).toHaveLength(2);
+    },
+  );
+
   it.each(MAU)(
     '%s: bảng kinh phí có dòng 40 tiết chỉ ở mẫu "le"',
     async (mau) => {
