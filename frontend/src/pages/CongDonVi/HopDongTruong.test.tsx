@@ -289,15 +289,12 @@ describe('Màn hợp đồng của trường (/dot/:dotId/hop-dong)', () => {
     expect(screen.queryByRole('button', { name: 'Nộp hợp đồng' })).not.toBeInTheDocument();
   });
 
-  it('đợt NLS → tạm thời trường CHƯA thấy thẻ "Mẫu hợp đồng" (chỉ Quản trị)', async () => {
+  it.each(['nls', 'hsg'] as const)('đợt %s → trường thấy thẻ "Mẫu hợp đồng" (Xem trước + Tải về)', async (ct) => {
     const goc = hopDongMau();
-    await moTrang({ ...goc, dot: { ...goc.dot, chuong_trinh: 'nls' } });
-    expect(screen.queryByRole('region', { name: 'Mẫu hợp đồng' })).not.toBeInTheDocument();
-  });
-
-  it('đợt HSG → tạm thời trường cũng CHƯA thấy thẻ "Mẫu hợp đồng"', async () => {
-    await moTrang();
-    expect(screen.queryByRole('region', { name: 'Mẫu hợp đồng' })).not.toBeInTheDocument();
+    await moTrang({ ...goc, dot: { ...goc.dot, chuong_trinh: ct } });
+    const the = screen.getByRole('region', { name: 'Mẫu hợp đồng' });
+    expect(within(the).getByRole('button', { name: 'Xem trước' })).toBeInTheDocument();
+    expect(within(the).getByRole('button', { name: 'Tải về (.docx)' })).toBeInTheDocument();
   });
 
   it('không có hợp đồng cho đợt → báo không tìm thấy', async () => {

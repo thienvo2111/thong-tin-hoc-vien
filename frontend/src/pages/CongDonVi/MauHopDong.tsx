@@ -9,8 +9,8 @@ import { taiFileTuBlob } from '@/lib/taiFile';
 // Mẫu hợp đồng NLS (Hợp đồng + Biên bản nghiệm thu – thanh lý + Mẫu 08a) do server điền sẵn thông tin trường.
 // Xem trước = hiển thị chính file .docx đó (docx-preview, tải khi mở) → xem gì tải nấy.
 
-/** Tạm thời chỉ Quản trị thấy thẻ Mẫu hợp đồng (user chốt 2026-12-04); bật true để trường cũng thấy. */
-export const HIEN_MAU_HOP_DONG_CHO_TRUONG = false;
+/** Trường thấy thẻ Mẫu hợp đồng (xem trước + tải về). 2026-12-04 tạm ẩn; 2026-12-10 mở lại. false = chỉ Quản trị. */
+export const HIEN_MAU_HOP_DONG_CHO_TRUONG = true;
 
 /** "Trường THCS Đông Hòa" → "hop-dong-truong-thcs-dong-hoa.docx" */
 export function tenFileMauHopDong(ten: string): string {
