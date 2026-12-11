@@ -147,10 +147,6 @@ describe('COT_HOP_DONG_KHTC — thứ tự cột Google Form', () => {
       'Mức đáp ứng CSVC',
       'Lưu trú gần trường (kèm SĐT)',
       'Di chuyển từ TP.HCM (kèm SĐT)',
-      'Số hợp đồng',
-      'Ngày ký hợp đồng',
-      'Số nghiệm thu – thanh lý',
-      'Ngày nghiệm thu – thanh lý',
       'Mã trường',
       'Số người',
       'Tổng suất',
@@ -161,7 +157,37 @@ describe('COT_HOP_DONG_KHTC — thứ tự cột Google Form', () => {
       'STK chuyển khoản HCMUE',
       'Ngân hàng tiếp nhận',
       'Đơn vị tiếp nhận',
+      'Số hợp đồng',
+      'Ngày ký hợp đồng',
+      'Số nghiệm thu – thanh lý',
+      'Ngày nghiệm thu – thanh lý',
     ]);
+  });
+
+  it('giữ đúng chữ cột mà công thức tab VNPT của KHTC tra cứu; cột mới nằm AS–AV, không lấn AW', () => {
+    const chuCot = (i: number): string =>
+      i < 26
+        ? String.fromCharCode(65 + i)
+        : chuCot(Math.floor(i / 26) - 1) + String.fromCharCode(65 + (i % 26));
+    const viTri = Object.fromEntries(
+      COT_HOP_DONG_KHTC.map((c, i) => [c.key, chuCot(i)]),
+    );
+    expect(viTri).toMatchObject({
+      ten_truong: 'B',
+      dia_chi: 'C',
+      ma_so_thue: 'D',
+      email_hoa_don: 'G',
+      ma_qhns: 'M',
+      sdt_nguoi_nhan: 'P',
+      ma_truong: 'AI',
+      tong_suat: 'AK',
+      don_gia: 'AL',
+      gia_tri: 'AM',
+      stk_chuyen_khoan: 'AP',
+      so_hop_dong: 'AS',
+      ngay_nghiem_thu: 'AV',
+    });
+    expect(COT_HOP_DONG_KHTC).toHaveLength(48);
   });
 
   it('mọi trường hồ sơ có đúng 1 cột, nhãn trùng TRUONG_HO_SO (trừ MST HT/KT nhãn ngắn); khóa không trùng', () => {
