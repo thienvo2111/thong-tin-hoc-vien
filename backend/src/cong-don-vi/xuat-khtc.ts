@@ -149,8 +149,11 @@ export const COT_HOP_DONG_KHTC: readonly CotKhtc<KhoaCotHopDong>[] = [
   cotHoSo('muc_dap_ung_csvc'),
   cotHoSo('luu_tru'),
   cotHoSo('di_chuyen'),
-  // Thêm (không có trong form). VỊ TRÍ CỘT LÀ HỢP ĐỒNG VỚI SHEET KHTC: tab VNPT tra cứu cứng theo chữ cột
-  // (Mã trường = AI, Tổng suất = AK, Đơn giá = AL, Giá trị = AM, STK = AP) → cột mới CHỈ được thêm vào CUỐI.
+  // Thêm (không có trong form) — số/ngày hợp đồng, nghiệm thu: số khóa cố định trong đợt (như mẫu Word)
+  cot('so_hop_dong', 'Số hợp đồng', 'ma'),
+  cot('ngay_ky', 'Ngày ký hợp đồng', 'ngay'),
+  cot('so_nghiem_thu', 'Số nghiệm thu – thanh lý', 'ma'),
+  cot('ngay_nghiem_thu', 'Ngày nghiệm thu – thanh lý', 'ngay'),
   cot('ma_truong', 'Mã trường', 'ma'),
   cot('so_nguoi', 'Số người', 'so'),
   cot('tong_suat', 'Tổng suất', 'suat'),
@@ -161,11 +164,6 @@ export const COT_HOP_DONG_KHTC: readonly CotKhtc<KhoaCotHopDong>[] = [
   cot('stk_chuyen_khoan', 'STK chuyển khoản HCMUE', 'ma'),
   cot('ngan_hang_tiep_nhan', 'Ngân hàng tiếp nhận'),
   cot('don_vi_tiep_nhan', 'Đơn vị tiếp nhận'),
-  // Số/ngày hợp đồng, nghiệm thu: số khóa cố định trong đợt (như mẫu Word) — cột AS–AV, trước các cột riêng KHTC (AW…).
-  cot('so_hop_dong', 'Số hợp đồng', 'ma'),
-  cot('ngay_ky', 'Ngày ký hợp đồng', 'ngay'),
-  cot('so_nghiem_thu', 'Số nghiệm thu – thanh lý', 'ma'),
-  cot('ngay_nghiem_thu', 'Ngày nghiệm thu – thanh lý', 'ngay'),
 ];
 
 export const COT_GIAO_VIEN_KHTC: readonly CotKhtc[] = [
