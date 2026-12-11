@@ -109,12 +109,12 @@ const KT: KiemTraHoaDon = {
     {
       dong: 5,
       ten_khach_hang: 'Trường Bịa Năm',
-      ma_truong: 'TR-AG-999',
+      so_hop_dong: '128.99/HĐ-ĐHSP',
       ly_do: 'Không có trường mã TR-AG-999 trên cổng',
     },
-    { dong: 9, ten_khach_hang: '', ma_truong: null, ly_do: 'Cột Extra1 không đúng dạng' },
+    { dong: 9, ten_khach_hang: '', so_hop_dong: null, ly_do: 'Cột Extra1 không đúng dạng' },
   ],
-  thieu_link: [{ dong: 3, ten_khach_hang: 'Trường Bịa Ba', ma_truong: 'TR-AG-903', ly_do: 'Chưa có link' }],
+  thieu_link: [{ dong: 3, ten_khach_hang: 'Trường Bịa Ba', so_hop_dong: '128.03/HĐ-ĐHSP', ly_do: 'Chưa có link' }],
 };
 
 describe('KiemTraHoaDonQuanTri', () => {

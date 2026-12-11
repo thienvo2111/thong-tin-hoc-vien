@@ -1,6 +1,7 @@
 // Hóa đơn từ Google Sheet của Phòng KHTC (tab "VNPT" — mỗi dòng 1 hóa đơn, cột theo mẫu nhập VNPT Invoice):
 // quy tắc thuần (không DB, không mạng) để đọc bảng theo TÊN cột và khớp từng dòng về đúng trường.
-// Khớp theo mã trường ở cột Extra1 ("TR-AG-036-HCMUE1017904" → "TR-AG-036"), kiểm tra chéo mã QHNS.
+// Khớp theo SỐ HỢP ĐỒNG ở cột Extra1 ("128.78/HĐ-ĐHSP-HCMUE1005773" → "128.78/HĐ-ĐHSP"; mẫu KHTC từ 11/12/2026),
+// kiểm tra chéo mã QHNS. Sheet KHTC là chuẩn — đổi dạng Extra1 thì sửa ở đây.
 
 /** Tên cột (dòng tiêu đề) cần có trong tab hóa đơn. */
 export const COT_HOA_DON = {
@@ -21,7 +22,8 @@ type KhoaCot = keyof typeof COT_HOA_DON;
 export interface DongHoaDon {
   dong: number;
   ten_khach_hang: string;
-  ma_truong: string | null;
+  /** Số hợp đồng trong Extra1 (phần trước "-HCMUE") — null nếu Extra1 không đúng dạng. */
+  so_hop_dong: string | null;
   qhns: string | null;
   /** QHNS trong Extra1 (sau "HCMUE") — null nếu Extra1 không đúng dạng. */
   qhns_extra1: string | null;
@@ -63,10 +65,17 @@ export function ngayIso(v: unknown): string | null {
   return `${n}-${String(t).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
-/** "TR-AG-036-HCMUE1017904" → { ma: "TR-AG-036", qhns: "1017904" }; sai dạng → null. */
-export function tachExtra1(v: unknown): { ma: string; qhns: string } | null {
-  const m = /^(.+)-HCMUE(\d+)$/i.exec(o(v));
-  return m ? { ma: m[1].trim(), qhns: m[2] } : null;
+/** Số hợp đồng so khớp: NFC, bỏ khoảng trắng, chữ hoa ("128.78 / hđ-đhsp" ≡ "128.78/HĐ-ĐHSP"). */
+export function chuanSoHopDong(v: unknown): string {
+  return o(v).normalize('NFC').replace(/\s+/g, '').toUpperCase();
+}
+
+/** "128.78/HĐ-ĐHSP-HCMUE1005773" → { so_hop_dong: "128.78/HĐ-ĐHSP", qhns: "1005773" }; sai dạng → null. */
+export function tachExtra1(
+  v: unknown,
+): { so_hop_dong: string; qhns: string } | null {
+  const m = /^(.+\/HĐ-ĐHSP)-HCMUE(\d+)$/i.exec(chuanSoHopDong(v));
+  return m ? { so_hop_dong: m[1], qhns: m[2] } : null;
 }
 
 export function linkDrive(v: unknown): string | null {
@@ -95,7 +104,7 @@ export function docBangHoaDon(
     dong.push({
       dong: i + 2,
       ten_khach_hang: lay(hang, 'ten_khach_hang'),
-      ma_truong: e1?.ma ?? null,
+      so_hop_dong: e1?.so_hop_dong ?? null,
       qhns: lay(hang, 'qhns') || null,
       qhns_extra1: e1?.qhns ?? null,
       fkey: lay(hang, 'fkey') || null,
@@ -110,7 +119,7 @@ export function docBangHoaDon(
   return { dong, cot_thieu };
 }
 
-/** Thông tin trường trong cổng để khớp: mã trường (don_vi.ma_don_vi) → id, tên, QHNS hồ sơ hiện tại. */
+/** Trường có hợp đồng mang số đó (mọi đợt cùng chương trình): id, tên, mã, QHNS hồ sơ hiện tại. */
 export interface TruongDeKhop {
   id: string;
   ten: string;
@@ -122,24 +131,25 @@ export type KetQuaKhop =
   { khop: true; don_vi_id: string } | { khop: false; ly_do: string };
 
 /**
- * Dòng hiện cho trường khi: Extra1 đúng dạng, mã trường có trong cổng, QHNS của dòng = QHNS trong Extra1, và
- * (hồ sơ chưa có QHNS hoặc QHNS hồ sơ = QHNS của dòng). Lệch → không hiện, báo Quản trị kèm lý do.
+ * Dòng hiện cho trường khi: Extra1 đúng dạng, số hợp đồng có trên cổng, QHNS của dòng = QHNS trong Extra1, và
+ * (hồ sơ chưa có QHNS hoặc QHNS hồ sơ = QHNS của dòng). Cùng số ở nhiều đợt → phân định bằng QHNS hồ sơ.
+ * Lệch → không hiện, báo Quản trị kèm lý do. theoSo: khóa = chuanSoHopDong(số hợp đồng).
  */
 export function khopTruong(
   d: DongHoaDon,
-  theoMa: ReadonlyMap<string, TruongDeKhop>,
+  theoSo: ReadonlyMap<string, readonly TruongDeKhop[]>,
 ): KetQuaKhop {
-  if (!d.ma_truong || !d.qhns_extra1) {
+  if (!d.so_hop_dong || !d.qhns_extra1) {
     return {
       khop: false,
-      ly_do: 'Cột Extra1 không đúng dạng "<mã trường>-HCMUE<QHNS>"',
+      ly_do: 'Cột Extra1 không đúng dạng "<số hợp đồng>-HCMUE<QHNS>"',
     };
   }
-  const t = theoMa.get(d.ma_truong.toUpperCase());
-  if (!t) {
+  const ds = theoSo.get(chuanSoHopDong(d.so_hop_dong)) ?? [];
+  if (!ds.length) {
     return {
       khop: false,
-      ly_do: `Không có trường mã ${d.ma_truong} trên cổng`,
+      ly_do: `Không có hợp đồng số ${d.so_hop_dong} trên cổng`,
     };
   }
   if (d.qhns !== d.qhns_extra1) {
@@ -147,6 +157,17 @@ export function khopTruong(
       khop: false,
       ly_do: `QHNS cột MaDVQHNSach (${d.qhns ?? 'trống'}) khác QHNS trong Extra1 (${d.qhns_extra1})`,
     };
+  }
+  let t = ds[0];
+  if (ds.length > 1) {
+    const cungQhns = ds.filter((x) => x.qhns === d.qhns);
+    if (cungQhns.length !== 1) {
+      return {
+        khop: false,
+        ly_do: `Số ${d.so_hop_dong} có ở ${ds.length} trường (nhiều đợt), không phân định được bằng QHNS ${d.qhns}`,
+      };
+    }
+    t = cungQhns[0];
   }
   if (t.qhns && t.qhns !== d.qhns) {
     return {

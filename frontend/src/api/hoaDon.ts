@@ -25,7 +25,7 @@ export interface HoaDonCuaTruong {
 export interface DongLechHoaDon {
   dong: number;
   ten_khach_hang: string;
-  ma_truong: string | null;
+  so_hop_dong: string | null;
   ly_do: string;
 }
 

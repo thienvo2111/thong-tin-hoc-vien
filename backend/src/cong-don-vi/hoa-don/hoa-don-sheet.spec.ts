@@ -2,6 +2,7 @@ import {
   COT_HOA_DON,
   DongHoaDon,
   TruongDeKhop,
+  chuanSoHopDong,
   docBangHoaDon,
   khopTruong,
   linkDrive,
@@ -44,7 +45,7 @@ function hang(p: Partial<Record<string, string>> = {}): string[] {
     ThanhTien: '38000000',
     TongCong: '38000000',
     Fkey: 'HCMUE10000011261209',
-    Extra1: 'TR-AG-901-HCMUE1000001',
+    Extra1: '128.01/HĐ-ĐHSP-HCMUE1000001',
     'Link hóa đơn NHÁP': LINK,
     ...p,
   };
@@ -70,18 +71,26 @@ describe('soNguyen / ngayIso / tachExtra1 / linkDrive', () => {
     ['', null],
   ])('ngayIso(%p) → %p', (v, kq) => expect(ngayIso(v)).toBe(kq));
 
-  it('tachExtra1: "<mã>-HCMUE<QHNS>"; sai dạng → null', () => {
-    expect(tachExtra1('TR-AG-036-HCMUE1017904')).toEqual({
-      ma: 'TR-AG-036',
-      qhns: '1017904',
+  it('tachExtra1: "<số hợp đồng>-HCMUE<QHNS>" (mẫu KHTC); sai dạng → null', () => {
+    expect(tachExtra1('128.78/HĐ-ĐHSP-HCMUE1005773')).toEqual({
+      so_hop_dong: '128.78/HĐ-ĐHSP',
+      qhns: '1005773',
     });
-    expect(tachExtra1(' TR-AG-036-hcmue1017904 ')).toEqual({
-      ma: 'TR-AG-036',
-      qhns: '1017904',
-    });
-    expect(tachExtra1('TR-AG-036')).toBeNull();
+    // Khoảng trắng, chữ thường, tổ hợp dấu (NFD) vẫn đọc được.
+    expect(
+      tachExtra1(' 127.05 / hđ-đhsp-hcmue1017904 '.normalize('NFD')),
+    ).toEqual({ so_hop_dong: '127.05/HĐ-ĐHSP', qhns: '1017904' });
+    expect(tachExtra1('TR-AG-036-HCMUE1017904')).toBeNull(); // dạng cũ (mã trường) không còn dùng
+    expect(tachExtra1('128.78/HĐ-ĐHSP-1.000.000')).toBeNull();
+    expect(tachExtra1('128.78/HĐ-ĐHSP')).toBeNull();
     expect(tachExtra1('HCMUE1017904')).toBeNull();
     expect(tachExtra1('')).toBeNull();
+  });
+
+  it('chuanSoHopDong: NFC, bỏ khoảng trắng, chữ hoa', () => {
+    expect(chuanSoHopDong(' 128.01 / hđ-đhsp '.normalize('NFD'))).toBe(
+      '128.01/HĐ-ĐHSP',
+    );
   });
 
   it('linkDrive: chỉ https://drive.google.com/…', () => {
@@ -102,14 +111,14 @@ describe('docBangHoaDon', () => {
       daoCot,
       daoHang(hang()),
       ['', '  '],
-      daoHang(hang({ Extra1: 'TR-AG-902-HCMUE1000002', SoLuong: '5' })),
+      daoHang(hang({ Extra1: '128.02/HĐ-ĐHSP-HCMUE1000002', SoLuong: '5' })),
     ]);
     expect(cot_thieu).toEqual([]);
     expect(dong.map((d) => d.dong)).toEqual([2, 4]);
     expect(dong[0]).toEqual({
       dong: 2,
       ten_khach_hang: 'Trường THPT Bịa Một',
-      ma_truong: 'TR-AG-901',
+      so_hop_dong: '128.01/HĐ-ĐHSP',
       qhns: '1000001',
       qhns_extra1: '1000001',
       fkey: 'HCMUE10000011261209',
@@ -120,13 +129,19 @@ describe('docBangHoaDon', () => {
       tong_cong: 38_000_000,
       link_nhap: LINK,
     });
-    expect(dong[1]).toMatchObject({ ma_truong: 'TR-AG-902', so_luong: 5 });
+    expect(dong[1]).toMatchObject({
+      so_hop_dong: '128.02/HĐ-ĐHSP',
+      so_luong: 5,
+    });
   });
 
   it('dòng ngắn hơn tiêu đề (Sheets API bỏ ô trống cuối) → ô thiếu là trống', () => {
     const ngan = hang().slice(0, TIEU_DE.indexOf('Extra1') + 1);
     const { dong } = docBangHoaDon([TIEU_DE, ngan]);
-    expect(dong[0]).toMatchObject({ ma_truong: 'TR-AG-901', link_nhap: null });
+    expect(dong[0]).toMatchObject({
+      so_hop_dong: '128.01/HĐ-ĐHSP',
+      link_nhap: null,
+    });
   });
 
   it('thiếu cột bắt buộc → không đọc dòng nào, báo tên cột thiếu', () => {
@@ -150,42 +165,76 @@ describe('khopTruong', () => {
     ma: 'TR-AG-901',
     qhns: '1000001',
   };
-  const theoMa = new Map([['TR-AG-901', T]]);
+  const theoSo = new Map([['128.01/HĐ-ĐHSP', [T]]]);
   const dong = (p: Partial<Record<string, string>> = {}): DongHoaDon =>
     docBangHoaDon([TIEU_DE, hang(p)]).dong[0];
 
-  it('khớp mã + QHNS → id trường', () => {
-    expect(khopTruong(dong(), theoMa)).toEqual({
+  it('khớp số hợp đồng + QHNS → id trường', () => {
+    expect(khopTruong(dong(), theoSo)).toEqual({
       khop: true,
       don_vi_id: 'id-901',
     });
   });
 
-  it('mã trường không phân biệt hoa thường', () => {
+  it('số hợp đồng không phân biệt hoa thường / khoảng trắng', () => {
     expect(
-      khopTruong(dong({ Extra1: 'tr-ag-901-HCMUE1000001' }), theoMa),
+      khopTruong(dong({ Extra1: '128.01 /hđ-đhsp-HCMUE1000001' }), theoSo),
     ).toEqual({ khop: true, don_vi_id: 'id-901' });
   });
 
-  it('hồ sơ chưa khai QHNS → khớp theo mã + QHNS nội bộ dòng', () => {
-    const chuaKhai = new Map([['TR-AG-901', { ...T, qhns: null }]]);
+  it('hồ sơ chưa khai QHNS → khớp theo số + QHNS nội bộ dòng', () => {
+    const chuaKhai = new Map([['128.01/HĐ-ĐHSP', [{ ...T, qhns: null }]]]);
     expect(khopTruong(dong(), chuaKhai)).toMatchObject({ khop: true });
   });
 
+  it('cùng số ở 2 đợt → chọn trường có QHNS hồ sơ trùng dòng', () => {
+    const khac = {
+      ...T,
+      id: 'id-777',
+      ten: 'Trường Bịa Khác',
+      qhns: '7777777',
+    };
+    const hai = new Map([['128.01/HĐ-ĐHSP', [khac, T]]]);
+    expect(khopTruong(dong(), hai)).toEqual({
+      khop: true,
+      don_vi_id: 'id-901',
+    });
+  });
+
+  it('cùng số ở 2 đợt mà không phân định được bằng QHNS → không khớp', () => {
+    const hai = new Map([
+      [
+        '128.01/HĐ-ĐHSP',
+        [
+          { ...T, qhns: null },
+          { ...T, id: 'id-2', qhns: null },
+        ],
+      ],
+    ]);
+    const k = khopTruong(dong(), hai);
+    expect('ly_do' in k && k.ly_do).toMatch(
+      /Số 128.01\/HĐ-ĐHSP có ở 2 trường .*không phân định được/,
+    );
+  });
+
   it.each([
-    [{ Extra1: 'TR-AG-901' }, /Extra1 không đúng dạng/],
-    [{ Extra1: 'TR-AG-999-HCMUE1000001' }, /Không có trường mã TR-AG-999/],
+    [{ Extra1: 'TR-AG-901-HCMUE1000001' }, /Extra1 không đúng dạng/],
+    [
+      { Extra1: '128.99/HĐ-ĐHSP-HCMUE1000001' },
+      /Không có hợp đồng số 128.99\/HĐ-ĐHSP trên cổng/,
+    ],
+    [{ Extra1: '127.01/HĐ-ĐHSP-HCMUE1000001' }, /Không có hợp đồng số 127.01/],
     [
       { MaDVQHNSach: '1000009' },
       /MaDVQHNSach \(1000009\) khác QHNS trong Extra1/,
     ],
     [{ MaDVQHNSach: '' }, /MaDVQHNSach \(trống\)/],
     [
-      { MaDVQHNSach: '1000002', Extra1: 'TR-AG-901-HCMUE1000002' },
+      { MaDVQHNSach: '1000002', Extra1: '128.01/HĐ-ĐHSP-HCMUE1000002' },
       /QHNS 1000002 khác hồ sơ đơn vị của Trường THPT Bịa Một \(1000001\)/,
     ],
   ])('lệch %p → không khớp, có lý do', (p, lyDo) => {
-    const k = khopTruong(dong(p), theoMa);
+    const k = khopTruong(dong(p), theoSo);
     expect(k.khop).toBe(false);
     expect('ly_do' in k && k.ly_do).toMatch(lyDo);
   });

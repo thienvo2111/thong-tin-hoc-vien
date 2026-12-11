@@ -15,7 +15,7 @@ import {
 } from '../src/cong-don-vi/hoa-don/hoa-don.service';
 
 // Hóa đơn đọc từ Google Sheet của Phòng KHTC — e2e thay nguồn Google bằng bảng giả (không gọi mạng).
-// Trường chỉ thấy dòng khớp mã trường (Extra1) + QHNS của mình; Quản trị thấy dòng lệch kèm lý do.
+// Trường chỉ thấy dòng khớp số hợp đồng (Extra1, mẫu KHTC) + QHNS của mình; Quản trị thấy dòng lệch kèm lý do.
 // Mọi tên, mã, QHNS, link đều BỊA.
 describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
   let app: INestApplication;
@@ -29,6 +29,11 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
   const donViIds: string[] = [];
   const ma = { A: `HD-${suf}-A`, B: `HD-${suf}-B`, C: `HD-${suf}-C` };
   const QHNS = { A: '9100001', B: '9100002' };
+  // Số thứ tự hợp đồng lớn + ngẫu nhiên để không trùng dữ liệu dev (số HĐ = 128.<stt>/HĐ-ĐHSP, đợt NLS).
+  const sttGoc = 9000 + Math.floor(Math.random() * 900) * 10;
+  const STT = { A: sttGoc + 1, B: sttGoc + 2, C: sttGoc + 3, LA: sttGoc + 9 };
+  const soHd = (k: keyof typeof STT) => `128.${STT[k]}/HĐ-ĐHSP`;
+  const dotIds: string[] = [];
   const link = (id: string) =>
     `https://drive.google.com/file/d/${id}/view?usp=drivesdk`;
   const TIEU_DE = [
@@ -71,7 +76,7 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
       'A cũ',
       '01/12/2026',
       QHNS.A,
-      `${ma.A}-HCMUE${QHNS.A}`,
+      `${soHd('A')}-HCMUE${QHNS.A}`,
       10,
       link('a1'),
     ),
@@ -79,7 +84,7 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
       'A mới',
       '09/12/2026',
       QHNS.A,
-      `${ma.A}-HCMUE${QHNS.A}`,
+      `${soHd('A')}-HCMUE${QHNS.A}`,
       38,
       'javascript:alert(1)',
     ),
@@ -87,17 +92,32 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
       'A lệch QHNS',
       '09/12/2026',
       '9199999',
-      `${ma.A}-HCMUE9199999`,
+      `${soHd('A')}-HCMUE9199999`,
       5,
       link('a3'),
     ),
-    hang('B', '09/12/2026', QHNS.B, `${ma.B}-HCMUE${QHNS.B}`, 58, link('b1')),
-    hang('Không mã', '09/12/2026', '9100009', 'HCMUE9100009', 1, link('x')),
     hang(
-      'Mã lạ',
+      'B',
+      '09/12/2026',
+      QHNS.B,
+      `${soHd('B')}-HCMUE${QHNS.B}`,
+      58,
+      link('b1'),
+    ),
+    // Dạng cũ (mã trường) — không còn đọc.
+    hang(
+      'Không số',
+      '09/12/2026',
+      '9100009',
+      `${ma.C}-HCMUE9100009`,
+      1,
+      link('x'),
+    ),
+    hang(
+      'Số lạ',
       '09/12/2026',
       '9100008',
-      `KHONG-CO-${suf}-HCMUE9100008`,
+      `${soHd('LA')}-HCMUE9100008`,
       1,
       link('y'),
     ),
@@ -174,10 +194,28 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
     const a = await taoDonVi(`Trường A Hóa Đơn Bịa ${suf}`, 'truong', so, ma.A);
     const b = await taoDonVi(`Trường B Hóa Đơn Bịa ${suf}`, 'truong', so, ma.B);
     const c = await taoDonVi(`Trường C Hóa Đơn Bịa ${suf}`, 'truong', so, ma.C);
-    // A khai QHNS; B chưa có hồ sơ (chưa khai QHNS) → khớp theo mã + QHNS nội bộ dòng.
+    // A khai QHNS; B chưa có hồ sơ (chưa khai QHNS) → khớp theo số HĐ + QHNS nội bộ dòng.
     await prisma.ho_so_don_vi.create({
       data: { don_vi_id: a, ma_qhns: QHNS.A },
     });
+    const dot = await prisma.dot_trien_khai.create({
+      data: {
+        chuong_trinh: 'nls',
+        ten: `Đợt hóa đơn ${suf}`,
+        han_nop: new Date('2026-12-31T16:59:59Z'),
+        so_gddt_id: so,
+      },
+    });
+    dotIds.push(dot.id);
+    for (const [don_vi_id, stt_hop_dong] of [
+      [a, STT.A],
+      [b, STT.B],
+      [c, STT.C],
+    ] as const) {
+      await prisma.hop_dong_boi_duong.create({
+        data: { dot_trien_khai_id: dot.id, don_vi_id, stt_hop_dong },
+      });
+    }
     await taoTaiKhoan('quanTri', 'quan_tri', fixture.donVi.id);
     await taoTaiKhoan('truongA', 'truong', a);
     await taoTaiKhoan('truongB', 'truong', b);
@@ -188,6 +226,13 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
   afterAll(async () => {
     if (CACHE_CU === undefined) delete process.env.HOA_DON_CACHE_GIAY;
     else process.env.HOA_DON_CACHE_GIAY = CACHE_CU;
+    // Chỉ xóa đúng dòng file này tạo (mảng rỗng thì bỏ qua).
+    if (dotIds.length > 0) {
+      await prisma.hop_dong_boi_duong.deleteMany({
+        where: { dot_trien_khai_id: { in: dotIds } },
+      });
+      await prisma.dot_trien_khai.deleteMany({ where: { id: { in: dotIds } } });
+    }
     for (const id of donViIds) {
       await prisma.ho_so_don_vi.deleteMany({ where: { don_vi_id: id } });
     }
@@ -283,7 +328,7 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
           'C',
           '10/12/2026',
           '9100003',
-          `${ma.C}-HCMUE9100003`,
+          `${soHd('C')}-HCMUE9100003`,
           7,
           link('c1'),
         ),
@@ -339,20 +384,20 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
         {
           dong: 4,
           ten_khach_hang: 'A lệch QHNS',
-          ma_truong: ma.A,
+          so_hop_dong: soHd('A'),
           ly_do: expect.stringMatching(/QHNS 9199999 khác hồ sơ đơn vị/),
         },
         {
           dong: 6,
-          ten_khach_hang: 'Không mã',
-          ma_truong: null,
+          ten_khach_hang: 'Không số',
+          so_hop_dong: null,
           ly_do: expect.stringMatching(/Extra1 không đúng dạng/),
         },
         {
           dong: 7,
-          ten_khach_hang: 'Mã lạ',
-          ma_truong: `KHONG-CO-${suf}`,
-          ly_do: `Không có trường mã KHONG-CO-${suf} trên cổng`,
+          ten_khach_hang: 'Số lạ',
+          so_hop_dong: soHd('LA'),
+          ly_do: `Không có hợp đồng số ${soHd('LA')} trên cổng`,
         },
       ]);
       expect(res.body.thieu_link).toEqual([

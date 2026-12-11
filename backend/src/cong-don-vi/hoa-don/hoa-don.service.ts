@@ -13,9 +13,11 @@ import {
   BangHoaDon,
   DongHoaDon,
   TruongDeKhop,
+  chuanSoHopDong,
   docBangHoaDon,
   khopTruong,
 } from './hoa-don-sheet';
+import { soHopDong } from '../mau-hop-dong';
 import {
   GoogleSheetsClient,
   docKhoaTaiKhoanDichVu,
@@ -87,7 +89,7 @@ export interface HoaDonCuaTruong {
 export interface DongLech {
   dong: number;
   ten_khach_hang: string;
-  ma_truong: string | null;
+  so_hop_dong: string | null;
   ly_do: string;
 }
 
@@ -149,23 +151,12 @@ export class HoaDonService {
     } catch {
       throw new HoaDonChuaDocDuocException();
     }
-    const dv = await this.prisma.don_vi_cong_tac.findUnique({
-      where: { id: user.don_vi_id },
-      select: {
-        id: true,
-        ten_don_vi: true,
-        ma_don_vi: true,
-        ho_so_don_vi: { select: { ma_qhns: true } },
-      },
-    });
+    const theoSo = await this.theoSoHopDong(bo.bang.dong);
     const hoa_don: HoaDonHienThi[] = [];
-    if (dv?.ma_don_vi) {
-      const theoMa = new Map([[dv.ma_don_vi.toUpperCase(), truongDeKhop(dv)]]);
-      for (const d of bo.bang.dong) {
-        const k = khopTruong(d, theoMa);
-        if ('don_vi_id' in k && k.don_vi_id === dv.id) {
-          hoa_don.push(hienThi(d));
-        }
+    for (const d of bo.bang.dong) {
+      const k = khopTruong(d, theoSo);
+      if ('don_vi_id' in k && k.don_vi_id === user.don_vi_id) {
+        hoa_don.push(hienThi(d));
       }
     }
     hoa_don.sort((a, b) => (b.ngay ?? '').localeCompare(a.ngay ?? ''));
@@ -192,30 +183,7 @@ export class HoaDonService {
       return { ...rong, loi: e instanceof Error ? e.message : String(e) };
     }
     const { dong, cot_thieu } = bo.bang;
-    const ma = [
-      ...new Set(dong.flatMap((d) => (d.ma_truong ? [d.ma_truong] : []))),
-    ];
-    const dsDv = ma.length
-      ? await this.prisma.don_vi_cong_tac.findMany({
-          where: {
-            ma_don_vi: {
-              in: [...new Set(ma.flatMap((m) => [m, m.toUpperCase()]))],
-            },
-          },
-          select: {
-            id: true,
-            ten_don_vi: true,
-            ma_don_vi: true,
-            ho_so_don_vi: { select: { ma_qhns: true } },
-          },
-        })
-      : [];
-    const theoMa = new Map(
-      dsDv.map((dv) => [
-        (dv.ma_don_vi as string).toUpperCase(),
-        truongDeKhop(dv),
-      ]),
-    );
+    const theoSo = await this.theoSoHopDong(dong);
     const kq: KiemTraHoaDon = {
       ...rong,
       cap_nhat_luc: bo.luc.toISOString(),
@@ -223,11 +191,11 @@ export class HoaDonService {
       tong_dong: dong.length,
     };
     for (const d of dong) {
-      const k = khopTruong(d, theoMa);
+      const k = khopTruong(d, theoSo);
       const goc = {
         dong: d.dong,
         ten_khach_hang: d.ten_khach_hang,
-        ma_truong: d.ma_truong,
+        so_hop_dong: d.so_hop_dong,
       };
       if ('ly_do' in k) {
         kq.khong_khop.push({ ...goc, ly_do: k.ly_do });
@@ -237,6 +205,47 @@ export class HoaDonService {
       if (!d.link_nhap) kq.thieu_link.push({ ...goc, ly_do: KHONG_CO_LINK });
     }
     return kq;
+  }
+
+  /**
+   * Số hợp đồng (chuẩn hóa) → các trường có hợp đồng mang số đó. Số = soHopDong(chương trình đợt, stt) — cùng
+   * nguồn với mẫu Word và Excel KHTC. Chỉ tải hợp đồng có stt xuất hiện trong sheet.
+   */
+  private async theoSoHopDong(
+    dong: readonly DongHoaDon[],
+  ): Promise<Map<string, TruongDeKhop[]>> {
+    const stt = [
+      ...new Set(
+        dong.flatMap((d) => {
+          const m = /^\d+\.(\d{1,6})\//.exec(d.so_hop_dong ?? '');
+          return m ? [Number(m[1])] : [];
+        }),
+      ),
+    ];
+    const theoSo = new Map<string, TruongDeKhop[]>();
+    if (!stt.length) return theoSo;
+    const ds = await this.prisma.hop_dong_boi_duong.findMany({
+      where: { stt_hop_dong: { in: stt } },
+      select: {
+        stt_hop_dong: true,
+        dot_trien_khai: { select: { chuong_trinh: true } },
+        don_vi: {
+          select: {
+            id: true,
+            ten_don_vi: true,
+            ma_don_vi: true,
+            ho_so_don_vi: { select: { ma_qhns: true } },
+          },
+        },
+      },
+    });
+    for (const h of ds) {
+      const so = soHopDong(h.dot_trien_khai.chuong_trinh, h.stt_hop_dong)
+        .so_hop_dong as string;
+      const khoa = chuanSoHopDong(so);
+      theoSo.set(khoa, [...(theoSo.get(khoa) ?? []), truongDeKhop(h.don_vi)]);
+    }
+    return theoSo;
   }
 
   /** Bộ đệm theo ttl; 1 lượt đọc cùng lúc. Đọc lỗi mà còn bản cũ (không ép làm mới) → dùng bản cũ. */
