@@ -33,15 +33,17 @@ describe('Tài khoản trường của đợt - Cổng đơn vị (e2e)', () => 
   const MA_B = `TKTD-B-${suf}`;
   const MA_D = `TKTD-D-${suf}`;
   const MA_E = `TKTD-E-${suf}`;
+  const MA_F = `TKTD-F-${suf}`;
   const TEN = {
     a: `Trường Thử An ${suf}`,
     b: `Trường Thử Bình ${suf}`,
     c: `Trường Thử Cường ${suf}`,
     d: `Trường Thử Dũng ${suf}`,
     e: `Trường Thử Ngoài Đợt ${suf}`,
+    f: `Trường Thử Rỗng ${suf}`,
   };
   const donViIds: string[] = [];
-  const ids = {} as Record<'so' | 'a' | 'b' | 'c' | 'd' | 'e', string>;
+  const ids = {} as Record<'so' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f', string>;
 
   const http = () => request(app.getHttpServer());
   const url = (dot: string, duoi = '') =>
@@ -82,6 +84,8 @@ describe('Tài khoản trường của đợt - Cổng đơn vị (e2e)', () => 
     ids.d = await taoDonVi(TEN.d, 'truong', ids.so, MA_D);
     // Trường cùng Sở nhưng không có trong danh sách của đợt → không hiện, không được cấp.
     ids.e = await taoDonVi(TEN.e, 'truong', ids.so, MA_E);
+    // Trường có dòng hợp đồng nhưng danh sách 0 người (vd. đã sáp nhập) → không hiện, không được cấp.
+    ids.f = await taoDonVi(TEN.f, 'truong', ids.so, MA_F);
 
     const dot = await prisma.dot_trien_khai.create({
       data: {
@@ -93,9 +97,17 @@ describe('Tài khoản trường của đợt - Cổng đơn vị (e2e)', () => 
     });
     dotId = dot.id;
     await prisma.hop_dong_boi_duong.createMany({
+      data: [ids.a, ids.b, ids.c, ids.d, ids.f].map((don_vi_id) => ({
+        dot_trien_khai_id: dotId,
+        don_vi_id,
+      })),
+    });
+    await prisma.danh_sach_tham_gia.createMany({
       data: [ids.a, ids.b, ids.c, ids.d].map((don_vi_id) => ({
         dot_trien_khai_id: dotId,
         don_vi_id,
+        ho_ten: 'Giáo Viên Bịa',
+        ty_le_suat: 1,
       })),
     });
 
@@ -162,6 +174,9 @@ describe('Tài khoản trường của đợt - Cổng đơn vị (e2e)', () => 
       for (const id of unique) await xoaNguoiDungTest(id);
     }
     if (dotId) {
+      await prisma.danh_sach_tham_gia.deleteMany({
+        where: { dot_trien_khai_id: dotId },
+      });
       await prisma.hop_dong_boi_duong.deleteMany({
         where: { dot_trien_khai_id: dotId },
       });
@@ -205,7 +220,7 @@ describe('Tài khoản trường của đợt - Cổng đơn vị (e2e)', () => 
     });
   });
 
-  it('GET: các trường của đợt theo tên, trạng thái tài khoản; trường ngoài đợt không có', async () => {
+  it('GET: các trường của đợt theo tên, trạng thái tài khoản; trường ngoài đợt và trường 0 người không có', async () => {
     const res = await qt(http().get(url(dotId))).expect(200);
     expect(res.body.tong).toEqual({
       so_truong: 4,
@@ -289,7 +304,7 @@ describe('Tài khoản trường của đợt - Cổng đơn vị (e2e)', () => 
       ho_ten: TEN.a,
     });
     expect(tkA[0].mat_khau_hash).not.toContain(matKhauA);
-    for (const id of [ids.c, ids.d, ids.e]) {
+    for (const id of [ids.c, ids.d, ids.e, ids.f]) {
       expect(await prisma.nguoi_dung.count({ where: { don_vi_id: id } })).toBe(
         0,
       );

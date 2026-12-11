@@ -148,7 +148,10 @@ export class TaiKhoanTruongDotService {
     };
   }
 
-  /** Trường có dòng hợp đồng trong đợt (= trường trong danh sách của đợt), theo tên (vi). */
+  /**
+   * Trường có dòng hợp đồng trong đợt VÀ có người trong danh sách (hoặc đã nộp), theo tên (vi). Trường 0 người
+   * (vd. đã sáp nhập) không hiện, không được cấp tài khoản.
+   */
   private async truongCuaDot(dotId: string) {
     const dot = await this.prisma.dot_trien_khai.findUnique({
       where: { id: dotId },
@@ -156,7 +159,17 @@ export class TaiKhoanTruongDotService {
     });
     if (!dot) throw new NotFoundAppException('Không tìm thấy đợt triển khai');
     const hopDong = await this.prisma.hop_dong_boi_duong.findMany({
-      where: { dot_trien_khai_id: dot.id },
+      where: {
+        dot_trien_khai_id: dot.id,
+        OR: [
+          { trang_thai_hop_dong: 'da_nop' },
+          {
+            don_vi: {
+              danh_sach_tham_gia: { some: { dot_trien_khai_id: dot.id } },
+            },
+          },
+        ],
+      },
       select: {
         don_vi: {
           select: {
