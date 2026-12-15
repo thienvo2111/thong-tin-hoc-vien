@@ -113,9 +113,9 @@ export default function QuanTriHopDong() {
               </Stack>
             </Group>
             <Text size="xs" c="dimmed">
-              Số tài khoản cá nhân đã che còn 4 số cuối — xem đầy đủ ở "Chi tiết". File cho KHTC: 3 sheet đầu là hợp
-              đồng đã nộp (theo hồ sơ lúc nộp); 2 sheet cuối "HĐ chưa hoàn tất", "GV chưa hoàn tất" là trường chưa nộp,
-              theo hồ sơ và danh sách hiện tại – còn có thể thay đổi.
+              Số tài khoản cá nhân đã che còn 4 số cuối — xem đầy đủ ở "Chi tiết". File cho KHTC gồm mọi trường, phân
+              biệt ở cột "Trạng thái": đã nộp đứng trước (theo hồ sơ lúc nộp), chưa nộp nối phía sau (theo hồ sơ và danh
+              sách hiện tại – còn có thể thay đổi). Chi hỗ trợ chỉ tính trường đã nộp.
             </Text>
             {items.length === 0 ? (
               <Text c="dimmed">Đợt này chưa có trường nào.</Text>

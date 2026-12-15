@@ -211,7 +211,7 @@ describe('QuanTriHopDong — xuất Excel cho KHTC', () => {
     expect((await screen.findAllByText(DA_XUAT_KHTC)).length).toBeGreaterThan(0);
   });
 
-  it('chưa trường nào nộp → vẫn xuất được (file có sheet chưa hoàn tất)', async () => {
+  it('chưa trường nào nộp → vẫn xuất được (file gồm cả trường chưa nộp)', async () => {
     const user = userEvent.setup();
     const urls = batUrl('/xuat-khtc');
     moTrang('?dot=dtk-2');

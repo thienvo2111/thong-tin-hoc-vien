@@ -39,13 +39,7 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
   let dot2 = '';
   let dotRong = '';
   let dotChuaNop = '';
-  const TEN_SHEET = [
-    'Hợp đồng',
-    'Danh sách GV',
-    'Chi hỗ trợ',
-    'HĐ chưa hoàn tất',
-    'GV chưa hoàn tất',
-  ];
+  const TEN_SHEET = ['Hợp đồng', 'Danh sách GV', 'Chi hỗ trợ'];
 
   // MST cá nhân (số CCCD) bịa, có số 0 đầu để kiểm ô Text.
   const MST = { HT: '012345678901', KT: '079000000001' };
@@ -399,7 +393,7 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
     });
   });
 
-  describe('GET xuat-khtc — file Excel (3 sheet đã nộp + 2 sheet chưa hoàn tất)', () => {
+  describe('GET xuat-khtc — file Excel 3 sheet', () => {
     let res: request.Response;
     let doc: Awaited<ReturnType<typeof docFile>>;
 
@@ -419,18 +413,15 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
       );
     });
 
-    it('đúng 5 sheet, đúng tên và thứ tự (3 sheet KHTC đang dùng đứng trước)', () => {
+    it('đúng 3 sheet, đúng tên và thứ tự', () => {
       expect(doc.wb.worksheets.map((s) => s.name)).toEqual(TEN_SHEET);
     });
 
-    it('"HĐ chưa hoàn tất": chỉ C (chưa nộp), cùng cột sheet Hợp đồng, lấy hồ sơ + số liệu hiện tại; trường 0 người không hiện', () => {
-      const dong = doc.dongCua('HĐ chưa hoàn tất');
-      expect(dong).toHaveLength(2);
-      expect(dong[0]).toEqual(COT_HOP_DONG_KHTC.map((c) => c.nhan));
-      const ws = doc.wb.getWorksheet('HĐ chưa hoàn tất') as ExcelJS.Worksheet;
+    it('"Hợp đồng" dòng cuối: C chưa nộp — hồ sơ + số liệu hiện tại, trạng thái "Chưa nộp", không ngày nộp', () => {
+      const ws = doc.wb.getWorksheet('Hợp đồng') as ExcelJS.Worksheet;
       const o = (key: string) =>
         ws
-          .getRow(2)
+          .getRow(4)
           .getCell(COT_HOP_DONG_KHTC.findIndex((c) => c.key === key) + 1).value;
       expect(o('ma_truong')).toBe(ma.C);
       expect(o('ten_truong')).toBe('Trường C Bịa Theo Hồ Sơ');
@@ -449,20 +440,12 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
       expect(o('ngay_nop')).toBeNull();
     });
 
-    it('"GV chưa hoàn tất": chỉ người của C', () => {
-      const dong = doc.dongCua('GV chưa hoàn tất');
-      expect(dong).toHaveLength(2);
-      expect(dong[1].slice(0, 4)).toEqual([1, ma.C, ten.C, `Trần Bịa ${suf}`]);
-    });
-
-    it('đợt chưa ai nộp: vẫn ra sheet chưa hoàn tất; trường chưa khai hồ sơ có tên đơn vị, ô khác trống; không tự cấp số hợp đồng', async () => {
+    it('đợt chưa ai nộp: vẫn ra trường chưa nộp (bỏ trường 0 người), Chi hỗ trợ trống; chưa khai hồ sơ → tên đơn vị, ô khác trống; không tự cấp số hợp đồng', async () => {
       const r = await taiExcel(dotChuaNop);
       expect(r.status).toBe(200);
       const d = await docFile(r.body as Buffer);
-      for (const t of TEN_SHEET.slice(0, 3)) {
-        expect(d.dongCua(t)).toHaveLength(1);
-      }
-      const ws = d.wb.getWorksheet('HĐ chưa hoàn tất') as ExcelJS.Worksheet;
+      expect(d.dongCua('Chi hỗ trợ')).toHaveLength(1);
+      const ws = d.wb.getWorksheet('Hợp đồng') as ExcelJS.Worksheet;
       expect(ws.rowCount).toBe(2);
       const o = (key: string) =>
         ws
@@ -473,21 +456,20 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
       expect(o('ma_so_thue')).toBeNull();
       expect(o('stk_chuyen_khoan')).toBeNull();
       expect(o('so_hop_dong')).toBeNull();
-      expect(d.dongCua('GV chưa hoàn tất')).toHaveLength(2);
+      expect(d.dongCua('Danh sách GV')).toHaveLength(2);
       const h = await prisma.hop_dong_boi_duong.findFirstOrThrow({
         where: { dot_trien_khai_id: dotChuaNop, don_vi_id: tr.D },
       });
       expect(h.stt_hop_dong).toBeNull();
     });
 
-    it('"Hợp đồng": tiêu đề = COT_HOP_DONG_KHTC; 2 dòng (A, B đã nộp) theo tên trường; C và đợt khác không có', () => {
+    it('"Hợp đồng": tiêu đề = COT_HOP_DONG_KHTC; A, B đã nộp trước rồi C chưa nộp; đợt khác không có', () => {
       const dong = doc.dongCua('Hợp đồng');
       expect(dong[0]).toEqual(COT_HOP_DONG_KHTC.map((c) => c.nhan));
-      expect(dong).toHaveLength(3);
+      expect(dong).toHaveLength(4);
       const cotMa = COT_HOP_DONG_KHTC.findIndex((c) => c.key === 'ma_truong');
-      expect(dong.slice(1).map((d) => d[cotMa])).toEqual([ma.A, ma.B]);
+      expect(dong.slice(1).map((d) => d[cotMa])).toEqual([ma.A, ma.B, ma.C]);
       const text = JSON.stringify(dong);
-      expect(text).not.toContain(ma.C);
       expect(text).not.toContain('Bản chụp D Bịa');
     });
 
@@ -573,10 +555,10 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
           .dongCua('Hợp đồng')
           .slice(1)
           .map((d) => d[cot]),
-      ).toEqual(['127.01/HĐ-ĐHSP', '127.02/HĐ-ĐHSP']);
+      ).toEqual(['127.01/HĐ-ĐHSP', '127.02/HĐ-ĐHSP', '127.03/HĐ-ĐHSP']);
     });
 
-    it('"Danh sách GV": 5 dòng (A 3 + B 2) theo trường rồi họ tên, nhãn giai đoạn, suất, ngày sinh', () => {
+    it('"Danh sách GV": A 3 + B 2 theo trường rồi họ tên, cuối là C chưa nộp; nhãn giai đoạn, suất, ngày sinh, trạng thái', () => {
       const dong = doc.dongCua('Danh sách GV');
       expect(dong[0]).toEqual([
         'STT',
@@ -587,6 +569,7 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
         'Lớp/môn',
         'Giai đoạn',
         'Suất',
+        'Trạng thái hợp đồng',
       ]);
       expect(dong.slice(1)).toEqual([
         [
@@ -598,6 +581,7 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
           'Toán 9',
           'Chỉ GĐ1',
           0.5,
+          'Đã nộp',
         ],
         [
           2,
@@ -608,6 +592,7 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
           'Toán 9',
           'Chỉ GĐ2',
           0.5,
+          'Đã nộp',
         ],
         [
           3,
@@ -618,6 +603,7 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
           'Toán 9',
           'Cả 2',
           1,
+          'Đã nộp',
         ],
         [
           4,
@@ -628,6 +614,7 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
           'Toán 9',
           'Cả 2',
           1,
+          'Đã nộp',
         ],
         [
           5,
@@ -638,6 +625,18 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
           'Toán 9',
           'Cả 2',
           1,
+          'Đã nộp',
+        ],
+        [
+          6,
+          ma.C,
+          ten.C,
+          `Trần Bịa ${suf}`,
+          new Date('1990-01-31T00:00:00Z'),
+          'Toán 9',
+          'Cả 2',
+          1,
+          'Chưa nộp',
         ],
       ]);
     });
@@ -707,7 +706,7 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
       expect(tong[8]).toBe(3_000_000);
     });
 
-    it('đợt chưa có trường nào → file hợp lệ, 5 sheet chỉ có tiêu đề', async () => {
+    it('đợt chưa có trường nào → file hợp lệ, 3 sheet chỉ có tiêu đề', async () => {
       const r = await taiExcel(dotRong);
       expect(r.status).toBe(200);
       const { wb } = await docFile(r.body as Buffer);

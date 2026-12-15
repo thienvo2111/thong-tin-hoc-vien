@@ -27,16 +27,11 @@ export const MUC_CHI_HO_TRO = { hieu_truong: 1_000_000, ke_toan: 500_000 };
 export const TEN_SHEET_HOP_DONG = 'Hợp đồng';
 export const TEN_SHEET_GIAO_VIEN = 'Danh sách GV';
 export const TEN_SHEET_CHI_HO_TRO = 'Chi hỗ trợ';
-/** Trường chưa nộp: sheet riêng ở CUỐI file — KHTC dán sheet "Hợp đồng" vào bảng của họ nên không trộn. */
-export const TEN_SHEET_HOP_DONG_CHUA = 'HĐ chưa hoàn tất';
-export const TEN_SHEET_GIAO_VIEN_CHUA = 'GV chưa hoàn tất';
 /** Thứ tự sheet trong file. */
 export const SHEET_KHTC = [
   TEN_SHEET_HOP_DONG,
   TEN_SHEET_GIAO_VIEN,
   TEN_SHEET_CHI_HO_TRO,
-  TEN_SHEET_HOP_DONG_CHUA,
-  TEN_SHEET_GIAO_VIEN_CHUA,
 ] as const;
 
 /** Kiểu ô — quyết định định dạng cột khi ghi Excel. */
@@ -180,6 +175,7 @@ export const COT_GIAO_VIEN_KHTC: readonly CotKhtc[] = [
   { key: 'lop', nhan: 'Lớp/môn', kieu: 'chu' },
   { key: 'giai_doan', nhan: 'Giai đoạn', kieu: 'chu' },
   { key: 'suat', nhan: 'Suất', kieu: 'suat' },
+  { key: 'trang_thai', nhan: 'Trạng thái hợp đồng', kieu: 'chu' },
 ];
 
 export const COT_CHI_HO_TRO_KHTC: readonly CotKhtc[] = [
@@ -249,12 +245,7 @@ export interface GiaoVienKhtc {
   lop: string | null;
   giai_doan: GiaiDoanThamGia;
   ty_le_suat: number;
-}
-
-/** 1 nhóm trường trong file: đã nộp, hoặc chưa hoàn tất. */
-export interface NhomKhtc {
-  hopDong: readonly HopDongKhtc[];
-  giaoVien: readonly GiaoVienKhtc[];
+  trang_thai_hop_dong: trang_thai_hop_dong;
 }
 
 export type GiaTriO = string | number | Date | null;
@@ -278,11 +269,19 @@ function oNgayVietNam(luc: Date | null): Date | null {
 
 const vi = (a: string, b: string) => a.localeCompare(b, 'vi');
 
-/** Thứ tự trường trong file: theo tên trường (tiếng Việt). */
-export function sapXepHopDong<T extends { ten_don_vi: string }>(
+type CoTrangThai = { trang_thai_hop_dong: trang_thai_hop_dong };
+/** Đã nộp đứng trước, chưa nộp nối phía sau — khối đã nộp (KHTC dán vào bảng hóa đơn) không bị chen dòng. */
+const daNopTruoc = (a: CoTrangThai, b: CoTrangThai) =>
+  Number(b.trang_thai_hop_dong === 'da_nop') -
+  Number(a.trang_thai_hop_dong === 'da_nop');
+
+/** Thứ tự trường trong file: đã nộp trước, rồi theo tên trường (tiếng Việt). */
+export function sapXepHopDong<T extends CoTrangThai & { ten_don_vi: string }>(
   ds: readonly T[],
 ): T[] {
-  return [...ds].sort((a, b) => vi(a.ten_don_vi, b.ten_don_vi));
+  return [...ds].sort(
+    (a, b) => daNopTruoc(a, b) || vi(a.ten_don_vi, b.ten_don_vi),
+  );
 }
 
 /** Sheet "Hợp đồng": 1 dòng / hợp đồng, giá trị theo đúng thứ tự COT_HOP_DONG_KHTC. */
@@ -319,10 +318,15 @@ export function dongHopDongKhtc(h: HopDongKhtc): GiaTriO[] {
   );
 }
 
-/** Sheet "Danh sách GV": theo trường rồi họ tên (tiếng Việt), đánh STT từ 1. */
+/** Sheet "Danh sách GV": trường đã nộp trước, theo trường rồi họ tên (tiếng Việt), đánh STT từ 1. */
 export function dongGiaoVienKhtc(ds: readonly GiaoVienKhtc[]): GiaTriO[][] {
   return [...ds]
-    .sort((a, b) => vi(a.ten_truong, b.ten_truong) || vi(a.ho_ten, b.ho_ten))
+    .sort(
+      (a, b) =>
+        daNopTruoc(a, b) ||
+        vi(a.ten_truong, b.ten_truong) ||
+        vi(a.ho_ten, b.ho_ten),
+    )
     .map((g, i) => [
       i + 1,
       g.ma_truong,
@@ -332,19 +336,24 @@ export function dongGiaoVienKhtc(ds: readonly GiaoVienKhtc[]): GiaTriO[][] {
       g.lop,
       NHAN_GIAI_DOAN_KHTC[g.giai_doan],
       g.ty_le_suat,
+      NHAN_TRANG_THAI_HOP_DONG[g.trang_thai_hop_dong],
     ]);
 }
 
 /**
- * Sheet "Chi hỗ trợ": mỗi trường 2 dòng (Hiệu trưởng 1.000.000 đ, Kế toán 500.000 đ) — STK và MST ĐẦY ĐỦ (KHTC chuyển
+ * Sheet "Chi hỗ trợ": CHỈ trường đã nộp (chưa nộp thì chưa chi), mỗi trường 2 dòng (Hiệu trưởng 1.000.000 đ, Kế toán 500.000 đ) — STK và MST ĐẦY ĐỦ (KHTC chuyển
  * tiền vào STK, kê khai thuế TNCN theo MST). Bản chụp thiếu tên vẫn ra dòng (ô trống) để KHTC thấy chỗ hụt. Dòng cuối "Tổng cộng".
  */
 export function dongChiHoTroKhtc(
-  ds: readonly Pick<HopDongKhtc, 'ma_truong' | 'ten_don_vi' | 'ban_chup'>[],
+  ds: readonly Pick<
+    HopDongKhtc,
+    'ma_truong' | 'ten_don_vi' | 'ban_chup' | 'trang_thai_hop_dong'
+  >[],
 ): { dong: GiaTriO[][]; tong: number } {
   const dong: GiaTriO[][] = [];
   let tong = 0;
-  for (const h of sapXepHopDong(ds)) {
+  const daNop = ds.filter((h) => h.trang_thai_hop_dong === 'da_nop');
+  for (const h of sapXepHopDong(daNop)) {
     const bc = h.ban_chup;
     const vaiTro: [string, GiaTriO, GiaTriO, GiaTriO, GiaTriO, number][] = [
       [

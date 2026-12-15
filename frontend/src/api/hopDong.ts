@@ -193,7 +193,7 @@ export interface DanhSachHopDongDot {
 }
 
 const urlDanhSachHopDong = (dotId: string) => `/cong-don-vi/dot-trien-khai/${dotId}/hop-dong`;
-/** O1: Excel cho Phòng KHTC (3 sheet đã nộp + 2 sheet chưa hoàn tất) — có STK cá nhân đầy đủ, server ghi nhật ký mỗi lần xuất. */
+/** O1: Excel cho Phòng KHTC 3 sheet, gồm cả trường chưa nộp — có STK cá nhân đầy đủ, server ghi nhật ký mỗi lần xuất. */
 export const urlXuatKhtc = (dotId: string) => `${urlDanhSachHopDong(dotId)}/xuat-khtc`;
 
 export function useDanhSachHopDong(dotId: string | null) {
