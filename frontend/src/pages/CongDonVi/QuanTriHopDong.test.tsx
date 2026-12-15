@@ -12,7 +12,7 @@ import { STK_HT_MAU, STK_KT_MAU, dbHopDong, dongHopDongQuanTriMau, dsHopDongMau 
 import { taiFileTuBlob } from '@/lib/taiFile';
 import { routesCongDonVi } from '@/router';
 import CongDonViLayout from './CongDonViLayout';
-import { CHUA_CO_HOP_DONG_NOP, DA_XUAT_KHTC } from './QuanTriHopDong';
+import { CHUA_CO_TRUONG, DA_XUAT_KHTC } from './QuanTriHopDong';
 
 // Issue #67 / ADR 0015 O1, O2, O4, P2: danh sách hợp đồng của đợt (STK che) + xuất Excel cho KHTC, phân quyền.
 // Mọi giá trị đều BỊA.
@@ -211,12 +211,28 @@ describe('QuanTriHopDong — xuất Excel cho KHTC', () => {
     expect((await screen.findAllByText(DA_XUAT_KHTC)).length).toBeGreaterThan(0);
   });
 
-  it('chưa có hợp đồng nào đã nộp → nút bị khóa kèm gợi ý, không gọi API xuất', async () => {
+  it('chưa trường nào nộp → vẫn xuất được (file có sheet chưa hoàn tất)', async () => {
+    const user = userEvent.setup();
     const urls = batUrl('/xuat-khtc');
     moTrang('?dot=dtk-2');
     await bang();
+    expect(nutXuat()).toBeEnabled();
+    expect(screen.queryByText(CHUA_CO_TRUONG)).not.toBeInTheDocument();
+    await user.click(nutXuat());
+    await waitFor(() => expect(taiFileTuBlob).toHaveBeenCalledTimes(1));
+    expect(urls[0].pathname).toBe('/cong-don-vi/dot-trien-khai/dtk-2/hop-dong/xuat-khtc');
+  });
+
+  it('đợt chưa có trường nào → nút bị khóa kèm gợi ý, không gọi API xuất', async () => {
+    const urls = batUrl('/xuat-khtc');
+    server.use(
+      http.get('/cong-don-vi/dot-trien-khai/:id/hop-dong', () =>
+        HttpResponse.json({ dot: { id: 'dtk-1', ten: 'Đợt bịa', chuong_trinh: 'hsg' }, items: [] }),
+      ),
+    );
+    moTrang();
+    expect(await screen.findByText(CHUA_CO_TRUONG, undefined, choLau)).toBeInTheDocument();
     expect(nutXuat()).toBeDisabled();
-    expect(screen.getByText(CHUA_CO_HOP_DONG_NOP)).toBeInTheDocument();
     expect(urls).toHaveLength(0);
   });
 
@@ -224,7 +240,7 @@ describe('QuanTriHopDong — xuất Excel cho KHTC', () => {
     moTrang();
     await bang();
     expect(nutXuat()).toBeEnabled();
-    expect(screen.queryByText(CHUA_CO_HOP_DONG_NOP)).not.toBeInTheDocument();
+    expect(screen.queryByText(CHUA_CO_TRUONG)).not.toBeInTheDocument();
   });
 
   it('xuất lỗi → thông báo lỗi, không tải file, không báo đã xuất', async () => {

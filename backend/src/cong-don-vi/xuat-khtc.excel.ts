@@ -5,12 +5,13 @@ import {
   COT_HOP_DONG_KHTC,
   CotKhtc,
   GiaTriO,
-  GiaoVienKhtc,
-  HopDongKhtc,
   KieuCot,
+  NhomKhtc,
   TEN_SHEET_CHI_HO_TRO,
   TEN_SHEET_GIAO_VIEN,
+  TEN_SHEET_GIAO_VIEN_CHUA,
   TEN_SHEET_HOP_DONG,
+  TEN_SHEET_HOP_DONG_CHUA,
   TONG_CONG,
   dongChiHoTroKhtc,
   dongGiaoVienKhtc,
@@ -18,7 +19,7 @@ import {
   sapXepHopDong,
 } from './xuat-khtc';
 
-// Issue #67 / ADR 0015 O1, O4: file Excel 3 sheet cho Phòng KHTC. Có STK cá nhân (đầy đủ) → controller trả
+// Issue #67 / ADR 0015 O1, O4: file Excel cho Phòng KHTC — 3 sheet đã nộp + 2 sheet chưa hoàn tất. Có STK cá nhân (đầy đủ) → controller trả
 // no-store, service ghi nhật ký mỗi lần xuất.
 
 const DINH_DANG: Partial<Record<KieuCot, string>> = {
@@ -65,24 +66,34 @@ function themSheet(
   return sheet;
 }
 
+/** 2 sheet hợp đồng + giáo viên của 1 nhóm — cùng bố cục cột cho cả 2 nhóm. */
+function themNhom(
+  wb: ExcelJS.Workbook,
+  [tenHopDong, tenGiaoVien]: readonly [string, string],
+  nhom: NhomKhtc,
+) {
+  themSheet(
+    wb,
+    tenHopDong,
+    COT_HOP_DONG_KHTC,
+    sapXepHopDong(nhom.hopDong).map(dongHopDongKhtc),
+  );
+  themSheet(
+    wb,
+    tenGiaoVien,
+    COT_GIAO_VIEN_KHTC,
+    dongGiaoVienKhtc(nhom.giaoVien),
+  );
+}
+
 export async function taoFileKhtc(
-  hopDong: readonly HopDongKhtc[],
-  giaoVien: readonly GiaoVienKhtc[],
+  daNop: NhomKhtc,
+  chuaNop: NhomKhtc,
 ): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  themSheet(
-    wb,
-    TEN_SHEET_HOP_DONG,
-    COT_HOP_DONG_KHTC,
-    sapXepHopDong(hopDong).map(dongHopDongKhtc),
-  );
-  themSheet(
-    wb,
-    TEN_SHEET_GIAO_VIEN,
-    COT_GIAO_VIEN_KHTC,
-    dongGiaoVienKhtc(giaoVien),
-  );
-  const chi = dongChiHoTroKhtc(hopDong);
+  themNhom(wb, [TEN_SHEET_HOP_DONG, TEN_SHEET_GIAO_VIEN], daNop);
+  // Chi hỗ trợ: chỉ trường đã nộp (chưa nộp thì chưa chi).
+  const chi = dongChiHoTroKhtc(daNop.hopDong);
   const sheetChi = themSheet(
     wb,
     TEN_SHEET_CHI_HO_TRO,
@@ -96,5 +107,6 @@ export async function taoFileKhtc(
     tong[tong.length - 1] = chi.tong;
     sheetChi.addRow(tong).font = { bold: true };
   }
+  themNhom(wb, [TEN_SHEET_HOP_DONG_CHUA, TEN_SHEET_GIAO_VIEN_CHUA], chuaNop);
   return Buffer.from(await wb.xlsx.writeBuffer());
 }

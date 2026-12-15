@@ -13,8 +13,25 @@ import { soHopDong } from './mau-hop-dong';
 import { ngaySangChuoi, ngayVietNam } from './dot-trien-khai.service';
 import { thongTinHan } from './han-nop';
 import { quaHan } from './tien-do-dot';
-import { hienTrongDot, type GiaiDoanThamGia } from './quy-tac-hop-dong';
-import { BanChupKhtc, cheStk, tenFileKhtc } from './xuat-khtc';
+import {
+  hienTrongDot,
+  thongTinNhanTuHoSo,
+  tongSuat,
+  type GiaiDoanThamGia,
+} from './quy-tac-hop-dong';
+import {
+  DON_VI_TIEP_NHAN,
+  HoSoDonViDuLieu,
+  NGAN_HANG_TIEP_NHAN,
+  stkChuyenKhoan,
+} from './ho-so-don-vi.quy-tac';
+import {
+  BanChupKhtc,
+  HopDongKhtc,
+  NhomKhtc,
+  cheStk,
+  tenFileKhtc,
+} from './xuat-khtc';
 import { taoFileKhtc } from './xuat-khtc.excel';
 
 export interface DotHopDong {
@@ -51,8 +68,8 @@ export interface DanhSachHopDongDot {
 const KHONG_THAY_DOT = 'Không tìm thấy đợt triển khai';
 const vi = (a: string, b: string) => a.localeCompare(b, 'vi');
 
-// Issue #67 / ADR 0015 O1, O2, O4, P2: danh sách hợp đồng của 1 đợt (STK che) + file Excel 3 sheet cho Phòng
-// KHTC (chỉ hợp đồng đã nộp, mọi giá trị hồ sơ từ bản chụp lúc nộp). Chỉ Quản trị. Số truy vấn cố định.
+// Issue #67 / ADR 0015 O1, O2, O4, P2: danh sách hợp đồng của 1 đợt (STK che) + file Excel cho Phòng KHTC
+// (3 sheet hợp đồng đã nộp theo bản chụp lúc nộp + 2 sheet trường chưa nộp theo hồ sơ hiện tại). Chỉ Quản trị. Số truy vấn cố định.
 @Injectable()
 export class HopDongDotService {
   constructor(
@@ -129,84 +146,122 @@ export class HopDongDotService {
   }
 
   /**
-   * O1: Excel cho KHTC — chỉ hợp đồng đã nộp; hồ sơ từ ban_chup_ho_so (không đọc hồ sơ hiện tại), số liệu từ
-   * các cột *_luc_nop, Phần 3–4 + điểm học trực tiếp từ hop_dong. O4: mỗi lần xuất ghi nhật ký (không tên/STK).
+   * O1: Excel cho KHTC. Đã nộp (3 sheet đầu): hồ sơ từ ban_chup_ho_so, số liệu *_luc_nop, Phần 3–4 + điểm học từ
+   * hop_dong. Chưa nộp (2 sheet cuối, bỏ trường 0 người): hồ sơ + danh sách hiện tại, giá trị tạm tính. O4: mỗi lần
+   * xuất ghi nhật ký (không tên/STK).
    */
   async xuatKhtc(dotId: string) {
     const d = await this.layDot(dotId);
-    const hopDong = await this.prisma.hop_dong_boi_duong.findMany({
-      where: { dot_trien_khai_id: dotId, trang_thai_hop_dong: 'da_nop' },
-      include: {
-        don_vi: { select: { id: true, ma_don_vi: true, ten_don_vi: true } },
-      },
-    });
-    // Số hợp đồng khóa cố định: xuất Excel cũng cấp số (như lần tải mẫu đầu) để KHTC có đủ số/ngày.
-    const stt = hopDong.length
-      ? await khoaSoHopDongDot(this.prisma, dotId)
-      : new Map<string, number>();
-    const donViIds = hopDong.map((h) => h.don_vi_id);
-    const dong = donViIds.length
-      ? await this.prisma.danh_sach_tham_gia.findMany({
-          where: { dot_trien_khai_id: dotId, don_vi_id: { in: donViIds } },
-          select: {
-            don_vi_id: true,
-            ho_ten: true,
-            ngay_sinh: true,
-            lop: true,
-            giai_doan: true,
-            ty_le_suat: true,
+    const theoDot = { dot_trien_khai_id: dotId };
+    const [hopDong, dong, hoSo] = await Promise.all([
+      this.prisma.hop_dong_boi_duong.findMany({
+        where: theoDot,
+        include: {
+          don_vi: { select: { id: true, ma_don_vi: true, ten_don_vi: true } },
+        },
+      }),
+      this.prisma.danh_sach_tham_gia.findMany({
+        where: theoDot,
+        select: {
+          don_vi_id: true,
+          ho_ten: true,
+          ngay_sinh: true,
+          lop: true,
+          giai_doan: true,
+          ty_le_suat: true,
+        },
+      }),
+      this.prisma.ho_so_don_vi.findMany({
+        where: {
+          don_vi: {
+            hop_dong_boi_duong: {
+              some: { ...theoDot, trang_thai_hop_dong: 'chua_nop' },
+            },
           },
-        })
-      : [];
-    const donVi = new Map(hopDong.map((h) => [h.don_vi_id, h.don_vi]));
-    const ds = hopDong.map((h) => {
-      // Chỉ hợp đồng đã nộp → soLieuHopDong luôn trả số liệu lúc nộp (phần trực tiếp không dùng tới).
-      const sl = soLieuHopDong(h, {
-        so_nguoi: 0,
-        tong_suat: 0,
-        don_gia: null,
-        hoSo: null,
-      });
+        },
+      }),
+    ]);
+    const dongTheo = new Map<string, typeof dong>();
+    for (const g of dong) {
+      const ds = dongTheo.get(g.don_vi_id);
+      if (ds) ds.push(g);
+      else dongTheo.set(g.don_vi_id, [g]);
+    }
+    const hoSoTheo = new Map(hoSo.map((h) => [h.don_vi_id, layDuLieu(h)]));
+    // Số hợp đồng khóa cố định: có trường đã nộp thì xuất Excel cũng cấp số (như lần tải mẫu đầu) để KHTC có đủ
+    // số/ngày; chưa ai nộp thì chỉ hiện số đã cấp, không khóa số sớm.
+    const stt = hopDong.some((h) => h.trang_thai_hop_dong === 'da_nop')
+      ? await khoaSoHopDongDot(this.prisma, dotId)
+      : new Map(hopDong.map((h) => [h.id, h.stt_hop_dong]));
+
+    const nhom = (trangThai: trang_thai_hop_dong): NhomKhtc => {
+      const cua = hopDong.filter(
+        (h) =>
+          h.trang_thai_hop_dong === trangThai &&
+          hienTrongDot(dongTheo.get(h.don_vi_id)?.length ?? 0, trangThai),
+      );
       return {
-        ma_truong: h.don_vi.ma_don_vi,
-        ten_don_vi: h.don_vi.ten_don_vi,
-        trang_thai_hop_dong: h.trang_thai_hop_dong,
-        nop_luc: h.nop_luc,
-        ban_chup: (h.ban_chup_ho_so ?? {}) as BanChupKhtc,
-        nguoi_nhan: h.nguoi_nhan,
-        sdt_nguoi_nhan: h.sdt_nguoi_nhan,
-        dia_chi_nhan: h.dia_chi_nhan,
-        ghi_chu: h.ghi_chu,
-        so_qd: h.so_qd,
-        ngay_qd: ngaySangChuoi(h.ngay_qd),
-        diem_hoc_truc_tiep: h.diem_hoc_truc_tiep,
-        ...soHopDong(d.chuong_trinh, stt.get(h.id) ?? null),
-        so_nguoi: sl.so_nguoi,
-        tong_suat: sl.tong_suat,
-        don_gia: sl.don_gia,
-        gia_tri: sl.gia_tri,
+        hopDong: cua.map((h): HopDongKhtc => {
+          const nguoi = dongTheo.get(h.don_vi_id) ?? [];
+          const hs = hoSoTheo.get(h.don_vi_id) ?? null;
+          const sl = soLieuHopDong(h, {
+            so_nguoi: nguoi.length,
+            tong_suat: tongSuat(
+              nguoi.map((g) => ({ ty_le_suat: Number(g.ty_le_suat) })),
+            ),
+            don_gia: d.don_gia,
+            hoSo: hs,
+          });
+          const daNop = trangThai === 'da_nop';
+          return {
+            ma_truong: h.don_vi.ma_don_vi,
+            ten_don_vi: h.don_vi.ten_don_vi,
+            trang_thai_hop_dong: trangThai,
+            nop_luc: h.nop_luc,
+            ban_chup: daNop
+              ? ((h.ban_chup_ho_so ?? {}) as BanChupKhtc)
+              : hoSoChuaNop(hs, h.don_vi.ten_don_vi),
+            nguoi_nhan: h.nguoi_nhan,
+            sdt_nguoi_nhan: h.sdt_nguoi_nhan,
+            dia_chi_nhan: h.dia_chi_nhan,
+            ghi_chu: h.ghi_chu,
+            diem_hoc_truc_tiep: h.diem_hoc_truc_tiep,
+            // Chưa nộp: Phần 3 + điểm học còn nằm ở hồ sơ (lúc Nộp mới chép sang hop_dong).
+            ...(daNop ? {} : thongTinNhanTuHoSo(hs)),
+            so_qd: h.so_qd,
+            ngay_qd: ngaySangChuoi(h.ngay_qd),
+            ...soHopDong(d.chuong_trinh, stt.get(h.id) ?? null),
+            so_nguoi: sl.so_nguoi,
+            tong_suat: sl.tong_suat,
+            don_gia: sl.don_gia,
+            gia_tri: sl.gia_tri,
+          };
+        }),
+        giaoVien: cua.flatMap((h) =>
+          (dongTheo.get(h.don_vi_id) ?? []).map((g) => ({
+            ma_truong: h.don_vi.ma_don_vi,
+            ten_truong: h.don_vi.ten_don_vi,
+            ho_ten: g.ho_ten,
+            ngay_sinh: ngaySangChuoi(g.ngay_sinh),
+            lop: g.lop,
+            giai_doan: g.giai_doan as GiaiDoanThamGia,
+            ty_le_suat: Number(g.ty_le_suat),
+          })),
+        ),
       };
-    });
-    const giaoVien = dong.map((g) => {
-      const dv = donVi.get(g.don_vi_id);
-      return {
-        ma_truong: dv?.ma_don_vi ?? null,
-        ten_truong: dv?.ten_don_vi ?? '',
-        ho_ten: g.ho_ten,
-        ngay_sinh: ngaySangChuoi(g.ngay_sinh),
-        lop: g.lop,
-        giai_doan: g.giai_doan as GiaiDoanThamGia,
-        ty_le_suat: Number(g.ty_le_suat),
-      };
-    });
-    const buffer = await taoFileKhtc(ds, giaoVien);
+    };
+    const daNop = nhom('da_nop');
+    const chuaNop = nhom('chua_nop');
+    const buffer = await taoFileKhtc(daNop, chuaNop);
     // Có STK cá nhân (Phần 5) → nhật ký mỗi lần xuất; chỉ số đếm — không tên, không STK.
     await this.nhatKy.ghi({
       hanh_dong: 'xuat_khtc_hop_dong',
       chi_tiet: {
         dot_trien_khai_id: d.id,
-        so_hop_dong: ds.length,
-        so_giao_vien: giaoVien.length,
+        so_hop_dong: daNop.hopDong.length,
+        so_giao_vien: daNop.giaoVien.length,
+        so_hop_dong_chua_nop: chuaNop.hopDong.length,
+        so_giao_vien_chua_nop: chuaNop.giaoVien.length,
         co_stk_ca_nhan: true,
       },
     });
@@ -238,4 +293,18 @@ export class HopDongDotService {
       han_nop_ngay: ngayVietNam(d.han_nop),
     };
   }
+}
+
+/** Hồ sơ hiện tại dựng cùng dạng bản chụp (như lúc Nộp); chưa khai tên trường → tên đơn vị để KHTC nhận ra dòng. */
+function hoSoChuaNop(
+  hs: HoSoDonViDuLieu | null,
+  tenDonVi: string,
+): BanChupKhtc {
+  return {
+    ...hs,
+    ten_truong: hs?.ten_truong || tenDonVi,
+    stk_chuyen_khoan: stkChuyenKhoan(hs?.ma_qhns),
+    don_vi_tiep_nhan: DON_VI_TIEP_NHAN,
+    ngan_hang_tiep_nhan: NGAN_HANG_TIEP_NHAN,
+  };
 }

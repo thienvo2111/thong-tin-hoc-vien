@@ -27,12 +27,12 @@ import { dotDangChon } from './dotMacDinh';
 import { KiemTraHoaDonQuanTri } from './HoaDon';
 
 export const DA_XUAT_KHTC = 'Đã xuất — file chứa STK cá nhân, chỉ gửi Phòng KHTC';
-export const CHUA_CO_HOP_DONG_NOP = 'Chưa có hợp đồng nào đã nộp — chưa xuất được file cho KHTC';
+export const CHUA_CO_TRUONG = 'Đợt chưa có trường nào — chưa xuất được file cho KHTC';
 
 const lienKetChiTiet = (dotId: string, donViId: string) => `/quan-tri/hop-dong/${dotId}/${donViId}`;
 
 /** Quản trị: danh sách hợp đồng của 1 đợt (issue #67, ADR 0015 O1, O2, O4, P2) — STK cá nhân đã che (server che),
- * "Chi tiết" mở trang hợp đồng 1 trường (có nút "Hiện"); xuất Excel 3 sheet cho Phòng KHTC (chỉ hợp đồng đã nộp). */
+ * "Chi tiết" mở trang hợp đồng 1 trường (có nút "Hiện"); xuất Excel cho Phòng KHTC (đã nộp + chưa hoàn tất). */
 export default function QuanTriHopDong() {
   const [params, setParams] = useSearchParams();
   const dsDot = useDanhSachDotTrienKhai();
@@ -100,21 +100,22 @@ export default function QuanTriHopDong() {
                 <Button
                   variant="default"
                   loading={xuat.isPending}
-                  disabled={soDaNop === 0}
+                  disabled={items.length === 0}
                   onClick={() => xuat.mutate()}
                 >
                   Xuất Excel cho KHTC
                 </Button>
-                {soDaNop === 0 && (
+                {items.length === 0 && (
                   <Text size="xs" c="dimmed">
-                    {CHUA_CO_HOP_DONG_NOP}
+                    {CHUA_CO_TRUONG}
                   </Text>
                 )}
               </Stack>
             </Group>
             <Text size="xs" c="dimmed">
-              Số tài khoản cá nhân đã che còn 4 số cuối — xem đầy đủ ở "Chi tiết". File cho KHTC chỉ gồm hợp đồng đã
-              nộp, lấy theo bản chụp hồ sơ lúc nộp.
+              Số tài khoản cá nhân đã che còn 4 số cuối — xem đầy đủ ở "Chi tiết". File cho KHTC: 3 sheet đầu là hợp
+              đồng đã nộp (theo hồ sơ lúc nộp); 2 sheet cuối "HĐ chưa hoàn tất", "GV chưa hoàn tất" là trường chưa nộp,
+              theo hồ sơ và danh sách hiện tại – còn có thể thay đổi.
             </Text>
             {items.length === 0 ? (
               <Text c="dimmed">Đợt này chưa có trường nào.</Text>

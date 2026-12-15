@@ -27,11 +27,16 @@ export const MUC_CHI_HO_TRO = { hieu_truong: 1_000_000, ke_toan: 500_000 };
 export const TEN_SHEET_HOP_DONG = 'Hợp đồng';
 export const TEN_SHEET_GIAO_VIEN = 'Danh sách GV';
 export const TEN_SHEET_CHI_HO_TRO = 'Chi hỗ trợ';
+/** Trường chưa nộp: sheet riêng ở CUỐI file — KHTC dán sheet "Hợp đồng" vào bảng của họ nên không trộn. */
+export const TEN_SHEET_HOP_DONG_CHUA = 'HĐ chưa hoàn tất';
+export const TEN_SHEET_GIAO_VIEN_CHUA = 'GV chưa hoàn tất';
 /** Thứ tự sheet trong file. */
 export const SHEET_KHTC = [
   TEN_SHEET_HOP_DONG,
   TEN_SHEET_GIAO_VIEN,
   TEN_SHEET_CHI_HO_TRO,
+  TEN_SHEET_HOP_DONG_CHUA,
+  TEN_SHEET_GIAO_VIEN_CHUA,
 ] as const;
 
 /** Kiểu ô — quyết định định dạng cột khi ghi Excel. */
@@ -204,14 +209,14 @@ export const TONG_CONG = 'Tổng cộng';
 export const VAI_TRO_HIEU_TRUONG = 'Hiệu trưởng';
 export const VAI_TRO_KE_TOAN = 'Kế toán';
 
-/** Bản chụp hồ sơ lúc nộp (M5) — bản cũ có thể thiếu khóa, nên mọi khóa đều tùy chọn. */
+/** Bản chụp hồ sơ lúc nộp (M5); hợp đồng chưa nộp: hồ sơ hiện tại dựng cùng dạng — bản cũ có thể thiếu khóa, nên mọi khóa đều tùy chọn. */
 export type BanChupKhtc = Partial<HoSoDonViDuLieu> & {
   stk_chuyen_khoan?: string | null;
   don_vi_tiep_nhan?: string | null;
   ngan_hang_tiep_nhan?: string | null;
 };
 
-/** 1 hợp đồng đã nộp — dữ liệu thô (không DB) để dựng dòng. Ngày dạng 'YYYY-MM-DD'. */
+/** 1 hợp đồng (đã nộp hoặc chưa) — dữ liệu thô (không DB) để dựng dòng. Ngày dạng 'YYYY-MM-DD'. */
 export interface HopDongKhtc {
   ma_truong: string | null;
   ten_don_vi: string;
@@ -244,6 +249,12 @@ export interface GiaoVienKhtc {
   lop: string | null;
   giai_doan: GiaiDoanThamGia;
   ty_le_suat: number;
+}
+
+/** 1 nhóm trường trong file: đã nộp, hoặc chưa hoàn tất. */
+export interface NhomKhtc {
+  hopDong: readonly HopDongKhtc[];
+  giaoVien: readonly GiaoVienKhtc[];
 }
 
 export type GiaTriO = string | number | Date | null;

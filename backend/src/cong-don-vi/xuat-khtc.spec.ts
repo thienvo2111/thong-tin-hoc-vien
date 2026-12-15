@@ -465,7 +465,7 @@ describe('taoFileKhtc — cấu trúc file', () => {
   const hang = (sh: ExcelJS.Worksheet, r: number) =>
     (sh.getRow(r).values as unknown[]).slice(1);
 
-  it('3 sheet đúng tên + thứ tự; tiêu đề đậm, cố định, có lọc; ô mã giữ số 0 đầu dạng chữ; dòng Tổng cộng', async () => {
+  it('3 sheet chính + 2 sheet chưa hoàn tất đúng tên + thứ tự; tiêu đề đậm, cố định, có lọc; ô mã giữ số 0 đầu dạng chữ; dòng Tổng cộng', async () => {
     const gv: GiaoVienKhtc[] = [
       {
         ma_truong: '0001',
@@ -477,9 +477,20 @@ describe('taoFileKhtc — cấu trúc file', () => {
         ty_le_suat: 1,
       },
     ];
-    const wb = await doc(await taoFileKhtc([hopDong()], gv));
+    const wb = await doc(
+      await taoFileKhtc(
+        { hopDong: [hopDong()], giaoVien: gv },
+        { hopDong: [], giaoVien: [] },
+      ),
+    );
     expect(wb.worksheets.map((s) => s.name)).toEqual([...SHEET_KHTC]);
-    expect(SHEET_KHTC).toEqual(['Hợp đồng', 'Danh sách GV', 'Chi hỗ trợ']);
+    expect(SHEET_KHTC).toEqual([
+      'Hợp đồng',
+      'Danh sách GV',
+      'Chi hỗ trợ',
+      'HĐ chưa hoàn tất',
+      'GV chưa hoàn tất',
+    ]);
     for (const sh of wb.worksheets) {
       expect(sh.getRow(1).font?.bold).toBe(true);
       expect(sh.views[0]).toMatchObject({ state: 'frozen', ySplit: 1 });
@@ -525,8 +536,53 @@ describe('taoFileKhtc — cấu trúc file', () => {
     expect(chi.getRow(4).font?.bold).toBe(true);
   });
 
-  it('không hợp đồng nào → file hợp lệ, cả 3 sheet chỉ có tiêu đề', async () => {
-    const wb = await doc(await taoFileKhtc([], []));
+  it('trường chưa nộp CHỈ nằm ở 2 sheet chưa hoàn tất, cùng bố cục cột; không vào Hợp đồng / Chi hỗ trợ', async () => {
+    const gv = (ten_truong: string, ho_ten: string): GiaoVienKhtc => ({
+      ma_truong: '0001',
+      ten_truong,
+      ho_ten,
+      ngay_sinh: null,
+      lop: null,
+      giai_doan: 'ca_hai',
+      ty_le_suat: 1,
+    });
+    const chuaNop = hopDong({
+      ma_truong: '0002',
+      ten_don_vi: 'Trường Chưa Nộp Bịa',
+      trang_thai_hop_dong: 'chua_nop',
+      nop_luc: null,
+    });
+    const wb = await doc(
+      await taoFileKhtc(
+        { hopDong: [hopDong()], giaoVien: [gv('Trường Bịa Một', 'GV Một')] },
+        {
+          hopDong: [chuaNop],
+          giaoVien: [gv('Trường Chưa Nộp Bịa', 'GV Hai')],
+        },
+      ),
+    );
+    const sheet = (ten: string) => wb.getWorksheet(ten) as ExcelJS.Worksheet;
+    const cua = COT_HOP_DONG_KHTC.findIndex((c) => c.key === 'ma_truong') + 1;
+    const tt = COT_HOP_DONG_KHTC.findIndex((c) => c.key === 'trang_thai') + 1;
+    const hd = sheet('HĐ chưa hoàn tất');
+    expect(hang(hd, 1)).toEqual(hang(sheet('Hợp đồng'), 1));
+    expect(hd.rowCount).toBe(2);
+    expect(hd.getRow(2).getCell(cua).value).toBe('0002');
+    expect(hd.getRow(2).getCell(tt).value).toBe('Chưa nộp');
+    expect(hd.getRow(2).getCell(1).value).toBeNull();
+    expect(sheet('Hợp đồng').rowCount).toBe(2);
+    expect(sheet('Hợp đồng').getRow(2).getCell(cua).value).toBe('0001');
+    expect(sheet('Danh sách GV').getRow(2).getCell(4).value).toBe('GV Một');
+    expect(sheet('Danh sách GV').rowCount).toBe(2);
+    expect(sheet('GV chưa hoàn tất').getRow(2).getCell(4).value).toBe('GV Hai');
+    expect(sheet('GV chưa hoàn tất').rowCount).toBe(2);
+    // Chi hỗ trợ: 2 dòng của trường đã nộp + Tổng cộng.
+    expect(sheet('Chi hỗ trợ').rowCount).toBe(4);
+  });
+
+  it('không hợp đồng nào → file hợp lệ, cả 5 sheet chỉ có tiêu đề', async () => {
+    const trong = { hopDong: [], giaoVien: [] };
+    const wb = await doc(await taoFileKhtc(trong, trong));
     expect(wb.worksheets.map((s) => s.name)).toEqual([...SHEET_KHTC]);
     for (const sh of wb.worksheets) expect(sh.rowCount).toBe(1);
   });
