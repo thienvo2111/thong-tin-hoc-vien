@@ -285,7 +285,7 @@ describe('dongHopDongKhtc', () => {
 describe('sapXepHopDong', () => {
   it('theo tên trường tiếng Việt (Đ sau D, dấu đúng thứ tự)', () => {
     const ds = ['Trường Đông', 'Trường Bình', 'Trường Dương', 'Trường An'].map(
-      (ten_don_vi) => ({ ten_don_vi, trang_thai_hop_dong: 'da_nop' as const }),
+      (ten_don_vi) => ({ ten_don_vi }),
     );
     expect(sapXepHopDong(ds).map((x) => x.ten_don_vi)).toEqual([
       'Trường An',
@@ -530,7 +530,7 @@ describe('taoFileKhtc — cấu trúc file', () => {
     expect(chi.getRow(4).font?.bold).toBe(true);
   });
 
-  it('trường chưa nộp: cùng sheet Hợp đồng / Danh sách GV, xếp SAU khối đã nộp, ghi "Chưa nộp"; không vào Chi hỗ trợ', async () => {
+  it('trường chưa nộp: cùng sheet Hợp đồng / Danh sách GV, xếp chung theo tên trường (như trang Hợp đồng), ghi "Chưa nộp"; không vào Chi hỗ trợ', async () => {
     const gv = (
       ten_truong: string,
       ho_ten: string,
@@ -545,7 +545,6 @@ describe('taoFileKhtc — cấu trúc file', () => {
       ty_le_suat: 1,
       trang_thai_hop_dong,
     });
-    // Tên "A…" đứng trước theo bảng chữ cái nhưng chưa nộp → vẫn xếp sau.
     const chuaNop = hopDong({
       ma_truong: '0002',
       ten_don_vi: 'A Trường Chưa Nộp Bịa',
@@ -554,10 +553,10 @@ describe('taoFileKhtc — cấu trúc file', () => {
     });
     const wb = await doc(
       await taoFileKhtc(
-        [chuaNop, hopDong()],
+        [hopDong(), chuaNop],
         [
-          gv('A Trường Chưa Nộp Bịa', 'GV Hai', 'chua_nop'),
           gv('Trường Bịa Một', 'GV Một', 'da_nop'),
+          gv('A Trường Chưa Nộp Bịa', 'GV Hai', 'chua_nop'),
         ],
       ),
     );
@@ -567,16 +566,16 @@ describe('taoFileKhtc — cấu trúc file', () => {
     };
     const viTri = (key: string) =>
       COT_HOP_DONG_KHTC.findIndex((c) => c.key === key);
-    expect(cot('Hợp đồng', viTri('ma_truong'))).toEqual(['0001', '0002']);
+    expect(cot('Hợp đồng', viTri('ma_truong'))).toEqual(['0002', '0001']);
     expect(cot('Hợp đồng', viTri('trang_thai'))).toEqual([
-      'Đã nộp',
       'Chưa nộp',
+      'Đã nộp',
     ]);
-    expect(cot('Hợp đồng', 0)[1]).toBeNull();
-    expect(cot('Danh sách GV', 3)).toEqual(['GV Một', 'GV Hai']);
+    expect(cot('Hợp đồng', 0)[0]).toBeNull();
+    expect(cot('Danh sách GV', 3)).toEqual(['GV Hai', 'GV Một']);
     expect(cot('Danh sách GV', COT_GIAO_VIEN_KHTC.length - 1)).toEqual([
-      'Đã nộp',
       'Chưa nộp',
+      'Đã nộp',
     ]);
     // Chi hỗ trợ: tiêu đề + 2 dòng của trường đã nộp + Tổng cộng.
     expect(wb.getWorksheet('Chi hỗ trợ')?.rowCount).toBe(4);

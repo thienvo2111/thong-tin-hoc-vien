@@ -440,6 +440,47 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
       expect(o('ngay_nop')).toBeNull();
     });
 
+    it('thứ tự trường trong file = thứ tự trang Hợp đồng, kể cả trường chưa nộp đứng trước trường đã nộp theo tên', async () => {
+      const cot = COT_HOP_DONG_KHTC.findIndex((c) => c.key === 'ma_truong');
+      const tenC = ten.C;
+      // Đổi tên C (chưa nộp) để đứng giữa A và B.
+      const tenMoi = ten.A.replace('Trường A', 'Trường AB');
+      await prisma.don_vi_cong_tac.update({
+        where: { id: tr.C },
+        data: { ten_don_vi: tenMoi },
+      });
+      try {
+        const trang = await http()
+          .get(urlDsHd(dot1))
+          .set(auth(token.quanTri))
+          .expect(200);
+        const maTrang = trang.body.items.map(
+          (i: { don_vi: { ma: string } }) => i.don_vi.ma,
+        );
+        expect(maTrang).toEqual([ma.A, ma.C, ma.B]);
+        const f = await docFile((await taiExcel(dot1)).body as Buffer);
+        expect(
+          f
+            .dongCua('Hợp đồng')
+            .slice(1)
+            .map((d) => d[cot]),
+        ).toEqual(maTrang);
+        expect([
+          ...new Set(
+            f
+              .dongCua('Danh sách GV')
+              .slice(1)
+              .map((d) => d[1]),
+          ),
+        ]).toEqual(maTrang);
+      } finally {
+        await prisma.don_vi_cong_tac.update({
+          where: { id: tr.C },
+          data: { ten_don_vi: tenC },
+        });
+      }
+    });
+
     it('đợt chưa ai nộp: vẫn ra trường chưa nộp (bỏ trường 0 người), Chi hỗ trợ trống; chưa khai hồ sơ → tên đơn vị, ô khác trống; không tự cấp số hợp đồng', async () => {
       const r = await taiExcel(dotChuaNop);
       expect(r.status).toBe(200);
@@ -463,7 +504,7 @@ describe('Xuất Excel KHTC + danh sách hợp đồng - Cổng đơn vị (e2e)
       expect(h.stt_hop_dong).toBeNull();
     });
 
-    it('"Hợp đồng": tiêu đề = COT_HOP_DONG_KHTC; A, B đã nộp trước rồi C chưa nộp; đợt khác không có', () => {
+    it('"Hợp đồng": tiêu đề = COT_HOP_DONG_KHTC; đủ A, B (đã nộp), C (chưa nộp), đợt khác không có', () => {
       const dong = doc.dongCua('Hợp đồng');
       expect(dong[0]).toEqual(COT_HOP_DONG_KHTC.map((c) => c.nhan));
       expect(dong).toHaveLength(4);

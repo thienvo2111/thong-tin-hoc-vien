@@ -269,19 +269,14 @@ function oNgayVietNam(luc: Date | null): Date | null {
 
 const vi = (a: string, b: string) => a.localeCompare(b, 'vi');
 
-type CoTrangThai = { trang_thai_hop_dong: trang_thai_hop_dong };
-/** Đã nộp đứng trước, chưa nộp nối phía sau — khối đã nộp (KHTC dán vào bảng hóa đơn) không bị chen dòng. */
-const daNopTruoc = (a: CoTrangThai, b: CoTrangThai) =>
-  Number(b.trang_thai_hop_dong === 'da_nop') -
-  Number(a.trang_thai_hop_dong === 'da_nop');
-
-/** Thứ tự trường trong file: đã nộp trước, rồi theo tên trường (tiếng Việt). */
-export function sapXepHopDong<T extends CoTrangThai & { ten_don_vi: string }>(
+/**
+ * Thứ tự trường trong file = thứ tự trang Hợp đồng của Quản trị: theo tên trường (tiếng Việt), không phân biệt đã
+ * nộp / chưa nộp — trường nộp thêm thì dòng không đổi chỗ. Trùng tên: giữ thứ tự đầu vào (service xếp sẵn theo id).
+ */
+export function sapXepHopDong<T extends { ten_don_vi: string }>(
   ds: readonly T[],
 ): T[] {
-  return [...ds].sort(
-    (a, b) => daNopTruoc(a, b) || vi(a.ten_don_vi, b.ten_don_vi),
-  );
+  return [...ds].sort((a, b) => vi(a.ten_don_vi, b.ten_don_vi));
 }
 
 /** Sheet "Hợp đồng": 1 dòng / hợp đồng, giá trị theo đúng thứ tự COT_HOP_DONG_KHTC. */
@@ -318,15 +313,10 @@ export function dongHopDongKhtc(h: HopDongKhtc): GiaTriO[] {
   );
 }
 
-/** Sheet "Danh sách GV": trường đã nộp trước, theo trường rồi họ tên (tiếng Việt), đánh STT từ 1. */
+/** Sheet "Danh sách GV": theo trường rồi họ tên (tiếng Việt), đánh STT từ 1. */
 export function dongGiaoVienKhtc(ds: readonly GiaoVienKhtc[]): GiaTriO[][] {
   return [...ds]
-    .sort(
-      (a, b) =>
-        daNopTruoc(a, b) ||
-        vi(a.ten_truong, b.ten_truong) ||
-        vi(a.ho_ten, b.ho_ten),
-    )
+    .sort((a, b) => vi(a.ten_truong, b.ten_truong) || vi(a.ho_ten, b.ho_ten))
     .map((g, i) => [
       i + 1,
       g.ma_truong,

@@ -147,8 +147,8 @@ export class HopDongDotService {
 
   /**
    * O1: Excel cho KHTC. Đã nộp: hồ sơ từ ban_chup_ho_so, số liệu *_luc_nop, Phần 3–4 + điểm học từ
-   * hop_dong. Chưa nộp (cùng sheet, xếp sau; bỏ trường 0 người): hồ sơ + danh sách hiện tại, giá trị tạm tính. O4: mỗi lần
-   * xuất ghi nhật ký (không tên/STK).
+   * hop_dong. Chưa nộp (cùng sheet; bỏ trường 0 người): hồ sơ + danh sách hiện tại, giá trị tạm tính. O4: mỗi lần
+   * xuất ghi nhật ký (không tên/STK). Thứ tự trường như danhSach.
    */
   async xuatKhtc(dotId: string) {
     const d = await this.layDot(dotId);
@@ -159,6 +159,7 @@ export class HopDongDotService {
         include: {
           don_vi: { select: { id: true, ma_don_vi: true, ten_don_vi: true } },
         },
+        orderBy: { don_vi_id: 'asc' }, // trùng tên → theo id, như danhSach
       }),
       this.prisma.danh_sach_tham_gia.findMany({
         where: theoDot,
