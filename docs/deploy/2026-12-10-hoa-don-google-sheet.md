@@ -15,11 +15,15 @@ số dòng khớp, dòng nào chưa hiện cho trường (kèm số dòng trên 
 | `Extra1` = `<số hợp đồng>-HCMUE<QHNS>` (vd `128.78/HĐ-ĐHSP-HCMUE1005773`; mẫu KHTC từ 11/12/2026) | số hợp đồng trên cổng (cùng số ở nhiều đợt → phân định bằng QHNS) |
 | `MaDVQHNSach` | phải trùng QHNS trong Extra1, và trùng QHNS ở Hồ sơ đơn vị (nếu trường đã khai) |
 | `NgayHoaDon`, `SanPham`, `SoLuong`, `DonGia`, `TongCong`, `Fkey` | hiển thị |
-| `Link hóa đơn NHÁP` | nút xem; chỉ chấp nhận `https://drive.google.com/…` |
+| `Hóa đơn thật` (từ 17/12/2026) | nút **Xem hóa đơn**; chỉ chấp nhận `https://….vnpt-invoice.com.vn/…` |
+| `Link hóa đơn NHÁP` | nút **Xem hóa đơn nháp**, chỉ hiện khi dòng chưa có `Hóa đơn thật`; chỉ chấp nhận `https://drive.google.com/…` |
+
+**Một hợp đồng nhiều hóa đơn** (vd bổ sung người, đợt 2): mỗi dòng là 1 hóa đơn, cùng `Extra1`. Trường thấy đủ, gom theo
+số hợp đồng, có số thứ tự và tổng. Quản trị thấy danh sách "Hợp đồng có nhiều hóa đơn" để đối chiếu nhập trùng.
 
 Sheet KHTC là chuẩn: Excel KHTC xuất từ cổng giữ đúng bố cục cột tab "Hợp đồng" (Số HĐ…Ngày NT ở AI–AL, Mã trường AM, STK AT) — không tự đổi thứ tự cột.
 Dòng lệch **không hiện** cho trường nào (không đoán) — Quản trị xem lý do ở thẻ kiểm tra, báo KHTC sửa sheet.
-Đổi tên cột bắt buộc (`Extra1`, `MaDVQHNSach`, `TongCong`, `Link hóa đơn NHÁP`) → không dòng nào hiện.
+Đổi tên cột bắt buộc (`Extra1`, `MaDVQHNSach`, `TongCong`), hoặc mất cả 2 cột link → không dòng nào hiện.
 File PDF nháp phải để "Bất kỳ ai có đường liên kết – Người xem" thì trường mới mở được.
 
 ## 1. Tạo tài khoản dịch vụ (người có quyền Google Cloud của trường làm, một lần)

@@ -69,6 +69,8 @@ export class HoaDonChuaDocDuocException extends HttpException {
 }
 
 export interface HoaDonHienThi {
+  /** Trường có nhiều hợp đồng, 1 hợp đồng có thể nhiều hóa đơn → giao diện gom theo số này. */
+  so_hop_dong: string | null;
   fkey: string | null;
   ngay: string | null;
   san_pham: string;
@@ -76,6 +78,8 @@ export interface HoaDonHienThi {
   don_gia: number | null;
   tong_cong: number | null;
   link_nhap: string | null;
+  /** Hóa đơn chính thức (VNPT). */
+  link_that: string | null;
 }
 
 export interface HoaDonCuaTruong {
@@ -93,6 +97,14 @@ export interface DongLech {
   ly_do: string;
 }
 
+/** Hợp đồng có từ 2 hóa đơn — Quản trị đối chiếu (bổ sung thật hay KHTC nhập trùng). */
+export interface HopDongNhieuHoaDon {
+  so_hop_dong: string;
+  ten_khach_hang: string;
+  so_hoa_don: number;
+  tong_cong: number;
+}
+
 export interface KiemTraHoaDon {
   bat: boolean;
   cap_nhat_luc: string | null;
@@ -101,16 +113,20 @@ export interface KiemTraHoaDon {
   cot_thieu: string[];
   tong_dong: number;
   so_khop: number;
+  /** Trong số dòng khớp: đã có hóa đơn chính thức. */
+  so_chinh_thuc: number;
+  nhieu_hoa_don: HopDongNhieuHoaDon[];
   khong_khop: DongLech[];
-  /** Khớp trường nhưng chưa có link nháp hợp lệ (trường thấy hóa đơn, không có nút xem). */
+  /** Khớp trường nhưng chưa có link hợp lệ nào (trường thấy hóa đơn, không có nút xem). */
   thieu_link: DongLech[];
 }
 
 const KHONG_CO_LINK =
-  'Chưa có link hóa đơn nháp, hoặc link không phải drive.google.com';
+  'Chưa có link, hoặc link không thuộc vnpt-invoice.com.vn (chính thức) / drive.google.com (nháp)';
 
 function hienThi(d: DongHoaDon): HoaDonHienThi {
   return {
+    so_hop_dong: d.so_hop_dong,
     fkey: d.fkey,
     ngay: d.ngay,
     san_pham: d.san_pham,
@@ -118,6 +134,7 @@ function hienThi(d: DongHoaDon): HoaDonHienThi {
     don_gia: d.don_gia,
     tong_cong: d.tong_cong,
     link_nhap: d.link_nhap,
+    link_that: d.link_that,
   };
 }
 
@@ -152,14 +169,13 @@ export class HoaDonService {
       throw new HoaDonChuaDocDuocException();
     }
     const theoSo = await this.theoSoHopDong(bo.bang.dong);
-    const hoa_don: HoaDonHienThi[] = [];
-    for (const d of bo.bang.dong) {
-      const k = khopTruong(d, theoSo);
-      if ('don_vi_id' in k && k.don_vi_id === user.don_vi_id) {
-        hoa_don.push(hienThi(d));
-      }
-    }
-    hoa_don.sort((a, b) => (b.ngay ?? '').localeCompare(a.ngay ?? ''));
+    const hoa_don = bo.bang.dong
+      .filter((d) => {
+        const k = khopTruong(d, theoSo);
+        return 'don_vi_id' in k && k.don_vi_id === user.don_vi_id;
+      })
+      .sort(theoHopDongRoiNgay)
+      .map(hienThi);
     return { bat: true, cap_nhat_luc: bo.luc.toISOString(), hoa_don };
   }
 
@@ -172,6 +188,8 @@ export class HoaDonService {
       cot_thieu: [],
       tong_dong: 0,
       so_khop: 0,
+      so_chinh_thuc: 0,
+      nhieu_hoa_don: [],
       khong_khop: [],
       thieu_link: [],
     };
@@ -190,6 +208,7 @@ export class HoaDonService {
       cot_thieu,
       tong_dong: dong.length,
     };
+    const theoHopDong = new Map<string, HopDongNhieuHoaDon>();
     for (const d of dong) {
       const k = khopTruong(d, theoSo);
       const goc = {
@@ -202,8 +221,26 @@ export class HoaDonService {
         continue;
       }
       kq.so_khop++;
-      if (!d.link_nhap) kq.thieu_link.push({ ...goc, ly_do: KHONG_CO_LINK });
+      if (d.link_that) kq.so_chinh_thuc++;
+      else if (!d.link_nhap) {
+        kq.thieu_link.push({ ...goc, ly_do: KHONG_CO_LINK });
+      }
+      // Cùng số ở 2 đợt là 2 hợp đồng của 2 trường → khóa gồm cả trường.
+      const so = d.so_hop_dong as string;
+      const khoa = `${k.don_vi_id}|${chuanSoHopDong(so)}`;
+      const h = theoHopDong.get(khoa) ?? {
+        so_hop_dong: so,
+        ten_khach_hang: d.ten_khach_hang,
+        so_hoa_don: 0,
+        tong_cong: 0,
+      };
+      h.so_hoa_don++;
+      h.tong_cong += d.tong_cong ?? 0;
+      theoHopDong.set(khoa, h);
     }
+    kq.nhieu_hoa_don = [...theoHopDong.values()].filter(
+      (h) => h.so_hoa_don > 1,
+    );
     return kq;
   }
 
@@ -271,6 +308,17 @@ export class HoaDonService {
       throw e;
     }
   }
+}
+
+/** Theo số hợp đồng, rồi hóa đơn lập trước đứng trước (chưa có ngày → cuối), rồi thứ tự trên sheet. */
+function theoHopDongRoiNgay(a: DongHoaDon, b: DongHoaDon): number {
+  return (
+    (a.so_hop_dong ?? '').localeCompare(b.so_hop_dong ?? '', 'vi', {
+      numeric: true,
+    }) ||
+    (a.ngay ?? '9999').localeCompare(b.ngay ?? '9999') ||
+    a.dong - b.dong
+  );
 }
 
 function truongDeKhop(dv: {

@@ -11,6 +11,8 @@ export const hoaDonHandlers = [
       cot_thieu: [],
       tong_dong: 0,
       so_khop: 0,
+      so_chinh_thuc: 0,
+      nhieu_hoa_don: [],
       khong_khop: [],
       thieu_link: [],
     }),

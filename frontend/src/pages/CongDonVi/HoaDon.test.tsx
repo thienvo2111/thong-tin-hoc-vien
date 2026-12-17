@@ -12,6 +12,7 @@ import { CHUA_CO_HOA_DON, CHUA_DOC_DUOC, HoaDonTruong, KiemTraHoaDonQuanTri } fr
 const URL_TRUONG = '/cong-don-vi/truong/hoa-don';
 const URL_KT = '/cong-don-vi/hoa-don/kiem-tra';
 const LINK = 'https://drive.google.com/file/d/bia-1/view';
+const LINK_THAT = 'https://bia-tt78.vnpt-invoice.com.vn/Email/EmailInvoiceView?token=bia';
 
 const traTruong = (body: HoaDonCuaTruong) => server.use(http.get(URL_TRUONG, () => HttpResponse.json(body)));
 
@@ -39,6 +40,7 @@ describe('HoaDonTruong (trường)', () => {
       cap_nhat_luc: '2026-12-10T02:30:00Z',
       hoa_don: [
         {
+          so_hop_dong: '128.01/HĐ-ĐHSP',
           fkey: 'FK-1',
           ngay: '2026-12-09',
           san_pham: 'Bồi dưỡng phát triển năng lực số',
@@ -46,8 +48,10 @@ describe('HoaDonTruong (trường)', () => {
           don_gia: 1_000_000,
           tong_cong: 38_000_000,
           link_nhap: LINK,
+          link_that: null,
         },
         {
+          so_hop_dong: '127.01/HĐ-ĐHSP',
           fkey: 'FK-2',
           ngay: '2026-12-01',
           san_pham: 'Bồi dưỡng bổ sung',
@@ -55,6 +59,7 @@ describe('HoaDonTruong (trường)', () => {
           don_gia: null,
           tong_cong: 5_000_000,
           link_nhap: null,
+          link_that: null,
         },
       ],
     });
@@ -64,14 +69,57 @@ describe('HoaDonTruong (trường)', () => {
     expect(within(hd1).getByText('Bồi dưỡng phát triển năng lực số')).toBeInTheDocument();
     expect(within(hd1).getByText(/38 học viên ×/)).toBeInTheDocument();
     expect(within(hd1).getByText(/38\.000\.000/)).toBeInTheDocument();
-    const nut = within(hd1).getByRole('link', { name: 'Xem hóa đơn nháp' });
+    const nut = within(hd1).getByRole('link', { name: /^Xem hóa đơn nháp/ });
     expect(nut).toHaveAttribute('href', LINK);
+    expect(within(hd1).getByText(/chưa phải hóa đơn chính thức/)).toBeInTheDocument();
     expect(nut).toHaveAttribute('target', '_blank');
     expect(nut).toHaveAttribute('rel', 'noopener noreferrer');
     const hd2 = within(the).getByRole('article', { name: 'Hóa đơn ngày 01/12/2026' });
     expect(within(hd2).queryByRole('link')).not.toBeInTheDocument();
     expect(within(hd2).getByText('Chưa có file hóa đơn')).toBeInTheDocument();
     expect(within(the).getByText(/Cập nhật lúc 10\/12\/2026 09:30/)).toBeInTheDocument();
+  });
+
+  it('nhiều hóa đơn: gom theo hợp đồng, đánh số + tổng khi hợp đồng có ≥ 2; có bản chính thức thì không đưa bản nháp', async () => {
+    const hd = (p: Partial<HoaDonCuaTruong['hoa_don'][number]>) => ({
+      so_hop_dong: '128.45/HĐ-ĐHSP',
+      fkey: 'FK',
+      ngay: '2026-12-11',
+      san_pham: 'Bồi dưỡng bịa',
+      so_luong: 90,
+      don_gia: 1_000_000,
+      tong_cong: 90_000_000,
+      link_nhap: null,
+      link_that: LINK_THAT,
+      ...p,
+    });
+    traTruong({
+      bat: true,
+      cap_nhat_luc: '2026-12-17T02:30:00Z',
+      hoa_don: [
+        hd({ so_hop_dong: '127.35/HĐ-ĐHSP', so_luong: 8.5, don_gia: 3_000_000, tong_cong: 25_500_000 }),
+        hd({ link_nhap: LINK }),
+        // Trùng fkey vẫn phải hiện đủ.
+        hd({ ngay: '2026-12-16', so_luong: 8, tong_cong: 8_000_000 }),
+      ],
+    });
+    renderTrang(<HoaDonTruong />);
+    const nls = await screen.findByRole('group', { name: 'Hợp đồng số 128.45/HĐ-ĐHSP' });
+    expect(within(nls).getByText(/2 hóa đơn – tổng 98\.000\.000 đ/)).toBeInTheDocument();
+    expect(
+      within(nls)
+        .getAllByRole('article')
+        .map((a) => a.getAttribute('aria-label')),
+    ).toEqual(['Hóa đơn 1 ngày 11/12/2026', 'Hóa đơn 2 ngày 16/12/2026']);
+    const links = within(nls).getAllByRole('link');
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Xem hóa đơn', LINK_THAT],
+      ['Xem hóa đơn', LINK_THAT],
+    ]);
+    const hsg = screen.getByRole('group', { name: 'Hợp đồng số 127.35/HĐ-ĐHSP' });
+    expect(within(hsg).getByRole('article', { name: 'Hóa đơn ngày 11/12/2026' })).toBeInTheDocument();
+    expect(within(hsg).getByText(/8,5 học viên/)).toBeInTheDocument();
+    expect(within(hsg).queryByText(/hóa đơn – tổng/)).not.toBeInTheDocument();
   });
 
   it('chưa có hóa đơn → thông báo chờ KHTC', async () => {
@@ -105,6 +153,10 @@ const KT: KiemTraHoaDon = {
   cot_thieu: [],
   tong_dong: 12,
   so_khop: 10,
+  so_chinh_thuc: 9,
+  nhieu_hoa_don: [
+    { so_hop_dong: '128.45/HĐ-ĐHSP', ten_khach_hang: 'Trường Bịa Bốn', so_hoa_don: 2, tong_cong: 98_000_000 },
+  ],
   khong_khop: [
     {
       dong: 5,
@@ -138,8 +190,12 @@ describe('KiemTraHoaDonQuanTri', () => {
       'Dòng 9 – không tên: Cột Extra1 không đúng dạng',
     ]);
     expect(
-      within(screen.getByRole('list', { name: 'Đã hiện nhưng chưa có file hóa đơn nháp' })).getByText(/Dòng 3/),
+      within(screen.getByRole('list', { name: 'Đã hiện nhưng chưa có file hóa đơn' })).getByText(/Dòng 3/),
     ).toBeInTheDocument();
+    expect(screen.getByText('9/10 có hóa đơn chính thức')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('list', { name: 'Hợp đồng có nhiều hóa đơn' })).getByRole('listitem'),
+    ).toHaveTextContent('128.45/HĐ-ĐHSP – Trường Bịa Bốn: 2 hóa đơn, tổng 98.000.000 đ');
   });
 
   it('Đọc lại sheet → gọi ?lam_moi=true và hiện lỗi Google nếu có', async () => {

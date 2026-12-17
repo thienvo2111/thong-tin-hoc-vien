@@ -48,7 +48,10 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
     'Fkey',
     'Extra1',
     'Link hóa đơn NHÁP',
+    'Hóa đơn thật',
   ];
+  const linkThat = (id: string) =>
+    `https://bia-tt78.vnpt-invoice.com.vn/Email/EmailInvoiceView?token=${id}`;
   const hang = (
     ten: string,
     ngay: string,
@@ -56,6 +59,7 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
     extra1: string,
     soLuong: number,
     linkNhap: string,
+    that = '',
   ) => [
     `FK-${ten}`,
     ngay,
@@ -68,6 +72,7 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
     `FK-${ten}`,
     extra1,
     linkNhap,
+    that,
   ];
   // Dòng 2–7 trên sheet.
   const BANG = () => [
@@ -103,6 +108,7 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
       `${soHd('B')}-HCMUE${QHNS.B}`,
       58,
       link('b1'),
+      linkThat('b1'),
     ),
     // Dạng cũ (mã trường) — không còn đọc.
     hang(
@@ -272,7 +278,7 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
   });
 
   describe('GET hóa đơn của trường', () => {
-    it('A thấy đúng 2 hóa đơn của mình (mới trước), dòng lệch QHNS ẩn, link lạ bỏ', async () => {
+    it('1 hợp đồng 2 hóa đơn: A thấy đủ cả 2 (lập trước đứng trước), dòng lệch QHNS ẩn, link lạ bỏ', async () => {
       const res = await http()
         .get(URL_TRUONG)
         .set(auth(token.truongA))
@@ -280,7 +286,15 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
       expect(res.body.bat).toBe(true);
       expect(Date.parse(res.body.cap_nhat_luc)).not.toBeNaN();
       expect(res.body.hoa_don).toEqual([
+        expect.objectContaining({
+          so_hop_dong: soHd('A'),
+          fkey: 'FK-A cũ',
+          ngay: '2026-12-01',
+          link_nhap: link('a1'),
+          link_that: null,
+        }),
         {
+          so_hop_dong: soHd('A'),
           fkey: 'FK-A mới',
           ngay: '2026-12-09',
           san_pham:
@@ -289,12 +303,8 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
           don_gia: 1_000_000,
           tong_cong: 38_000_000,
           link_nhap: null,
+          link_that: null,
         },
-        expect.objectContaining({
-          fkey: 'FK-A cũ',
-          ngay: '2026-12-01',
-          link_nhap: link('a1'),
-        }),
       ]);
       const chu = JSON.stringify(res.body);
       expect(chu).not.toContain('A lệch QHNS');
@@ -312,6 +322,7 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
           fkey: 'FK-B',
           tong_cong: 58_000_000,
           link_nhap: link('b1'),
+          link_that: linkThat('b1'),
         }),
       ]);
       const c = await http()
@@ -379,6 +390,15 @@ describe('Hóa đơn từ Google Sheet - Cổng đơn vị (e2e)', () => {
         cot_thieu: [],
         tong_dong: 6,
         so_khop: 3,
+        so_chinh_thuc: 1,
+        nhieu_hoa_don: [
+          {
+            so_hop_dong: soHd('A'),
+            ten_khach_hang: 'A cũ',
+            so_hoa_don: 2,
+            tong_cong: 48_000_000,
+          },
+        ],
       });
       expect(res.body.khong_khop).toEqual([
         {

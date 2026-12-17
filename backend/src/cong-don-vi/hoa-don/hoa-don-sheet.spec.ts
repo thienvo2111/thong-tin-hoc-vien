@@ -6,7 +6,9 @@ import {
   docBangHoaDon,
   khopTruong,
   linkDrive,
+  linkVnpt,
   ngayIso,
+  soLuong,
   soNguyen,
   tachExtra1,
 } from './hoa-don-sheet';
@@ -28,7 +30,10 @@ const TIEU_DE = [
   'Fkey',
   'Extra1',
   'Link hóa đơn NHÁP',
+  'Hóa đơn thật',
 ];
+const LINK_THAT =
+  'https://bia-tt78.vnpt-invoice.com.vn/Email/EmailInvoiceView?token=0aBc%2b2D7%2fbia';
 const LINK = 'https://drive.google.com/file/d/AbC123_-x/view?usp=drivesdk';
 function hang(p: Partial<Record<string, string>> = {}): string[] {
   const v: Record<string, string> = {
@@ -47,6 +52,7 @@ function hang(p: Partial<Record<string, string>> = {}): string[] {
     Fkey: 'HCMUE10000011261209',
     Extra1: '128.01/HĐ-ĐHSP-HCMUE1000001',
     'Link hóa đơn NHÁP': LINK,
+    'Hóa đơn thật': LINK_THAT,
     ...p,
   };
   return TIEU_DE.map((t) => v[t]);
@@ -93,6 +99,24 @@ describe('soNguyen / ngayIso / tachExtra1 / linkDrive', () => {
     );
   });
 
+  it.each([
+    ['8', 8],
+    ['8,5', 8.5],
+    ['8.5', 8.5],
+    ['1.000', 1000],
+    ['', null],
+  ])('soLuong(%p) → %p (nửa suất)', (v, kq) => expect(soLuong(v)).toBe(kq));
+
+  it('linkVnpt: chỉ https://<đơn vị>.vnpt-invoice.com.vn/…', () => {
+    expect(linkVnpt(` ${LINK_THAT} `)).toBe(LINK_THAT);
+    expect(linkVnpt('http://bia.vnpt-invoice.com.vn/x')).toBeNull();
+    expect(linkVnpt('https://bia.vnpt-invoice.com.vn.evil.vn/x')).toBeNull();
+    expect(linkVnpt('https://evil.vn/a.vnpt-invoice.com.vn/x')).toBeNull();
+    expect(linkVnpt('https://bia.vnpt-invoice.com.vn/x"onclick=')).toBeNull();
+    expect(linkVnpt(LINK)).toBeNull();
+    expect(linkVnpt('')).toBeNull();
+  });
+
   it('linkDrive: chỉ https://drive.google.com/…', () => {
     expect(linkDrive(LINK)).toBe(LINK);
     expect(linkDrive('http://drive.google.com/file/d/x')).toBeNull();
@@ -128,6 +152,7 @@ describe('docBangHoaDon', () => {
       don_gia: 1_000_000,
       tong_cong: 38_000_000,
       link_nhap: LINK,
+      link_that: LINK_THAT,
     });
     expect(dong[1]).toMatchObject({
       so_hop_dong: '128.02/HĐ-ĐHSP',
@@ -141,6 +166,38 @@ describe('docBangHoaDon', () => {
     expect(dong[0]).toMatchObject({
       so_hop_dong: '128.01/HĐ-ĐHSP',
       link_nhap: null,
+      link_that: null,
+    });
+  });
+
+  it('1 hợp đồng nhiều dòng → giữ đủ từng hóa đơn (không gộp, không bỏ trùng)', () => {
+    const { dong } = docBangHoaDon([
+      TIEU_DE,
+      hang({ SoLuong: '90', TongCong: '90000000' }),
+      hang({ SoLuong: '8', TongCong: '8000000', NgayHoaDon: '16/12/2026' }),
+    ]);
+    expect(dong.map((d) => [d.so_hop_dong, d.so_luong, d.tong_cong])).toEqual([
+      ['128.01/HĐ-ĐHSP', 90, 90_000_000],
+      ['128.01/HĐ-ĐHSP', 8, 8_000_000],
+    ]);
+  });
+
+  it('KHTC bỏ 1 trong 2 cột link → vẫn đọc; mất cả 2 → báo thiếu "Hóa đơn thật"', () => {
+    const bo = (...ten: string[]) =>
+      [TIEU_DE, hang()].map((h) =>
+        h.filter((_, i) => !ten.includes(TIEU_DE[i])),
+      );
+    expect(docBangHoaDon(bo('Link hóa đơn NHÁP')).dong[0]).toMatchObject({
+      link_nhap: null,
+      link_that: LINK_THAT,
+    });
+    expect(docBangHoaDon(bo('Hóa đơn thật')).dong[0]).toMatchObject({
+      link_nhap: LINK,
+      link_that: null,
+    });
+    expect(docBangHoaDon(bo('Link hóa đơn NHÁP', 'Hóa đơn thật'))).toEqual({
+      dong: [],
+      cot_thieu: ['Hóa đơn thật'],
     });
   });
 

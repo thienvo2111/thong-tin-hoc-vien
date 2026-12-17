@@ -4,6 +4,7 @@ import { apiFetch } from './client';
 // Hóa đơn đọc từ Google Sheet của Phòng KHTC (máy chủ đọc bằng tài khoản dịch vụ, bộ đệm vài phút).
 
 export interface HoaDon {
+  so_hop_dong: string | null;
   fkey: string | null;
   /** 'YYYY-MM-DD' */
   ngay: string | null;
@@ -13,6 +14,8 @@ export interface HoaDon {
   tong_cong: number | null;
   /** Link Google Drive bản nháp (chỉ drive.google.com); null = chưa có file. */
   link_nhap: string | null;
+  /** Link VNPT của hóa đơn chính thức; null = chưa phát hành. */
+  link_that: string | null;
 }
 
 export interface HoaDonCuaTruong {
@@ -29,6 +32,13 @@ export interface DongLechHoaDon {
   ly_do: string;
 }
 
+export interface HopDongNhieuHoaDon {
+  so_hop_dong: string;
+  ten_khach_hang: string;
+  so_hoa_don: number;
+  tong_cong: number;
+}
+
 export interface KiemTraHoaDon {
   bat: boolean;
   cap_nhat_luc: string | null;
@@ -36,6 +46,9 @@ export interface KiemTraHoaDon {
   cot_thieu: string[];
   tong_dong: number;
   so_khop: number;
+  /** Trong số dòng khớp: đã có hóa đơn chính thức. */
+  so_chinh_thuc: number;
+  nhieu_hoa_don: HopDongNhieuHoaDon[];
   khong_khop: DongLechHoaDon[];
   thieu_link: DongLechHoaDon[];
 }

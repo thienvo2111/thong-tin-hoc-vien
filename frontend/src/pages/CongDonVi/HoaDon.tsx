@@ -31,7 +31,8 @@ export function HoaDonTruong() {
           </Alert>
         )}
         {q.data?.bat && q.data.hoa_don.length === 0 && <Text size="sm">{CHUA_CO_HOA_DON}</Text>}
-        {q.data?.bat && q.data.hoa_don.map((h, i) => <DongHoaDon key={h.fkey ?? i} h={h} />)}
+        {q.data?.bat &&
+          gomTheoHopDong(q.data.hoa_don).map((n) => <NhomHopDong key={n.so_hop_dong} so={n.so_hop_dong} ds={n.ds} />)}
         {q.data?.cap_nhat_luc && (
           <Text size="xs" c="dimmed">
             Cập nhật lúc {dinhDangNgayGio(q.data.cap_nhat_luc)}
@@ -42,8 +43,44 @@ export function HoaDonTruong() {
   );
 }
 
-function DongHoaDon({ h }: { h: HoaDon }) {
-  const nhan = h.ngay ? `Hóa đơn ngày ${dinhDangNgayLich(h.ngay)}` : 'Hóa đơn';
+/** Gom theo số hợp đồng, giữ thứ tự máy chủ trả. 1 hợp đồng có thể nhiều hóa đơn (bổ sung đợt 2…). */
+function gomTheoHopDong(ds: HoaDon[]) {
+  const nhom = new Map<string, HoaDon[]>();
+  for (const h of ds) {
+    const so = h.so_hop_dong ?? '';
+    nhom.set(so, [...(nhom.get(so) ?? []), h]);
+  }
+  return [...nhom].map(([so_hop_dong, cua]) => ({ so_hop_dong, ds: cua }));
+}
+
+function NhomHopDong({ so, ds }: { so: string; ds: HoaDon[] }) {
+  const nhieu = ds.length > 1;
+  const tong = ds.reduce((t, h) => t + (h.tong_cong ?? 0), 0);
+  return (
+    <Stack gap="xs" role="group" aria-label={`Hợp đồng số ${so}`}>
+      <Group justify="space-between" gap="xs" wrap="wrap">
+        <Title order={3} size="h6">
+          Hợp đồng số {so}
+        </Title>
+        {nhieu && (
+          <Text size="sm">
+            {ds.length} hóa đơn – tổng {dinhDangTien(tong)}
+          </Text>
+        )}
+      </Group>
+      {ds.map((h, i) => (
+        <DongHoaDon key={i} h={h} stt={nhieu ? i + 1 : null} />
+      ))}
+    </Stack>
+  );
+}
+
+/** stt: số thứ tự khi hợp đồng có nhiều hóa đơn. */
+function DongHoaDon({ h, stt }: { h: HoaDon; stt: number | null }) {
+  const ten = stt ? `Hóa đơn ${stt}` : 'Hóa đơn';
+  const nhan = h.ngay ? `${ten} ngày ${dinhDangNgayLich(h.ngay)}` : ten;
+  // Có bản chính thức thì không đưa bản nháp nữa (tránh trường dùng nhầm).
+  const link = h.link_that ?? h.link_nhap;
   return (
     <Paper withBorder radius="sm" p="sm" component="article" aria-label={nhan}>
       <Stack gap={4}>
@@ -60,21 +97,27 @@ function DongHoaDon({ h }: { h: HoaDon }) {
         {h.san_pham && <Text size="sm">{h.san_pham}</Text>}
         {h.so_luong !== null && h.don_gia !== null && (
           <Text size="sm" c="dimmed">
-            {h.so_luong} học viên × {dinhDangTien(h.don_gia)}
+            {h.so_luong.toLocaleString('vi-VN')} học viên × {dinhDangTien(h.don_gia)}
           </Text>
         )}
-        {h.link_nhap ? (
+        {link ? (
           <Group>
             <Button
               component="a"
-              href={h.link_nhap}
+              href={link}
               target="_blank"
               rel="noopener noreferrer"
               size="xs"
-              variant="light"
+              variant={h.link_that ? 'filled' : 'light'}
+              aria-label={`${h.link_that ? 'Xem hóa đơn' : 'Xem hóa đơn nháp'} (${nhan}, hợp đồng ${h.so_hop_dong ?? ''})`}
             >
-              Xem hóa đơn nháp
+              {h.link_that ? 'Xem hóa đơn' : 'Xem hóa đơn nháp'}
             </Button>
+            {!h.link_that && (
+              <Text size="xs" c="dimmed">
+                Bản nháp – chưa phải hóa đơn chính thức
+              </Text>
+            )}
           </Group>
         ) : (
           <Text size="xs" c="dimmed">
@@ -135,6 +178,9 @@ export function KiemTraHoaDonQuanTri() {
             <Badge color={kq.khong_khop.length ? 'orange' : 'green'} variant="light">
               {kq.so_khop}/{kq.tong_dong} hóa đơn khớp trường
             </Badge>
+            <Badge color={kq.so_chinh_thuc < kq.so_khop ? 'orange' : 'green'} variant="light">
+              {kq.so_chinh_thuc}/{kq.so_khop} có hóa đơn chính thức
+            </Badge>
             {kq.cap_nhat_luc && (
               <Text size="xs" c="dimmed">
                 Đọc lúc {dinhDangNgayGio(kq.cap_nhat_luc)}
@@ -143,7 +189,21 @@ export function KiemTraHoaDonQuanTri() {
           </Group>
         )}
         <DanhSachLech tieuDe="Chưa hiện cho trường (cần sửa sheet)" ds={kq?.khong_khop ?? []} />
-        <DanhSachLech tieuDe="Đã hiện nhưng chưa có file hóa đơn nháp" ds={kq?.thieu_link ?? []} />
+        <DanhSachLech tieuDe="Đã hiện nhưng chưa có file hóa đơn" ds={kq?.thieu_link ?? []} />
+        {kq && kq.nhieu_hoa_don.length > 0 && (
+          <Stack gap={4}>
+            <Text size="sm" fw={600}>
+              Hợp đồng có nhiều hóa đơn ({kq.nhieu_hoa_don.length})
+            </Text>
+            <List size="sm" spacing={2} aria-label="Hợp đồng có nhiều hóa đơn">
+              {kq.nhieu_hoa_don.map((h) => (
+                <List.Item key={`${h.so_hop_dong}-${h.ten_khach_hang}`}>
+                  {h.so_hop_dong} – {h.ten_khach_hang}: {h.so_hoa_don} hóa đơn, tổng {dinhDangTien(h.tong_cong)}
+                </List.Item>
+              ))}
+            </List>
+          </Stack>
+        )}
       </Stack>
     </Paper>
   );

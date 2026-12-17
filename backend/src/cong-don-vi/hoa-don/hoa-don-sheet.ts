@@ -1,7 +1,8 @@
 // Hóa đơn từ Google Sheet của Phòng KHTC (tab "VNPT" — mỗi dòng 1 hóa đơn, cột theo mẫu nhập VNPT Invoice):
 // quy tắc thuần (không DB, không mạng) để đọc bảng theo TÊN cột và khớp từng dòng về đúng trường.
 // Khớp theo SỐ HỢP ĐỒNG ở cột Extra1 ("128.78/HĐ-ĐHSP-HCMUE1005773" → "128.78/HĐ-ĐHSP"; mẫu KHTC từ 11/12/2026),
-// kiểm tra chéo mã QHNS. Sheet KHTC là chuẩn — đổi dạng Extra1 thì sửa ở đây.
+// kiểm tra chéo mã QHNS. 1 hợp đồng có thể nhiều dòng (hóa đơn bổ sung đợt 2…) → mỗi dòng là 1 hóa đơn, không gộp,
+// không bỏ dòng trùng số. Sheet KHTC là chuẩn — đổi dạng Extra1 thì sửa ở đây.
 
 /** Tên cột (dòng tiêu đề) cần có trong tab hóa đơn. */
 export const COT_HOA_DON = {
@@ -15,6 +16,7 @@ export const COT_HOA_DON = {
   fkey: 'Fkey',
   extra1: 'Extra1',
   link_nhap: 'Link hóa đơn NHÁP',
+  link_that: 'Hóa đơn thật',
 } as const;
 type KhoaCot = keyof typeof COT_HOA_DON;
 
@@ -36,6 +38,8 @@ export interface DongHoaDon {
   tong_cong: number | null;
   /** Chỉ link https://drive.google.com/… — link khác bỏ (không đưa link lạ cho trường). */
   link_nhap: string | null;
+  /** Hóa đơn chính thức: chỉ link https://<đơn vị>.vnpt-invoice.com.vn/… */
+  link_that: string | null;
 }
 
 export interface BangHoaDon {
@@ -44,8 +48,8 @@ export interface BangHoaDon {
   cot_thieu: string[];
 }
 
-/** Cột thiếu thì cả bảng không dùng được (không đoán cột theo vị trí). */
-const COT_BAT_BUOC: KhoaCot[] = ['extra1', 'qhns', 'tong_cong', 'link_nhap'];
+/** Cột thiếu thì cả bảng không dùng được (không đoán cột theo vị trí). 2 cột link: có ít nhất 1 (KHTC bỏ dần bản nháp). */
+const COT_BAT_BUOC: KhoaCot[] = ['extra1', 'qhns', 'tong_cong'];
 
 const o = (v: unknown): string => (v == null ? '' : String(v).trim());
 
@@ -53,6 +57,12 @@ const o = (v: unknown): string => (v == null ? '' : String(v).trim());
 export function soNguyen(v: unknown): number | null {
   const chu = o(v).replace(/[.,\s]/g, '');
   return /^\d+$/.test(chu) ? Number(chu) : null;
+}
+
+/** Số lượng có thể lẻ nửa suất: "8,5" / "8.5" → 8.5; "1.000" vẫn là 1000. */
+export function soLuong(v: unknown): number | null {
+  const m = /^(\d+)[.,](\d{1,2})$/.exec(o(v));
+  return m ? Number(`${m[1]}.${m[2]}`) : soNguyen(v);
 }
 
 /** "09/12/2026" (dd/mm/yyyy) → "2026-12-09"; ngày không có thật / sai dạng → null. */
@@ -83,15 +93,24 @@ export function linkDrive(v: unknown): string | null {
   return /^https:\/\/drive\.google\.com\/[^\s"'<>]+$/.test(s) ? s : null;
 }
 
+/** Link xem hóa đơn VNPT (có token riêng từng hóa đơn). Miền khác → bỏ. */
+export function linkVnpt(v: unknown): string | null {
+  const s = o(v);
+  return /^https:\/\/[a-z0-9-]+\.vnpt-invoice\.com\.vn\/[^\s"'<>]+$/.test(s)
+    ? s
+    : null;
+}
+
 /** Bảng giá trị từ Sheets API (dòng đầu là tiêu đề) → các dòng hóa đơn; bỏ dòng trống hẳn. */
 export function docBangHoaDon(
   values: readonly (readonly unknown[])[],
 ): BangHoaDon {
   const [tieuDe = [], ...than] = values;
-  const viTri = new Map(tieuDe.map((t, i) => [o(t), i]));
-  const cot_thieu = COT_BAT_BUOC.map((k) => COT_HOA_DON[k]).filter(
-    (t) => !viTri.has(t),
-  );
+  const viTri = new Map(tieuDe.map((t, i) => [o(t).normalize('NFC'), i]));
+  const coCot = (k: KhoaCot) => viTri.has(COT_HOA_DON[k]);
+  const thieu = COT_BAT_BUOC.filter((k) => !coCot(k));
+  if (!coCot('link_that') && !coCot('link_nhap')) thieu.push('link_that');
+  const cot_thieu = thieu.map((k) => COT_HOA_DON[k]);
   if (cot_thieu.length) return { dong: [], cot_thieu };
   const lay = (hang: readonly unknown[], k: KhoaCot) => {
     const i = viTri.get(COT_HOA_DON[k]);
@@ -110,10 +129,11 @@ export function docBangHoaDon(
       fkey: lay(hang, 'fkey') || null,
       ngay: ngayIso(lay(hang, 'ngay')),
       san_pham: lay(hang, 'san_pham'),
-      so_luong: soNguyen(lay(hang, 'so_luong')),
+      so_luong: soLuong(lay(hang, 'so_luong')),
       don_gia: soNguyen(lay(hang, 'don_gia')),
       tong_cong: soNguyen(lay(hang, 'tong_cong')),
       link_nhap: linkDrive(lay(hang, 'link_nhap')),
+      link_that: linkVnpt(lay(hang, 'link_that')),
     });
   });
   return { dong, cot_thieu };
